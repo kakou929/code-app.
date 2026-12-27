@@ -30,6 +30,10 @@ class _InscriptionPromoState extends State<InscriptionPromo> {
     super.dispose();
   }
 
+  void _effacerErreur(String _) {
+    if (erreur.isNotEmpty) setState(() => erreur = '');
+  }
+
   Future<void> _envoyer() async {
     final t = tel.text.replaceAll(RegExp(r'\D'), '');
     if (prenom.text.trim().isEmpty || nom.text.trim().isEmpty || commune.text.trim().isEmpty) {
@@ -75,10 +79,10 @@ class _InscriptionPromoState extends State<InscriptionPromo> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('Laissez vos coordonnées : nous vous appelons pour confirmer votre place et vous expliquer le paiement.', style: T.small),
           const Gap(S.md),
-          CField(label: 'Prénom', controller: prenom, autofill: const [AutofillHints.givenName]),
-          CField(label: 'Nom', controller: nom, autofill: const [AutofillHints.familyName]),
-          CField(label: 'Téléphone', controller: tel, keyboard: TextInputType.phone, placeholder: '07 00 00 00 00', autofill: const [AutofillHints.telephoneNumber]),
-          CField(label: 'Commune ou quartier', controller: commune, placeholder: 'Ex. Yopougon, Cocody Angré'),
+          CField(label: 'Prénom', controller: prenom, onChanged: _effacerErreur, autofill: const [AutofillHints.givenName]),
+          CField(label: 'Nom', controller: nom, onChanged: _effacerErreur, autofill: const [AutofillHints.familyName]),
+          CField(label: 'Téléphone', controller: tel, onChanged: _effacerErreur, keyboard: TextInputType.phone, placeholder: '07 00 00 00 00', autofill: const [AutofillHints.telephoneNumber]),
+          CField(label: 'Commune ou quartier', controller: commune, onChanged: _effacerErreur, placeholder: 'Ex. Yopougon, Cocody Angré'),
           CField(label: 'Message (facultatif)', controller: message, maxLines: 3, maxLength: 500, placeholder: 'Ex. je suis disponible le samedi'),
           if (erreur.isNotEmpty) ErrorLine(erreur),
           CButton(envoi ? 'Envoi…' : "M'inscrire à la promotion", variant: BtnVariant.accent, disabled: envoi, onPressed: _envoyer),
