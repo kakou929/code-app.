@@ -36,15 +36,26 @@ class Lesson {
   final String id, titre;
   final int minutes;
   final List<Block> blocks;
-  const Lesson(this.id, this.titre, this.minutes, this.blocks);
-  factory Lesson.fromJson(Json j) => Lesson(j['id'], j['titre'], j['minutes'], [for (final b in j['blocks']) Block.fromJson(b)]);
+
+  /// Image choisie dans l'espace admin (adresse relative au serveur), ou null.
+  final String? image;
+  const Lesson(this.id, this.titre, this.minutes, this.blocks, {this.image});
+  factory Lesson.fromJson(Json j) => Lesson(j['id'], j['titre'], (j['minutes'] as num).round(), [for (final b in j['blocks']) Block.fromJson(b)], image: j['image']);
 }
 
 class Chapter {
   final String id, titre, icon;
   final List<Lesson> lessons;
-  const Chapter(this.id, this.titre, this.icon, this.lessons);
-  factory Chapter.fromJson(Json j) => Chapter(j['id'], j['titre'], j['icon'], [for (final l in j['lessons']) Lesson.fromJson(l)]);
+
+  /// Couleur (#RRGGBB) et image choisies dans l'espace admin, ou null.
+  final String? couleur, image;
+  const Chapter(this.id, this.titre, this.icon, this.lessons, {this.couleur, this.image});
+  factory Chapter.fromJson(Json j) => Chapter(j['id'], j['titre'], j['icon'], [for (final l in j['lessons']) Lesson.fromJson(l)], couleur: j['couleur'], image: j['image']);
+
+  /// Rend absolues les adresses d'images servies par le serveur.
+  Chapter avecImages(String Function(String) absolu) => Chapter(id, titre, icon,
+      [for (final l in lessons) Lesson(l.id, l.titre, l.minutes, l.blocks, image: l.image == null ? null : absolu(l.image!))],
+      couleur: couleur, image: image == null ? null : absolu(image!));
 }
 
 class Sign {

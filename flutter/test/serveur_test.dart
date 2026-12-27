@@ -136,4 +136,24 @@ void main() {
     final liste = await api.call('GET', '/gestion/inscriptions-promo', jeton: admin['jeton']) as List;
     expect(liste.any((i) => i['telephone'].toString().endsWith(tel.substring(1)) && i['commune'] == 'Yopougon' && i['statut'] == 'a_rappeler'), isTrue);
   }, skip: skip, timeout: const Timeout(Duration(seconds: 30)));
+
+  test('cours modifiés dans l\'espace admin, lus par l\'appli', () async {
+    final api = HttpBackend(url);
+    final admin = await api.call('POST', '/auth/connexion', body: {'telephone': Platform.environment['ADMIN_TELEPHONE'], 'motDePasse': Platform.environment['ADMIN_MOT_DE_PASSE']});
+    final g = Map<String, dynamic>.from(await api.call('GET', '/gestion/cours', jeton: admin['jeton']) as Map);
+    final cours = [
+      for (final c in g['cours'] as List)
+        {...Map<String, dynamic>.from(c)..remove('image'), 'lessons': [for (final l in c['lessons'] as List) Map<String, dynamic>.from(l)..remove('image')]},
+    ];
+    cours.insert(0, {'id': 'permis', 'titre': 'Permis de conduire', 'icon': 'doc', 'couleur': '#E11D48', 'ordre': 0, 'actif': true, 'lessons': [
+      {'id': 'documents', 'titre': 'Documents à fournir', 'minutes': 5, 'ordre': 1, 'actif': true, 'blocks': [{'t': 'p', 'text': 'Pièce d\'identité et photos.'}]},
+    ]});
+    await api.call('PUT', '/gestion/cours', body: {'cours': cours}, jeton: admin['jeton']);
+    final s = AppState(content: contenu(), storage: Storage(), backend: api);
+    await s.charger();
+    await Future<void>.delayed(const Duration(seconds: 2));
+    expect(s.content.chapters.first.titre, 'Permis de conduire');
+    expect(s.content.chapters.first.couleur, '#E11D48');
+    expect(s.content.lessons.any((l) => l.id == 'documents'), isTrue);
+  }, skip: skip, timeout: const Timeout(Duration(seconds: 30)));
 }

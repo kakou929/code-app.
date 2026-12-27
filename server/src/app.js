@@ -9,6 +9,8 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import { rateLimit } from 'express-rate-limit';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { readUser, requireRole, signToken, verifyPassword, hashPassword, ROLES_EQUIPE } from './auth.js';
 import { validate, rules, ValidationError } from './validate.js';
 
@@ -19,10 +21,15 @@ const tel = (v) => {
 };
 const STATUTS = ['nouvelle', 'confirmee', 'refusee', 'annulee'];
 
+/** Cours livrés avec l'appli : utilisés tant que l'espace admin ne les a pas modifiés. */
+let _coursDefaut;
+const coursDefaut = () => (_coursDefaut ??= JSON.parse(readFileSync(fileURLToPath(new URL('./data/cours-defaut.json', import.meta.url)), 'utf8'))
+  .map((c, i) => ({ ...c, couleur: null, ordre: i + 1, actif: true, lessons: c.lessons.map((l, j) => ({ ...l, ordre: j + 1, actif: true })) })));
+
 /** Rubriques de l'appli dont l'image peut être changée depuis l'espace admin. */
 export const RUBRIQUES = [
-  { cle: 'promo', nom: 'Offre promotionnelle', ou: 'Onglet Code, grand encart du haut' },
-  { cle: 'offres', nom: 'Nos offres', ou: 'Page des offres (formule et paiement)' },
+  { cle: 'promo', nom: 'Offre promotionnelle', ou: 'Onglet Offres, grand encart du haut' },
+  { cle: 'offres', nom: 'Nos offres', ou: 'Onglet Offres et page Nos offres' },
   { cle: 'examen', nom: 'Examen blanc', ou: 'Onglet Code' },
   { cle: 'series', nom: 'Séries de quiz', ou: 'Onglet Code' },
   { cle: 'theorie', nom: 'Cours de théorie', ou: 'Onglet Code' },
@@ -140,12 +147,77 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   app.get('/api/sante', (_req, res) => res.json({ ok: true }));
   app.get('/api/config', (_req, res) => res.json({ telephoneAide: db().config.telephoneAide ?? '', emailAide: db().config.emailAide ?? '', lienPaiement: db().config.lienPaiement ?? '', prixFormule: db().config.prixFormule ?? 35000, formules: formules(), prixPriseEnCharge: db().config.prixPriseEnCharge ?? 1000, prixKm: db().config.prixKm ?? 300 }));
 
+  // ——— Cours de théorie : modifiables depuis l'espace admin, sinon ceux livrés avec l'appli ———
+  const ICONES_COURS = ['danger', 'priority', 'speed', 'firstAid', 'driver', 'road', 'traffic', 'rain', 'shield', 'key', 'doc', 'cours', 'conduite', 'bus', 'flag', 'pin', 'clock', 'bulb', 'star', 'users'];
+  const TYPES_BLOCS = ['p', 'list', 'tip', 'warn', 'signs'];
+  const tousLesCours = () => db().cours ?? coursDefaut();
+  const cleImageOk = (cle) => RUBRIQUES.some((r) => r.cle === cle)
+    || (/^cours-[a-z0-9-]{1,60}$/.test(cle) && tousLesCours().some((c) => `cours-${c.id}` === cle))
+    || (/^lecon-[a-z0-9-]{1,60}$/.test(cle) && tousLesCours().some((c) => c.lessons.some((l) => `lecon-${l.id}` === cle)));
+  const parOrdre = (a, b) => (a.ordre ?? 0) - (b.ordre ?? 0);
+  const coursPublics = () => {
+    const img = listeImages();
+    return tousLesCours().filter((c) => c.actif !== false).sort(parOrdre).map((c) => ({
+      ...c, image: img[`cours-${c.id}`] ?? null,
+      lessons: c.lessons.filter((l) => l.actif !== false).sort(parOrdre).map((l) => ({ ...l, image: img[`lecon-${l.id}`] ?? null })),
+    }));
+  };
+  /** Vérifie la liste complète des cours envoyée par l'espace admin. Renvoie un message d'erreur ou null. */
+  const erreurCours = (cours) => {
+    if (!Array.isArray(cours) || cours.length === 0 || cours.length > 60) return 'Il faut entre 1 et 60 cours.';
+    const ids = new Set();
+    const idOk = (id) => typeof id === 'string' && /^[a-z0-9-]{1,60}$/.test(id) && !ids.has(id) && ids.add(id);
+    const txt = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
+    for (const c of cours) {
+      if (!idOk(c?.id)) return `Cours : identifiant invalide ou en double (${c?.id ?? '?'}).`;
+      if (!txt(c.titre, 120)) return `Cours ${c.id} : titre obligatoire (120 caractères au plus).`;
+      if (!ICONES_COURS.includes(c.icon)) return `Cours ${c.id} : icône inconnue.`;
+      if (c.couleur != null && c.couleur !== '' && !/^#[0-9a-fA-F]{6}$/.test(c.couleur)) return `Cours ${c.id} : couleur attendue au format #RRGGBB.`;
+      if (!Number.isInteger(c.ordre ?? 0) || typeof (c.actif ?? true) !== 'boolean') return `Cours ${c.id} : ordre ou état invalide.`;
+      if (!Array.isArray(c.lessons) || c.lessons.length > 40) return `Cours ${c.id} : 40 leçons au plus.`;
+      for (const l of c.lessons) {
+        if (!idOk(l?.id)) return `Leçon : identifiant invalide ou en double (${l?.id ?? '?'}).`;
+        if (!txt(l.titre, 120)) return `Leçon ${l.id} : titre obligatoire.`;
+        if (!Number.isInteger(l.minutes) || l.minutes < 1 || l.minutes > 120) return `Leçon ${l.id} : durée entre 1 et 120 minutes.`;
+        if (!Number.isInteger(l.ordre ?? 0) || typeof (l.actif ?? true) !== 'boolean') return `Leçon ${l.id} : ordre ou état invalide.`;
+        if (!Array.isArray(l.blocks) || l.blocks.length > 40) return `Leçon ${l.id} : 40 blocs au plus.`;
+        for (const b of l.blocks) {
+          if (!TYPES_BLOCS.includes(b?.t)) return `Leçon ${l.id} : type de bloc inconnu.`;
+          if (['p', 'tip', 'warn'].includes(b.t) && !txt(b.text, 3000)) return `Leçon ${l.id} : un bloc de texte est vide ou trop long.`;
+          if (b.t === 'list' && (!Array.isArray(b.items) || b.items.length === 0 || b.items.length > 30 || !b.items.every((x) => txt(x, 500)))) return `Leçon ${l.id} : une liste est vide ou trop longue.`;
+          if (b.t === 'signs' && (!Array.isArray(b.ids) || b.ids.length === 0 || b.ids.length > 20 || !b.ids.every((x) => typeof x === 'string' && /^[a-z0-9-]{1,60}$/.test(x)))) return `Leçon ${l.id} : liste de panneaux invalide.`;
+        }
+      }
+    }
+    return null;
+  };
+  const nettoyerCours = (cours) => cours.map((c, i) => ({
+    id: c.id, titre: c.titre.trim(), icon: c.icon, couleur: c.couleur || null, ordre: c.ordre ?? i + 1, actif: c.actif ?? true,
+    lessons: c.lessons.map((l, j) => ({
+      id: l.id, titre: l.titre.trim(), minutes: l.minutes, ordre: l.ordre ?? j + 1, actif: l.actif ?? true,
+      blocks: l.blocks.map((b) => (b.t === 'list' ? { t: b.t, items: b.items.map((x) => x.trim()) } : b.t === 'signs' ? { t: b.t, ids: b.ids } : { t: b.t, text: b.text.trim() })),
+    })),
+  }));
+
+  app.get('/api/cours', (_req, res) => res.json({ cours: coursPublics(), majLe: db().coursMajLe ?? null }));
+  app.get('/api/gestion/cours', requireRole('admin', 'gestionnaire'), (_req, res) => {
+    const img = listeImages();
+    res.json({ icones: ICONES_COURS, personnalises: db().cours != null, cours: tousLesCours().map((c) => ({ ...c, image: img[`cours-${c.id}`] ?? null, lessons: c.lessons.map((l) => ({ ...l, image: img[`lecon-${l.id}`] ?? null })) })) });
+  });
+  app.put('/api/gestion/cours', requireRole('admin', 'gestionnaire'), async (req, res) => {
+    const err = erreurCours(req.body?.cours);
+    if (err) return res.status(400).json({ erreur: err });
+    const cours = nettoyerCours(req.body.cours);
+    await store.update((data) => { data.cours = cours; data.coursMajLe = now(); journal(data, req, 'cours modifiés', null); });
+    res.json({ ok: true, majLe: db().coursMajLe });
+  });
+
   // Images des rubriques : liste des adresses (relatives au serveur) et fichiers.
   const listeImages = () => Object.fromEntries(Object.entries(db().images ?? {}).map(([cle, i]) => [cle, `/api/images/${cle}?v=${i.v}`]));
   app.get('/api/images', (_req, res) => res.json(listeImages()));
   app.get('/api/images/:cle', async (req, res) => {
     const i = db().images?.[req.params.cle];
-    if (!i || !RUBRIQUES.some((r) => r.cle === req.params.cle)) return res.status(404).json({ erreur: 'Image inconnue.' });
+    if (!i || !cleImageOk(req.params.cle)) return res.status(404).json({ erreur: 'Image inconnue.' });
     try {
       const buf = await readFile(path.join(store.imagesDir, `${req.params.cle}.${TYPES_IMAGE[i.type]}`));
       res.set('Content-Type', i.type).set('Cross-Origin-Resource-Policy', 'cross-origin').set('Cache-Control', 'public, max-age=31536000, immutable').set('X-Content-Type-Options', 'nosniff').send(buf);
@@ -498,7 +570,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   });
   app.put('/api/gestion/images/:cle', catalogue, express.raw({ type: Object.keys(TYPES_IMAGE), limit: '2mb' }), async (req, res) => {
     const cle = req.params.cle;
-    if (!RUBRIQUES.some((r) => r.cle === cle)) return res.status(404).json({ erreur: 'Rubrique inconnue.' });
+    if (!cleImageOk(cle)) return res.status(404).json({ erreur: 'Rubrique inconnue.' });
     const type = req.get('Content-Type')?.split(';')[0];
     if (!TYPES_IMAGE[type] || !Buffer.isBuffer(req.body) || req.body.length === 0) return res.status(400).json({ erreur: 'Envoyez une image JPEG, PNG ou WebP.' });
     if (!signatureOk(req.body, type)) return res.status(400).json({ erreur: 'Ce fichier n\'est pas une image valide.' });
@@ -514,7 +586,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   });
   app.delete('/api/gestion/images/:cle', catalogue, async (req, res) => {
     const cle = req.params.cle;
-    if (!RUBRIQUES.some((r) => r.cle === cle)) return res.status(404).json({ erreur: 'Rubrique inconnue.' });
+    if (!cleImageOk(cle)) return res.status(404).json({ erreur: 'Rubrique inconnue.' });
     for (const ext of Object.values(TYPES_IMAGE)) await unlink(path.join(store.imagesDir, `${cle}.${ext}`)).catch(() => {});
     await store.update((data) => { if (data.images) delete data.images[cle]; journal(data, req, `image d'origine remise : ${cle}`, null); });
     res.json({ cle, image: null });

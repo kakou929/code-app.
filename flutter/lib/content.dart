@@ -6,7 +6,8 @@ import 'models.dart';
 class Content {
   final List<Question> questions;
   final List<ThemeQ> themes;
-  final List<Chapter> chapters;
+  /// Chapitres de cours : ceux livrés avec l'appli, remplacés par ceux de l'espace admin quand le serveur répond.
+  List<Chapter> chapters;
   final List<SignCategory> signCategories;
   final List<AutoEcole> autoEcolesExemple;
   final List<Etape> etapes;
@@ -16,7 +17,7 @@ class Content {
   Content({required this.questions, required this.themes, required this.chapters, required this.signCategories,
       required this.autoEcolesExemple, required this.etapes, required this.niveaux, required this.icons});
 
-  late final List<Lesson> lessons = [for (final c in chapters) ...c.lessons];
+  List<Lesson> get lessons => [for (final c in chapters) ...c.lessons];
   late final List<Sign> signs = [for (final c in signCategories) ...c.signs];
   late final List<Competence> competences = [for (final e in etapes) ...e.items];
 

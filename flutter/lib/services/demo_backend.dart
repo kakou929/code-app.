@@ -61,6 +61,9 @@ class DemoBackend implements Backend {
         if (_promo.contains(t)) throw const ApiError('Vous êtes déjà inscrit à la promotion. Nous allons vous rappeler.', 409);
         _promo.add(t);
         return {'id': 'p${_promo.length}', 'statut': 'a_rappeler', 'prix': 35000};
+      case 'GET /cours':
+        // Aperçu : les cours livrés avec l'appli (ceux de l'espace admin n'existent que sur le vrai serveur).
+        return {'cours': <dynamic>[], 'majLe': null};
       case 'GET /config':
         return {'telephoneAide': '', 'emailAide': '', 'lienPaiement': '', 'prixFormule': 35000, 'formules': [
           for (final e in _formules.entries) {'id': e.key, 'nom': e.value.$1, 'prix': e.value.$2, 'versements': e.value.$3, 'details': [for (final f in formulesParDefaut) if (f.id == e.key) ...f.details]},

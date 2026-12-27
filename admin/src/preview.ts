@@ -5,6 +5,9 @@ import ecoles from './demo-auto-ecoles.json'
 type B = Record<string, any> | undefined
 type Any = Record<string, any>
 const now = () => new Date().toISOString()
+import coursDefaut from './data/cours-defaut.json'
+const ICONES_COURS = ['danger', 'priority', 'speed', 'firstAid', 'driver', 'road', 'traffic', 'rain', 'shield', 'key', 'doc', 'cours', 'conduite', 'bus', 'flag', 'pin', 'clock', 'bulb', 'star', 'users']
+const coursActuels = (): Any[] => db.cours ?? (coursDefaut as Any[]).map((c, i) => ({ ...c, couleur: null, ordre: i + 1, actif: true, lessons: c.lessons.map((l: Any, j: number) => ({ ...l, ordre: j + 1, actif: true })) }))
 const jour = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10) }
 const ilYa = (h: number) => new Date(Date.now() - h * 3600000).toISOString()
 let seq = 100
@@ -38,6 +41,7 @@ const db = {
     examensListe: Array.from({ length: Math.round(p / 20) }, (_, k) => ({ le: ilYa(24 * (k + 1) + i), score: Math.min(40, Math.round(p * 0.4) - k), total: 40, secondes: 1500 + k * 60 })),
     themes: [{ nom: 'Signalisation', vues: Math.round(p / 3), reussite: p }, { nom: 'Priorités', vues: Math.round(p / 4), reussite: Math.max(0, p - 10) }, { nom: 'Vitesse et distances', vues: Math.round(p / 5), reussite: Math.max(0, p - 5) }],
   } }])) as Record<string, Any>,
+  cours: null as Any[] | null,
   inscriptionsPromo: [
     { id: 'ip1', prenom: 'Fatou', nom: 'Bamba', telephone: '2250711223344', commune: 'Yopougon', categorie: 'B', message: 'Disponible le samedi.', offre: 'Code + conduite', prix: 35000, statut: 'a_rappeler', creeLe: ilYa(2) },
     { id: 'ip2', prenom: 'Koffi', nom: 'N\'Guessan', telephone: '2250566778899', commune: 'Abobo', categorie: 'B', message: '', offre: 'Code + conduite', prix: 35000, statut: 'a_rappeler', creeLe: ilYa(20) },
@@ -70,8 +74,8 @@ const db = {
 
 /** Rubriques de l'appli dont l'image peut être changée (mêmes clés que le serveur). */
 export const RUBRIQUES = [
-  { cle: 'promo', nom: 'Offre promotionnelle', ou: 'Onglet Code, grand encart du haut' },
-  { cle: 'offres', nom: 'Nos offres', ou: 'Page des offres (formule et paiement)' },
+  { cle: 'promo', nom: 'Offre promotionnelle', ou: 'Onglet Offres, grand encart du haut' },
+  { cle: 'offres', nom: 'Nos offres', ou: 'Onglet Offres et page Nos offres' },
   { cle: 'examen', nom: 'Examen blanc', ou: 'Onglet Code' },
   { cle: 'series', nom: 'Séries de quiz', ou: 'Onglet Code' },
   { cle: 'theorie', nom: 'Cours de théorie', ou: 'Onglet Code' },
@@ -184,6 +188,23 @@ export function previewApi(path: string, method: string, b: B, token: string | n
       return { ...pub(x!), autoEcole: db.ecoles.find((a) => a.id === x!.autoEcoleId)?.nom ?? null, resume: db.progressions[x!.id]?.resume ?? null, majLe: db.progressions[x!.id]?.majLe ?? null,
         demandes: db.demandes.filter((d) => d.eleveId === x!.id).length, commandes: e ? [] : db.commandes.filter((c) => c.eleveId === x!.id).map(vue) }
     }
+    case 'GET /gestion/cours': {
+      role('admin', 'gestionnaire')
+      const img = (k: string) => db.images[k]?.url ?? null
+      return { icones: ICONES_COURS, personnalises: db.cours != null, cours: coursActuels().map((c: Any) => ({ ...c, image: img(`cours-${c.id}`), lessons: c.lessons.map((l: Any) => ({ ...l, image: img(`lecon-${l.id}`) })) })) }
+    }
+    case 'PUT /gestion/cours': {
+      const u = role('admin', 'gestionnaire')
+      const l = b?.cours
+      if (!Array.isArray(l) || l.length === 0) fail(400, 'Il faut au moins un cours.')
+      const ids = new Set<string>()
+      for (const c of l as Any[]) {
+        for (const x of [c, ...(c.lessons ?? [])]) { if (!/^[a-z0-9-]{1,60}$/.test(x.id) || ids.has(x.id)) fail(400, `Identifiant invalide ou en double (${x.id}).`); ids.add(x.id); if (!String(x.titre ?? '').trim()) fail(400, `Titre obligatoire (${x.id}).`) }
+        for (const x of c.lessons ?? []) for (const bl of x.blocks ?? []) { if ((bl.t === 'list' && !(bl.items ?? []).every((i: string) => i.trim())) || (['p', 'tip', 'warn'].includes(bl.t) && !String(bl.text ?? '').trim())) fail(400, `Leçon ${x.id} : un bloc est vide.`) }
+      }
+      db.cours = structuredClone(l); journal(u.id, 'cours modifiés', '')
+      return { ok: true }
+    }
     case 'GET /gestion/inscriptions-promo': role('admin', 'gestionnaire', 'support'); return [...db.inscriptionsPromo].sort((a, c) => c.creeLe.localeCompare(a.creeLe))
     case 'PATCH /gestion/inscriptions-promo/:id': {
       const u = role('admin', 'gestionnaire', 'support')
@@ -235,7 +256,7 @@ export function previewApi(path: string, method: string, b: B, token: string | n
     case 'GET /gestion/images': role('admin', 'gestionnaire'); return RUBRIQUES.map((r) => ({ ...r, image: db.images[r.cle]?.url ?? null, majLe: db.images[r.cle]?.majLe ?? null }))
     case 'PUT /gestion/images/:id': {
       role('admin', 'gestionnaire')
-      if (!RUBRIQUES.some((r) => r.cle === id)) fail(404, 'Rubrique inconnue.')
+      if (!RUBRIQUES.some((r) => r.cle === id) && !/^(cours|lecon)-[a-z0-9-]+$/.test(String(id))) fail(404, 'Rubrique inconnue.')
       if (!/^data:image\/(jpeg|png|webp);base64,/.test(String(b?.dataUrl ?? ''))) fail(400, 'Envoyez une image JPEG, PNG ou WebP.')
       db.images[id] = { url: b!.dataUrl, majLe: now() }
       journal(me!.id, `image changée : ${id}`, '')

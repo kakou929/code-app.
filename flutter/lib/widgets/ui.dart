@@ -147,7 +147,7 @@ enum Tone { ok, ko }
 
 /// Ligne de menu : illustration ou icône, titre, sous-titre, chevron.
 class RowTile extends StatelessWidget {
-  const RowTile({super.key, required this.title, this.subtitle, this.illus, this.icon, this.right, this.onTap, this.tone, this.image});
+  const RowTile({super.key, required this.title, this.subtitle, this.illus, this.icon, this.right, this.onTap, this.tone, this.image, this.couleur});
   final String title;
   final String? subtitle, illus, icon;
 
@@ -156,6 +156,9 @@ class RowTile extends StatelessWidget {
   final Widget? right;
   final VoidCallback? onTap;
   final Tone? tone;
+
+  /// Couleur de l'icône choisie dans l'espace admin (#RRGGBB), sinon la couleur du thème.
+  final String? couleur;
 
   @override
   Widget build(BuildContext context) => CCard(
@@ -169,7 +172,7 @@ class RowTile extends StatelessWidget {
           else if (illus != null)
             Container(width: 46, height: 46, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)), alignment: Alignment.center, child: AppIcon(illus!, size: 30))
           else if (icon != null)
-            IconBox(icon!, color: tone == Tone.ok ? K.ok : tone == Tone.ko ? K.ko : K.primary),
+            IconBox(icon!, color: tone == Tone.ok ? K.ok : tone == Tone.ko ? K.ko : couleurHex(couleur) ?? K.primary),
           const SizedBox(width: S.md),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -440,4 +443,10 @@ class Gap extends StatelessWidget {
   final double h;
   @override
   Widget build(BuildContext context) => SizedBox(height: h);
+}
+
+/// Couleur au format #RRGGBB, ou null si la valeur est vide ou invalide.
+Color? couleurHex(String? v) {
+  if (v == null || !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(v)) return null;
+  return Color(int.parse('FF${v.substring(1)}', radix: 16));
 }

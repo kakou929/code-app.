@@ -277,3 +277,35 @@ test('inscription à la promotion 35 000 F : sans compte, doublon refusé, suivi
   assert.equal(p.status, 200);
   assert.equal(p.body.statut, 'rappele');
 });
+
+test('cours de théorie : modifiés dans l\'espace admin, lus par l\'appli, image par leçon', async () => {
+  const pub = await request(app).get('/api/cours');
+  assert.equal(pub.status, 200);
+  assert.ok(pub.body.cours.length >= 5);
+  const g = await request(app).get('/api/gestion/cours').set('Authorization', `Bearer ${adminTok}`);
+  assert.equal(g.status, 200);
+  assert.equal(g.body.personnalises, false);
+  assert.equal((await request(app).get('/api/gestion/cours').set('Authorization', `Bearer ${ecoleTok}`)).status, 403);
+  const cours = g.body.cours.map(({ image, ...c }) => ({ ...c, lessons: c.lessons.map(({ image: _, ...l }) => l) }));
+  // Nouveau cours en premier, un cours masqué, une leçon ajoutée.
+  cours.forEach((c, i) => { c.ordre = i + 2; });
+  cours[1].actif = false;
+  cours.push({ id: 'permis', titre: 'Permis de conduire', icon: 'doc', couleur: '#1D4ED8', ordre: 1, actif: true, lessons: [
+    { id: 'documents', titre: 'Documents à fournir', minutes: 5, ordre: 1, actif: true, blocks: [{ t: 'p', text: 'Pièce d\'identité et photos.' }, { t: 'list', items: ['CNI', '4 photos'] }] },
+  ] });
+  assert.equal((await request(app).put('/api/gestion/cours').set('Authorization', `Bearer ${adminTok}`).send({ cours: [...cours, { ...cours[0] }] })).status, 400, 'doublon refusé');
+  assert.equal((await request(app).put('/api/gestion/cours').set('Authorization', `Bearer ${adminTok}`).send({ cours: [{ ...cours[0], icon: 'inconnue' }] })).status, 400);
+  const ok = await request(app).put('/api/gestion/cours').set('Authorization', `Bearer ${adminTok}`).send({ cours });
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  const lu = (await request(app).get('/api/cours')).body.cours;
+  assert.equal(lu[0].id, 'permis');
+  assert.equal(lu[0].couleur, '#1D4ED8');
+  assert.equal(lu.length, cours.length - 1, 'le cours masqué n\'est pas envoyé');
+  // Image d'une leçon.
+  const png = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex');
+  const im = await request(app).put('/api/gestion/images/lecon-documents').set('Authorization', `Bearer ${adminTok}`).set('Content-Type', 'image/png').send(png);
+  assert.equal(im.status, 200);
+  assert.equal((await request(app).put('/api/gestion/images/lecon-inconnue').set('Authorization', `Bearer ${adminTok}`).set('Content-Type', 'image/png').send(png)).status, 404);
+  const lu2 = (await request(app).get('/api/cours')).body.cours;
+  assert.match(lu2[0].lessons[0].image, /^\/api\/images\/lecon-documents\?v=/);
+});

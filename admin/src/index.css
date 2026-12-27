@@ -103,3 +103,6 @@ tr.click:hover td { background: #17225a; }
 .chip { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 14px; font-weight: 600; cursor: pointer; min-height: 36px; }
 .chip.on { background: var(--blue); border-color: var(--blue); color: #0A1340; }
 .quick { display: grid; gap: 8px; }
+
+input[type=checkbox] { width: 20px; height: 20px; min-height: 0; padding: 0; accent-color: var(--blue); flex: none; }
+label.case { display: flex; gap: 10px; align-items: center; flex-direction: row; }

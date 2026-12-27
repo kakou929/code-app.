@@ -7,7 +7,7 @@ import { useLoad, Loading, Err, Msg, Confirm } from '../ui'
 
 type Rubrique = { cle: string; nom: string; ou: string; image: string | null; majLe: string | null }
 
-async function reduire(f: File): Promise<Blob> {
+export async function reduire(f: File): Promise<Blob> {
   const img = await createImageBitmap(f)
   const k = Math.min(1, 1200 / Math.max(img.width, img.height))
   const c = document.createElement('canvas')

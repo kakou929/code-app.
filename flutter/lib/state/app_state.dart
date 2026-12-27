@@ -39,7 +39,7 @@ const formulesParDefaut = [
   Formule('a', 'Catégorie A', 65000, details: ['Permis moto', 'Accès illimité à la formation']),
 ];
 
-const _cle = 'code.v1', _cleSession = 'code.session', _cleEcoles = 'code.ecoles', _cleImages = 'code.images', _cleConfig = 'code.config';
+const _cle = 'code.v1', _cleSession = 'code.session', _cleEcoles = 'code.ecoles', _cleImages = 'code.images', _cleConfig = 'code.config', _cleCours = 'code.cours';
 
 class AppState extends ChangeNotifier {
   AppState({required this.content, required this.storage, Backend? backend}) : backend = backend ?? Backend.create();
@@ -93,6 +93,7 @@ class AppState extends ChangeNotifier {
       autoEcoles = [for (final a in cache) AutoEcole.fromJson(Map<String, dynamic>.from(a))];
       _appliquerImages(storage.lire<Map<String, dynamic>>(_cleImages));
       _appliquerConfig(storage.lire<Map<String, dynamic>>(_cleConfig));
+      _appliquerCours(storage.lire<Map<String, dynamic>>(_cleCours));
       unawaited(_rafraichirCatalogue());
     }
     notifyListeners();
@@ -109,9 +110,26 @@ class AppState extends ChangeNotifier {
       final im = Map<String, dynamic>.from(await backend!.call('GET', '/images') as Map);
       _appliquerImages(im);
       await storage.ecrire(_cleImages, im);
+      final co = Map<String, dynamic>.from(await backend!.call('GET', '/cours') as Map);
+      _appliquerCours(co);
+      await storage.ecrire(_cleCours, co);
       notifyListeners();
     } catch (_) {
       // Hors connexion : on garde les auto-écoles en cache.
+    }
+  }
+
+  /// Cours modifiés dans l'espace admin : remplacent ceux livrés avec l'appli.
+  void _appliquerCours(Map<String, dynamic>? c) {
+    final l = c?['cours'];
+    if (l is! List || l.isEmpty) return;
+    try {
+      content.chapters = [
+        for (final x in l)
+          Chapter.fromJson(Map<String, dynamic>.from(x)).avecImages(backend!.absolu),
+      ];
+    } catch (_) {
+      // Réponse inattendue : on garde les cours déjà affichés.
     }
   }
 
