@@ -132,6 +132,16 @@ export function previewApi(path: string, method: string, b: B, token: string | n
         autoEcoles: e ? 1 : db.ecoles.filter((a) => a.actif !== false).length, equipe: e ? null : db.users.filter((x) => x.role !== 'eleve' && x.actif !== false).length,
         tempsMoyenMinutes: rs.length ? Math.round(rs.reduce((s, r) => s + (r.tempsMinutes ?? 0), 0) / rs.length) : null, examensPasses: rs.reduce((s, r) => s + (r.examens ?? 0), 0),
         paiementsEnAttente: e ? null : db.commandes.filter((c) => vue(c).statut === 'en_attente').length, encaisse: e ? null : db.commandes.reduce((s, c) => s + vue(c).paye, 0),
+        ...(() => {
+          const jours = Array.from({ length: 14 }, (_, i) => new Date(Date.now() - (13 - i) * 86400000).toISOString().slice(0, 10))
+          const vs = e ? null : db.commandes.flatMap((c: Any) => c.versements ?? [])
+          const tr: [number, number, string][] = [[0, 25, 'Moins de 25'], [25, 50, '25 à 49'], [50, 85, '50 à 84'], [85, 101, '85 et plus']]
+          return {
+            inscriptionsParJour: jours.map((j) => ({ jour: j, n: el.filter((x) => (x.creeLe ?? '').slice(0, 10) === j).length })),
+            encaissementsParJour: vs ? jours.map((j) => ({ jour: j, n: vs.filter((v: Any) => (v.le ?? '').slice(0, 10) === j).reduce((s: number, v: Any) => s + v.montant, 0) })) : null,
+            repartitionPreparation: tr.map(([a, b, l]) => ({ tranche: l, n: rs.filter((r) => r.preparation >= a && r.preparation < b).length })),
+          }
+        })(),
         dernieresDemandes: [...dem].sort((a, c) => c.creeLe.localeCompare(a.creeLe)).slice(0, 5).map((d) => ({ id: d.id, type: d.type, statut: d.statut, date: d.date, creneau: d.creneau, autoEcole: db.ecoles.find((a) => a.id === d.autoEcoleId)?.nom ?? '', eleve: (() => { const x = db.users.find((y) => y.id === d.eleveId); return x ? `${x.prenom} ${x.nom}` : '' })() })),
       }
     }

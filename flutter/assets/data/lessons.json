@@ -82,6 +82,41 @@
       ]
      }
     ]
+   },
+   {
+    "id": "sig-danger",
+    "titre": "Les panneaux de danger",
+    "minutes": 4,
+    "blocks": [
+     {
+      "t": "p",
+      "text": "Un panneau de danger est un triangle blanc bordé de rouge, pointe en haut. Il annonce un danger à l'avance : en ville, il est placé environ 50 m avant ; hors agglomération, environ 150 m avant."
+     },
+     {
+      "t": "list",
+      "items": [
+       "La route elle-même : virages, chaussée rétrécie, déformée ou glissante, descente.",
+       "Les croisements : intersection, giratoire, passage à niveau, tramway.",
+       "Les autres usagers : piétons, enfants, cyclistes, animaux.",
+       "Les dangers du lieu : travaux, chutes de pierres, bord de l'eau, avions."
+      ]
+     },
+     {
+      "t": "signs",
+      "ids": [
+       "double-virage-droite",
+       "chaussee-deformee",
+       "passage-niveau-sans",
+       "descente",
+       "chute-pierres",
+       "cyclistes"
+      ]
+     },
+     {
+      "t": "tip",
+      "text": "Devant un panneau de danger, la bonne réaction est presque toujours la même : ralentir, regarder loin devant et être prêt à s'arrêter."
+     }
+    ]
    }
   ]
  },
@@ -154,6 +189,36 @@
      {
       "t": "warn",
       "text": "Ambulances, pompiers et police en intervention, sirène en marche, passent avant tout le monde. Rangez-vous dès que possible."
+     }
+    ]
+   },
+   {
+    "id": "pri-passage-niveau",
+    "titre": "Les passages à niveau",
+    "minutes": 3,
+    "blocks": [
+     {
+      "t": "p",
+      "text": "Le train est toujours prioritaire : il ne peut ni dévier, ni s'arrêter vite. Il lui faut parfois plus d'un kilomètre pour freiner."
+     },
+     {
+      "t": "signs",
+      "ids": [
+       "passage-niveau-barrieres",
+       "passage-niveau-sans"
+      ]
+     },
+     {
+      "t": "list",
+      "items": [
+       "Avec barrières : arrêtez-vous dès que le feu rouge clignote ou que les barrières bougent.",
+       "Sans barrière : ralentissez, regardez des deux côtés, écoutez, puis traversez sans vous arrêter sur les rails.",
+       "Ne vous engagez que si vous pouvez dégager complètement la voie de l'autre côté."
+      ]
+     },
+     {
+      "t": "warn",
+      "text": "Si votre véhicule cale sur les rails, faites sortir tout le monde tout de suite et éloignez-vous, puis prévenez les secours."
      }
     ]
    }
@@ -234,6 +299,36 @@
       "text": "Ne dépassez jamais dans un virage, en haut d'une côte ou à l'approche d'un passage piéton."
      }
     ]
+   },
+   {
+    "id": "vit-pluie-nuit",
+    "titre": "Pluie et conduite de nuit",
+    "minutes": 3,
+    "blocks": [
+     {
+      "t": "p",
+      "text": "Sous la pluie, la route glisse et il faut plus de distance pour s'arrêter. La nuit, on voit moins loin et on est vu moins vite."
+     },
+     {
+      "t": "list",
+      "items": [
+       "Pluie : ralentissez et doublez la distance avec le véhicule de devant.",
+       "Flaques : évitez de freiner fort, gardez le volant droit pour ne pas glisser (aquaplaning).",
+       "Nuit : allumez vos feux de croisement, passez en feux de route seulement si personne n'arrive en face.",
+       "Éblouissement : regardez le bord droit de la route jusqu'à ce que le véhicule soit passé."
+      ]
+     },
+     {
+      "t": "signs",
+      "ids": [
+       "glissant"
+      ]
+     },
+     {
+      "t": "tip",
+      "text": "Pendant la saison des pluies à Abidjan, les premières minutes d'averse sont les plus dangereuses : la poussière et l'huile rendent la chaussée très glissante."
+     }
+    ]
    }
   ]
  },
@@ -302,6 +397,30 @@
       "text": "Une formation aux premiers secours (Croix-Rouge, sapeurs-pompiers) vaut tous les cours écrits."
      }
     ]
+   },
+   {
+    "id": "sec-panne",
+    "titre": "Panne ou accident : se signaler",
+    "minutes": 3,
+    "blocks": [
+     {
+      "t": "p",
+      "text": "Un véhicule arrêté sur la route est un danger pour les autres. Il faut le signaler tout de suite."
+     },
+     {
+      "t": "list",
+      "items": [
+       "Allumez les feux de détresse (warnings).",
+       "Faites sortir les passagers du côté opposé à la circulation et mettez-les à l'abri.",
+       "Placez le triangle de présignalisation à environ 30 m en arrière, plus loin sur une route rapide ou après un virage.",
+       "Appelez les secours si quelqu'un est blessé : 185 (SAMU) ou 180 (sapeurs-pompiers)."
+      ]
+     },
+     {
+      "t": "warn",
+      "text": "Ne restez jamais dans le véhicule ni debout sur la chaussée après un arrêt d'urgence."
+     }
+    ]
    }
   ]
  },
@@ -357,6 +476,30 @@
        "Attestation d'assurance",
        "Certificat de visite technique à jour"
       ]
+     }
+    ]
+   },
+   {
+    "id": "cond-ceinture",
+    "titre": "Ceinture, casque et enfants",
+    "minutes": 3,
+    "blocks": [
+     {
+      "t": "p",
+      "text": "La ceinture et le casque sauvent des vies : la plupart des blessures graves arrivent à moins de 50 km/h."
+     },
+     {
+      "t": "list",
+      "items": [
+       "La ceinture est obligatoire à toutes les places, devant et derrière.",
+       "Le conducteur est responsable des passagers de moins de 18 ans.",
+       "Les jeunes enfants voyagent à l'arrière, dans un siège adapté à leur taille.",
+       "À moto, le casque attaché est obligatoire pour le conducteur et le passager."
+      ]
+     },
+     {
+      "t": "tip",
+      "text": "Bouclez votre ceinture avant de démarrer, même pour un trajet très court."
      }
     ]
    }

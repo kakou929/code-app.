@@ -94,8 +94,121 @@
     "forme": "danger",
     "picto": "rond-point",
     "texte": "Rond-point annoncé. En général, on cède le passage aux véhicules déjà dans l'anneau."
+   },
+   {
+    "id": "double-virage-droite",
+    "nom": "Succession de virages, le premier à droite",
+    "forme": "danger",
+    "picto": "double-virage-droite",
+    "texte": "Plusieurs virages se suivent, le premier tourne à droite. Ralentissez avant le premier et gardez une vitesse basse jusqu'à la fin."
+   },
+   {
+    "id": "double-virage-gauche",
+    "nom": "Succession de virages, le premier à gauche",
+    "forme": "danger",
+    "picto": "double-virage-gauche",
+    "texte": "Plusieurs virages se suivent, le premier tourne à gauche. Restez bien à droite de la chaussée, sans couper les virages."
+   },
+   {
+    "id": "chaussee-deformee",
+    "nom": "Chaussée déformée",
+    "forme": "danger",
+    "picto": "chaussee-deformee",
+    "texte": "La route est abîmée : trous, bosses ou ondulations. Ralentissez pour garder le contrôle et ne pas casser le véhicule."
+   },
+   {
+    "id": "retrecissement-droite",
+    "nom": "Chaussée rétrécie par la droite",
+    "forme": "danger",
+    "picto": "retrecissement-droite",
+    "texte": "La route se rétrécit sur votre droite. Serrez à gauche sans gêner ceux qui viennent en face."
+   },
+   {
+    "id": "retrecissement-gauche",
+    "nom": "Chaussée rétrécie par la gauche",
+    "forme": "danger",
+    "picto": "retrecissement-gauche",
+    "texte": "La route se rétrécit sur votre gauche. Restez à droite et ralentissez si un véhicule arrive en face."
+   },
+   {
+    "id": "pont-mobile",
+    "nom": "Pont mobile",
+    "forme": "danger",
+    "picto": "pont-mobile",
+    "texte": "Un pont peut se lever ou tourner pour laisser passer des bateaux. Soyez prêt à vous arrêter."
+   },
+   {
+    "id": "passage-niveau-barrieres",
+    "nom": "Passage à niveau avec barrières",
+    "forme": "danger",
+    "picto": "passage-niveau-barrieres",
+    "texte": "Une voie ferrée croise la route, protégée par des barrières. Ne vous engagez jamais quand elles se baissent ou que le feu clignote."
+   },
+   {
+    "id": "passage-niveau-sans",
+    "nom": "Passage à niveau sans barrière",
+    "forme": "danger",
+    "picto": "passage-niveau-sans",
+    "texte": "Une voie ferrée croise la route sans barrière. Ralentissez, regardez des deux côtés et écoutez avant de traverser."
+   },
+   {
+    "id": "traversee-bus",
+    "nom": "Traversée de bus",
+    "forme": "danger",
+    "picto": "traversee-bus",
+    "texte": "Des bus peuvent couper la route à cet endroit. Ralentissez et laissez-les passer."
+   },
+   {
+    "id": "traversee-tram",
+    "nom": "Traversée de tramway",
+    "forme": "danger",
+    "picto": "traversee-tram",
+    "texte": "Un tramway peut traverser la route. Il est prioritaire et ne peut pas s'arrêter vite : laissez-le passer."
+   },
+   {
+    "id": "descente",
+    "nom": "Descente dangereuse",
+    "forme": "danger",
+    "picto": "descente",
+    "texte": "Forte pente en descente (le chiffre donne la pente). Ralentissez et utilisez le frein moteur en rétrogradant."
+   },
+   {
+    "id": "double-sens",
+    "nom": "Circulation dans les deux sens",
+    "forme": "danger",
+    "picto": "double-sens",
+    "texte": "Après une portion à sens unique, les véhicules circulent de nouveau dans les deux sens. Restez bien à droite."
+   },
+   {
+    "id": "chute-pierres",
+    "nom": "Risque de chute de pierres",
+    "forme": "danger",
+    "picto": "chute-pierres",
+    "texte": "Des pierres peuvent tomber ou se trouver sur la route. Ralentissez et regardez loin devant."
+   },
+   {
+    "id": "berge",
+    "nom": "Débouché sur un quai ou une berge",
+    "forme": "danger",
+    "picto": "berge",
+    "texte": "La route arrive au bord de l'eau (quai, berge, bac). Ralentissez et soyez prêt à vous arrêter."
+   },
+   {
+    "id": "cyclistes",
+    "nom": "Débouché de cyclistes",
+    "forme": "danger",
+    "picto": "cyclistes",
+    "texte": "Des cyclistes peuvent sortir d'une piste et couper la route. Ralentissez et laissez-leur de la place."
+   },
+   {
+    "id": "avions",
+    "nom": "Passage d'avions à basse altitude",
+    "forme": "danger",
+    "picto": "avions",
+    "texte": "Des avions passent bas, près d'un aéroport. Le bruit peut surprendre : gardez le contrôle et ne freinez pas brusquement."
    }
-  ]
+  ],
+  "source": "Liste établie d'après Wikipédia (article « Road signs in France », licence CC BY-SA). Dessins et textes : Code."
  },
  {
   "id": "priorite",

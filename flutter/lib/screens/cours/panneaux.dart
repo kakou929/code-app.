@@ -384,6 +384,10 @@ class GroupePanneaux extends StatelessWidget {
             );
           },
         ),
+        if (c.source != null) ...[
+          const Gap(S.lg),
+          Text(c.source!, style: T.small),
+        ],
       ],
     );
   }

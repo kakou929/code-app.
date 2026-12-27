@@ -55,9 +55,10 @@ class Sign {
 
 class SignCategory {
   final String id, titre, aide;
+  final String? source;
   final List<Sign> signs;
-  const SignCategory(this.id, this.titre, this.aide, this.signs);
-  factory SignCategory.fromJson(Json j) => SignCategory(j['id'], j['titre'], j['aide'], [for (final s in j['signs']) Sign.fromJson(s)]);
+  const SignCategory(this.id, this.titre, this.aide, this.signs, {this.source});
+  factory SignCategory.fromJson(Json j) => SignCategory(j['id'], j['titre'], j['aide'], [for (final s in j['signs']) Sign.fromJson(s)], source: j['source']);
 }
 
 class Offre {

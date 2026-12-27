@@ -298,6 +298,17 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   app.use('/api/gestion', (req, res, next) => (moi(req)?.aChanger ? res.status(403).json({ erreur: 'Changez d\'abord votre mot de passe provisoire.', code: 'MOT_DE_PASSE_A_CHANGER' }) : next()));
   const monEcole = (req) => (req.user.role === 'ecole' ? moi(req).autoEcoleId : null);
 
+  /** Courbes du tableau de bord : 14 derniers jours et répartition de la préparation. */
+  function series(eleves, commandes, resumes) {
+    const jours = Array.from({ length: 14 }, (_, i) => new Date(Date.now() - (13 - i) * 86400000).toISOString().slice(0, 10));
+    const inscriptions = jours.map((j) => ({ jour: j, n: eleves.filter((u) => (u.creeLe ?? '').slice(0, 10) === j).length }));
+    const versements = commandes ? commandes.flatMap((c) => c.versements ?? []) : null;
+    const encaissements = versements ? jours.map((j) => ({ jour: j, n: versements.filter((v) => (v.le ?? '').slice(0, 10) === j).reduce((s, v) => s + v.montant, 0) })) : null;
+    const tranches = [[0, 25, 'Moins de 25'], [25, 50, '25 à 49'], [50, 85, '50 à 84'], [85, 101, '85 et plus']];
+    const preparation = tranches.map(([a, b, l]) => ({ tranche: l, n: resumes.filter((r) => r.preparation >= a && r.preparation < b).length }));
+    return { inscriptionsParJour: inscriptions, encaissementsParJour: encaissements, repartitionPreparation: preparation };
+  }
+
   app.get('/api/gestion/resume', gestion, (req, res) => {
     const e = monEcole(req);
     const dem = db().demandes.filter((d) => !e || d.autoEcoleId === e);
@@ -316,6 +327,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
       encaisse: e ? null : db().commandes.reduce((s, c) => s + commandeVue(c).paye, 0),
       autoEcoles: e ? 1 : db().autoEcoles.filter((a) => a.actif !== false).length,
       equipe: e ? null : db().utilisateurs.filter((u) => u.role !== 'eleve' && u.actif !== false).length,
+      ...series(eleves, e ? null : db().commandes, resumes),
       dernieresDemandes: dem.sort((a, b) => b.creeLe.localeCompare(a.creeLe)).slice(0, 5).map((d) => ({ id: d.id, type: d.type, statut: d.statut, date: d.date, creneau: d.creneau, autoEcole: db().autoEcoles.find((a) => a.id === d.autoEcoleId)?.nom ?? '', eleve: (() => { const u = db().utilisateurs.find((x) => x.id === d.eleveId); return u ? `${u.prenom} ${u.nom}` : ''; })() })),
     });
   });

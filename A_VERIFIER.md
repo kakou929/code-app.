@@ -25,3 +25,7 @@ Elles doivent être confirmées par un moniteur agréé ou la DGTTC.
 - Créer le premier compte administrateur (ADMIN_TELEPHONE et ADMIN_MOT_DE_PASSE, ou npm run creer-admin).
 - Saisir les vraies auto-écoles et leurs offres dans l'espace admin, puis ajouter l'équipe et un compte « Auto-école » pour chacune.
 - Faire relire la page Conditions et confidentialité (données personnelles des élèves) par un juriste, au regard de la loi ivoirienne sur les données personnelles (ARTCI).
+
+## Ajouts du 27 décembre (panneaux de danger et leçons)
+- 16 panneaux de danger ajoutés d'après la liste de l'article Wikipédia « Road signs in France » (signalisation française, proche de celle de la Côte d'Ivoire, convention de Vienne). À faire vérifier : traversée de bus et de tramway, pont mobile, avions à basse altitude sont peu utiles à Abidjan. Dessins et textes écrits pour Code.
+- Leçons ajoutées : panneaux de danger, passages à niveau, pluie et nuit, panne ou accident (triangle à environ 30 m), ceinture, casque et enfants. À faire relire par un moniteur, surtout : distance du triangle, siège enfant et âge pour l'avant, casque du passager de moto.

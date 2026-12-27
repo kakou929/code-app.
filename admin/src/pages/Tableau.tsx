@@ -23,6 +23,9 @@ export default function Tableau({ session, go }: PageProps) {
         {data.encaisse != null ? <Stat icon={<Wallet size={18} />} label="Encaissé" value={fcfa(data.encaisse)} hint={`${data.paiementsEnAttente ?? 0} formule${(data.paiementsEnAttente ?? 0) > 1 ? 's' : ''} en attente de paiement`} /> : null}
       </div>
       <div className="grid2">
+        {data.inscriptionsParJour ? <Barres titre="Inscriptions, 14 derniers jours" points={data.inscriptionsParJour.map((p) => ({ label: jourCourt(p.jour), tip: jourLong(p.jour), valeur: p.n }))} format={(n) => `${n} élève${n > 1 ? 's' : ''}`} /> : null}
+        {data.encaissementsParJour ? <Barres titre="Encaissements, 14 derniers jours" points={data.encaissementsParJour.map((p) => ({ label: jourCourt(p.jour), tip: jourLong(p.jour), valeur: p.n }))} format={fcfa} /> : null}
+        {data.repartitionPreparation ? <Barres titre="Élèves par niveau de préparation (sur 100)" points={data.repartitionPreparation.map((p) => ({ label: p.tranche, valeur: p.n }))} format={(n) => `${n} élève${n > 1 ? 's' : ''}`} tousLesLibelles /> : null}
         <div className="card">
           <h2 style={{ marginBottom: 14 }}>Demandes par état</h2>
           {(['nouvelle', 'confirmee', 'refusee', 'annulee'] as const).map((s) => (
@@ -43,5 +46,31 @@ export default function Tableau({ session, go }: PageProps) {
         </div>
       </div>
     </>
+  )
+}
+
+const jourCourt = (j: string) => String(Number(j.slice(8, 10)))
+const jourLong = (j: string) => new Date(j + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+
+/** Histogramme simple : une seule série, survol pour lire la valeur, plus haute valeur écrite. */
+function Barres({ titre, points, format, tousLesLibelles }: { titre: string; points: { label: string; tip?: string; valeur: number }[]; format: (n: number) => string; tousLesLibelles?: boolean }) {
+  const max = Math.max(1, ...points.map((p) => p.valeur))
+  const total = points.reduce((s, p) => s + p.valeur, 0)
+  const iMax = points.findIndex((p) => p.valeur === max)
+  return (
+    <div className="card">
+      <div className="row between" style={{ marginBottom: 12 }}><h2>{titre}</h2><span className="muted">Total : <b style={{ color: 'var(--ink)' }}>{format(total)}</b></span></div>
+      <div role="img" aria-label={`${titre} : ${points.map((p) => `${p.tip ?? p.label} ${format(p.valeur)}`).join(', ')}`} style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 150, borderBottom: '1px solid var(--line)', paddingTop: 22 }}>
+        {points.map((p, i) => (
+          <div key={i} title={`${p.tip ?? p.label} : ${format(p.valeur)}`} style={{ flex: 1, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', position: 'relative', cursor: 'default' }}>
+            {i === iMax && p.valeur > 0 ? <span style={{ position: 'absolute', top: `calc(${100 - (p.valeur / max) * 100}% - 20px)`, fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' }}>{format(p.valeur)}</span> : null}
+            <div style={{ width: '70%', maxWidth: 40, height: `${(p.valeur / max) * 100}%`, minHeight: p.valeur ? 3 : 0, background: 'var(--blue)', borderRadius: '4px 4px 0 0' }} />
+          </div>
+        ))}
+      </div>
+      <div style={{ display: 'flex', gap: 2, marginTop: 6 }}>
+        {points.map((p, i) => <span key={i} className="muted" style={{ flex: 1, textAlign: 'center', fontSize: 11, whiteSpace: 'nowrap', overflow: 'hidden' }}>{tousLesLibelles || i % 3 === 0 || i === points.length - 1 ? p.label : ''}</span>)}
+      </div>
+    </div>
   )
 }
