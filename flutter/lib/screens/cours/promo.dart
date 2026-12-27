@@ -1,6 +1,7 @@
 // Encart « Offre promotionnelle » : photo sur 95 % de la largeur, textes posés sur la photo.
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../../config.dart';
 import '../../models.dart';
 import '../../nav.dart';
 import '../../state/app_state.dart';
@@ -108,8 +109,8 @@ class _PromoImage extends StatelessWidget {
             if (photo != null)
               Image.network(photo!, fit: BoxFit.cover, errorBuilder: (_, _, _) => Image.asset('assets/images/promo.jpg', fit: BoxFit.cover))
             else
-              Image.asset('assets/images/promo.jpg', fit: BoxFit.cover, semanticLabel: "Jeune homme souriant qui consulte l'appli Code sur son téléphone"),
-            // Haut de l'image légèrement assombri pour que le nom « Code » reste lisible.
+              Image.asset('assets/images/promo.jpg', fit: BoxFit.cover, semanticLabel: "Jeune homme souriant qui consulte l'appli Ovolant sur son téléphone"),
+            // Haut de l'image légèrement assombri pour que le nom « Ovolant » reste lisible.
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, 0.22],
@@ -125,7 +126,7 @@ class _PromoImage extends StatelessWidget {
             const Positioned(
               left: 14,
               top: 10,
-              child: Text('Code', style: TextStyle(fontFamily: 'Outfit', color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.5, shadows: _ombre)),
+              child: Text(App.nom, style: TextStyle(fontFamily: 'Outfit', color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.5, shadows: _ombre)),
             ),
             Positioned(
               right: 12,

@@ -119,7 +119,7 @@ class DemoBackend implements Backend {
         for (final c in _commandes.where((c) => c['eleveId'] == u['id'] && (c['versements'] as List).isEmpty)) {
           if (DateTime.now().toUtc().difference(DateTime.parse(c['creeLe'])).inSeconds >= 20) {
             _recus++;
-            (c['versements'] as List).add({'recu': 'CODE-${DateTime.now().year}-${_recus.toString().padLeft(5, '0')}', 'montant': (c['echeancier'] as List<int>).first,
+            (c['versements'] as List).add({'recu': 'OVO-${DateTime.now().year}-${_recus.toString().padLeft(5, '0')}', 'montant': (c['echeancier'] as List<int>).first,
               'moyen': 'Wave', 'reference': 'Démonstration', 'le': _now()});
             u['acces'] = true;
           }

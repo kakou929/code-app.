@@ -159,7 +159,7 @@ void main() {
     await tester.tap(find.text('Choisir cette formule').first);
     await tester.pumpAndSettle();
     expect(find.text('Paiement en 3 fois'), findsOneWidget);
-    expect(find.text('Créez votre compte Code pour choisir votre formule et recevoir vos reçus.'), findsOneWidget);
+    expect(find.text('Créez votre compte Ovolant pour choisir votre formule et recevoir vos reçus.'), findsOneWidget);
     await capture('11-choix-paiement');
     expect(lienPaiementOk(''), isFalse);
     expect(lienPaiementOk('http://exemple.ci'), isFalse);
@@ -211,7 +211,7 @@ void main() {
     expect(find.text('Commander un véhicule'), findsOneWidget);
     await capture('05-conduite');
     await toucher(tester, 'Commander un véhicule');
-    expect(find.text('Créez votre compte Code pour commander un véhicule et suivre la réponse de l\'auto-école.'), findsOneWidget);
+    expect(find.text('Créez votre compte Ovolant pour commander un véhicule et suivre la réponse de l\'auto-école.'), findsOneWidget);
     await toucher(tester, 'Créer mon compte');
     await tester.enterText(find.byType(TextField).at(0), 'Awa');
     await tester.enterText(find.byType(TextField).at(1), 'Koné');

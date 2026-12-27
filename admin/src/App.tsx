@@ -1,4 +1,4 @@
-// Espace admin de Code : séparé de l'appli élèves, branché sur la même API Node.js.
+// Espace admin d'Ovolant : séparé de l'appli élèves, branché sur la même API Node.js.
 // Chaque rôle ne voit que ses pages ; le serveur refuse de toute façon le reste.
 import { useEffect, useState, type ComponentType } from 'react'
 import { BookOpen, Building2, ClipboardList, Megaphone, Image as ImageIcon, Wallet, House, KeyRound, LogOut, Menu, ScrollText, Settings, ShieldCheck, Users, UsersRound } from 'lucide-react'
@@ -86,7 +86,7 @@ function Shell({ session, onLogout }: { session: Session; onLogout: () => void }
   return (
     <div className="layout">
       <nav className={`side${open ? ' open' : ''}`} aria-label="Menu principal">
-        <div className="brand"><div className="logo" aria-hidden="true">C</div><div><b>Code</b><small>Espace admin</small></div></div>
+        <div className="brand"><div className="logo" aria-hidden="true">O</div><div><b>Ovolant</b><small>Espace admin</small></div></div>
         {groupes.map((g) => (
           <div key={g}>
             {g ? <div className="group">{g}</div> : null}
@@ -123,14 +123,14 @@ function Connexion({ onOk }: { onOk: (s: Session) => void }) {
     setBusy(true); setErr(null)
     try {
       const s = await api<Session>('/auth/connexion', 'POST', { telephone: t, motDePasse: m })
-      if (s.utilisateur.role === 'eleve') throw new ApiError('Les élèves se connectent dans l\'appli mobile Code.', 403)
+      if (s.utilisateur.role === 'eleve') throw new ApiError('Les élèves se connectent dans l\'appli mobile Ovolant.', 403)
       onOk(s)
     } catch (e) { setErr(e instanceof ApiError ? e.message : 'Une erreur est survenue.') } finally { setBusy(false) }
   }
   return (
     <div className="login">
       <form className="card" onSubmit={(e) => { e.preventDefault(); entrer(telephone, motDePasse) }}>
-        <div className="brand" style={{ padding: 0 }}><div className="logo" aria-hidden="true">C</div><div><b>Code</b><small>Espace admin de l'équipe</small></div></div>
+        <div className="brand" style={{ padding: 0 }}><div className="logo" aria-hidden="true">O</div><div><b>Ovolant</b><small>Espace admin de l'équipe</small></div></div>
         <label>Téléphone<input id="telephone" inputMode="tel" autoComplete="username" value={telephone} onChange={(e) => setTelephone(e.target.value)} placeholder="07 00 00 00 00" /></label>
         <label>Mot de passe<input id="motDePasse" type="password" autoComplete="current-password" value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} /></label>
         {err ? <div className="msg err">{err}</div> : null}

@@ -113,7 +113,7 @@ void main() {
     await s.rafraichirPaiements();
     expect(s.accesIllimite, isTrue);
     expect(s.peutVoirPanneau(ids[6]), isTrue);
-    expect(s.commandeEnCours!.versements.single.recu, startsWith('CODE-'));
+    expect(s.commandeEnCours!.versements.single.recu, startsWith('OVO-'));
     expect((s.commandeEnCours!.reste, s.commandeEnCours!.prochain), (60000, 30000));
 
     // Le relevé part au serveur et l'admin le voit.

@@ -504,7 +504,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
     const r = await store.update((data) => {
       const c = data.commandes.find((x) => x.id === req.params.id);
       data.compteurRecus = (data.compteurRecus ?? 0) + 1;
-      const v = { recu: `CODE-${new Date().getFullYear()}-${String(data.compteurRecus).padStart(5, '0')}`, montant: b.montant, moyen: b.moyen, reference: b.reference ?? '', le: now(), par: req.user.id };
+      const v = { recu: `OVO-${new Date().getFullYear()}-${String(data.compteurRecus).padStart(5, '0')}`, montant: b.montant, moyen: b.moyen, reference: b.reference ?? '', le: now(), par: req.user.id };
       c.versements.push(v);
       // Accès illimité à la formation dès le premier versement.
       const u = data.utilisateurs.find((x) => x.id === c.eleveId);

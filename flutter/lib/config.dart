@@ -12,7 +12,7 @@ const bool kDemo = bool.fromEnvironment('DEMO');
 const bool kEnLigne = kApiUrl != '' || kDemo;
 
 class App {
-  static const nom = 'Code';
+  static const nom = 'Ovolant';
   static const slogan = 'Le code et la conduite, au même endroit';
 
   /// Numéro du service d'aide, au format international sans espaces, par exemple '2250700000000'.

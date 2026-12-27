@@ -48,8 +48,8 @@ const db = {
     { id: 'ip3', prenom: 'Aya', nom: 'Kouassi', telephone: '2250102030405', commune: 'Cocody Riviera', categorie: 'B', message: '', offre: 'Code + conduite', prix: 35000, statut: 'rappele', note: 'Vient lundi à l\'agence.', creeLe: ilYa(30) },
   ] as Any[],
   commandes: [
-    { id: 'c1', eleveId: 'e0', eleveNom: 'Awa Koné', eleveTelephone: '0700000010', formuleId: 'abcde', formule: 'Catégories A, B, C, D et E', total: 110000, mode: '3x', echeancier: [50000, 30000, 30000], versements: [{ recu: 'CODE-2026-00001', montant: 50000, moyen: 'Wave', reference: 'Démonstration', le: ilYa(72) }], creeLe: ilYa(80) },
-    { id: 'c2', eleveId: 'e3', eleveNom: 'Ibrahim Diallo', eleveTelephone: '0700000013', formuleId: 'ab', formule: 'Catégories A et B', total: 85000, mode: '1x', echeancier: [85000], versements: [{ recu: 'CODE-2026-00002', montant: 85000, moyen: 'Orange Money', reference: '', le: ilYa(40) }], creeLe: ilYa(41) },
+    { id: 'c1', eleveId: 'e0', eleveNom: 'Awa Koné', eleveTelephone: '0700000010', formuleId: 'abcde', formule: 'Catégories A, B, C, D et E', total: 110000, mode: '3x', echeancier: [50000, 30000, 30000], versements: [{ recu: 'OVO-2026-00001', montant: 50000, moyen: 'Wave', reference: 'Démonstration', le: ilYa(72) }], creeLe: ilYa(80) },
+    { id: 'c2', eleveId: 'e3', eleveNom: 'Ibrahim Diallo', eleveTelephone: '0700000013', formuleId: 'ab', formule: 'Catégories A et B', total: 85000, mode: '1x', echeancier: [85000], versements: [{ recu: 'OVO-2026-00002', montant: 85000, moyen: 'Orange Money', reference: '', le: ilYa(40) }], creeLe: ilYa(41) },
     { id: 'c3', eleveId: 'e2', eleveNom: 'Grâce Yao', eleveTelephone: '0700000012', formuleId: 'a', formule: 'Catégorie A', total: 65000, mode: '1x', echeancier: [65000], versements: [], creeLe: ilYa(3) },
   ] as Any[],
   recus: 2,
@@ -221,7 +221,7 @@ export function previewApi(path: string, method: string, b: B, token: string | n
       if (!Number.isInteger(m) || m < 1) fail(400, 'Montant : nombre entier attendu.')
       if (m > vue(c!).reste) fail(400, `Montant : ${vue(c!).reste} FCFA au plus (reste à payer)`)
       db.recus++
-      const v = { recu: `CODE-${new Date().getFullYear()}-${String(db.recus).padStart(5, '0')}`, montant: m, moyen: b?.moyen ?? 'Wave', reference: b?.reference ?? '', le: now() }
+      const v = { recu: `OVO-${new Date().getFullYear()}-${String(db.recus).padStart(5, '0')}`, montant: m, moyen: b?.moyen ?? 'Wave', reference: b?.reference ?? '', le: now() }
       c!.versements.push(v)
       journal(me!.id, `versement ${v.recu} (${m} FCFA)`, c!.eleveId)
       return { commande: vue(c!), versement: v }

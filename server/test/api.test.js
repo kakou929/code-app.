@@ -215,7 +215,7 @@ test('formules et paiement en 3 fois : versements, reçus, accès illimité', as
   assert.equal((await request(app).post(`/api/gestion/paiements/${c.body.id}/versements`).set(adm).send({ montant: 200000, moyen: 'Wave' })).status, 400);
   const v = await request(app).post(`/api/gestion/paiements/${c.body.id}/versements`).set(adm).send({ montant: 50000, moyen: 'Wave', reference: 'TX123' });
   assert.equal(v.status, 201);
-  assert.match(v.body.versement.recu, /^CODE-\d{4}-\d{5}$/);
+  assert.match(v.body.versement.recu, /^OVO-\d{4}-\d{5}$/);
   assert.deepEqual([v.body.commande.reste, v.body.commande.prochain, v.body.commande.statut], [60000, 30000, 'en_cours']);
   assert.equal((await request(app).get('/api/moi').set(el)).body.acces, true);
   assert.equal((await request(app).post('/api/moi/commandes').set(el).send({ formuleId: 'a', mode: '1x' })).status, 409);

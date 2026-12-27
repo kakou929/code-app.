@@ -1,4 +1,5 @@
 // Code — l'appli des élèves : code de la route (Côte d'Ivoire), offres des auto-écoles, conduite.
+import 'config.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -64,7 +65,7 @@ class _CodeAppState extends State<CodeApp> with WidgetsBindingObserver {
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.dark,
         child: MaterialApp(
-          title: 'Code',
+          title: App.nom,
           debugShowCheckedModeBanner: false,
           theme: theme(),
           navigatorKey: shell.rootKey,

@@ -86,7 +86,7 @@ class _ChoixFormuleState extends State<ChoixFormule> {
       ),
       const Gap(S.lg),
       if (!s.connecte)
-        const CompteRequis(texte: 'Créez votre compte Code pour choisir votre formule et recevoir vos reçus.')
+        const CompteRequis(texte: 'Créez votre compte ${App.nom} pour choisir votre formule et recevoir vos reçus.')
       else ...[
         if (err != null) ErrorLine(err!),
         CButton(busy ? 'Un instant…' : 'Continuer : ${fcfa(maintenant)} à payer', disabled: busy, onPressed: valider),
@@ -290,7 +290,7 @@ class RecuScreen extends StatelessWidget {
               ]),
             ),
           const Gap(S.md),
-          const Text("Reçu émis par l'auto-école dans l'appli Code. Montrez-le en cas de besoin.", style: T.small),
+          const Text("Reçu émis par l'auto-école dans l'appli ${App.nom}. Montrez-le en cas de besoin.", style: T.small),
         ]),
       ),
     ]);
