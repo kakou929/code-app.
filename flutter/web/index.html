@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <!-- Pas de <base> : l'appli charge ses fichiers par chemin relatif, où qu'elle soit hébergée. -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Code, l'appli élèves (Flutter)</title>
+  <meta name="claude:search" content="Aperçu de l'appli mobile Code, écrite en Flutter, pour préparer le code de la route en Côte d'Ivoire : quiz, examen blanc de 40 questions, cours, panneaux, offres des auto-écoles et commande d'un véhicule avec moniteur. Écran de téléphone blanc et bleu, barre d'onglets Cours, Conduite, Profil.">
+  <meta name="description" content="Code : le code de la route et la conduite, au même endroit.">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html, body { margin: 0; height: 100%; background: #fff; }
+    #chargement { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #5A6386; text-align: center; padding: 24px; }
+    #chargement b { color: #1D4ED8; font-size: 22px; }
+    #chargement .barre { width: 180px; height: 6px; border-radius: 3px; background: #E8EDFB; overflow: hidden; }
+    #chargement .barre i { display: block; height: 100%; width: 40%; background: #FFC83D; border-radius: 3px; animation: va 1.2s ease-in-out infinite; }
+    @keyframes va { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+    @media (prefers-reduced-motion: reduce) { #chargement .barre i { animation: none; width: 100%; } }
+  </style>
+</head>
+<body>
+  <div id="chargement" role="status">
+    <b>Code</b>
+    <span id="msg">Chargement de l'appli…</span>
+    <div class="barre"><i></i></div>
+  </div>
+  <script>
+    // Écran d'attente pendant le chargement, et message clair si l'appli ne peut pas démarrer.
+    (function () {
+      var fini = false;
+      function echec(raison) {
+        if (fini) return;
+        fini = true;
+        var c = document.getElementById('chargement');
+        c.querySelector('.barre').remove();
+        document.getElementById('msg').textContent = "L'appli n'a pas pu démarrer dans ce navigateur (" + raison + "). Rechargez la page ou ouvrez-la dans un autre navigateur.";
+      }
+      window.addEventListener('flutter-first-frame', function () { fini = true; var c = document.getElementById('chargement'); if (c) c.remove(); });
+      window.addEventListener('error', function (e) { echec(e.message || 'erreur'); });
+      window.addEventListener('unhandledrejection', function (e) { echec(String(e.reason && e.reason.message || e.reason || 'erreur')); });
+      setTimeout(function () { echec('délai dépassé'); }, 60000);
+    })();
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

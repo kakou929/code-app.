@@ -1,0 +1,142 @@
+// Encart « Offre promotionnelle » : photo sur 95 % de la largeur, textes posés sur la photo.
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import '../../models.dart';
+import '../../nav.dart';
+import '../../state/app_state.dart';
+import '../../theme.dart';
+import '../../widgets/ui.dart';
+import '../conduite/auto_ecole.dart';
+import '../conduite/offres.dart';
+
+class _Slide {
+  final String titre, accroche, texte;
+  final int? remise;
+  final VoidCallback go;
+  const _Slide(this.titre, this.accroche, this.texte, this.go, [this.remise]);
+}
+
+class PromoCarousel extends StatefulWidget {
+  const PromoCarousel({super.key});
+  @override
+  State<PromoCarousel> createState() => _PromoCarouselState();
+}
+
+class _PromoCarouselState extends State<PromoCarousel> {
+  final _ctrl = PageController();
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ecoles = context.watch<AppState>().autoEcoles;
+    final slides = [
+      _Slide('Passez à la vitesse supérieure !', 'Découvrez nos offres permis de conduire.',
+          'Profitez des promotions proposées par nos auto-écoles partenaires près de chez vous.', () => shell.allerA(Onglet.conduite, const Offres())),
+      for (final a in ecoles)
+        for (final o in a.offres.where((o) => o.prixAvant != null))
+          _Slide(o.titre, '${fcfa(o.prix)} au lieu de ${fcfa(o.prixAvant!)}', '${a.nom}, ${a.commune}. ${o.heures} heures de conduite.',
+              () => shell.allerA(Onglet.conduite, AutoEcoleScreen(id: a.id)), o.remise),
+    ];
+    return LayoutBuilder(builder: (context, box) {
+      final w = box.maxWidth;
+      final largeur = w * 0.95;
+      final h = largeur * 1.02;
+      return Column(children: [
+        Semantics(
+          label: 'Offres promotionnelles',
+          child: SizedBox(
+            height: h + w * 0.05,
+            child: PageView.builder(
+              controller: _ctrl,
+              itemCount: slides.length,
+              onPageChanged: (p) => setState(() => _page = p),
+              itemBuilder: (_, i) => Container(
+                decoration: BoxDecoration(color: K.card2, borderRadius: BorderRadius.circular(R.lg), border: Border.all(color: K.line)),
+                alignment: Alignment.center,
+                child: _PromoImage(largeur: largeur, hauteur: h, s: slides[i]),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: S.md),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          for (var i = 0; i < slides.length; i++)
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: i == _page ? 20 : 8,
+              height: 6,
+              decoration: BoxDecoration(color: i == _page ? K.accent : K.line, borderRadius: BorderRadius.circular(3)),
+            ),
+        ]),
+      ]);
+    });
+  }
+}
+
+const _ombre = [Shadow(color: Color(0x99000000), offset: Offset(0, 1), blurRadius: 4)];
+
+class _PromoImage extends StatelessWidget {
+  const _PromoImage({required this.largeur, required this.hauteur, required this.s});
+  final double largeur, hauteur;
+  final _Slide s;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(R.md),
+        child: SizedBox(
+          width: largeur,
+          height: hauteur,
+          child: Stack(fit: StackFit.expand, children: [
+            Image.asset('assets/images/promo.jpg', fit: BoxFit.cover, semanticLabel: "Jeune homme souriant qui consulte l'appli Code sur son téléphone"),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0.35, 0.62, 1],
+                    colors: [Color(0x00070C24), Color(0xB3070C24), Color(0xF5070C24)]),
+              ),
+            ),
+            Positioned(
+              right: 12,
+              top: 12,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                const CBadge('OFFRE PROMOTIONNELLE'),
+                if (s.remise != null) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(color: K.ko, borderRadius: BorderRadius.circular(R.pill)),
+                    child: Text('-${s.remise} %', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
+                  ),
+                ],
+              ]),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Padding(
+                padding: const EdgeInsets.all(S.lg),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(s.titre, style: T.h2.copyWith(fontSize: 22, height: 1.18, color: Colors.white, shadows: _ombre)),
+                  const SizedBox(height: 4),
+                  Text(s.accroche, style: const TextStyle(color: K.accent, fontWeight: FontWeight.w800, fontSize: 15, shadows: _ombre)),
+                  const SizedBox(height: 4),
+                  Text(s.texte, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.small.copyWith(color: const Color(0xFFE4E8FA), shadows: _ombre)),
+                  const SizedBox(height: S.md),
+                  CButton('Voir les offres', variant: BtnVariant.light, icon: 'chevronRight', expand: false, height: 42, onPressed: s.go),
+                ]),
+              ),
+            ),
+          ]),
+        ),
+      );
+}
+
+/// Pour les tests : nombre de diapositives attendu.
+int nombreDeDiapositives(List<AutoEcole> ecoles) => 1 + ecoles.fold<int>(0, (n, a) => n + a.offres.where((o) => o.prixAvant != null).length);

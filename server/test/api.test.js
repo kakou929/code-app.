@@ -1,0 +1,174 @@
+import { test, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import request from 'supertest';
+import { createApp } from '../src/app.js';
+import { createStore } from '../src/store.js';
+import { hashPassword } from '../src/auth.js';
+
+const SECRET = 'x'.repeat(40);
+let app, store, adminTok, ecoleTok, eleveTok, demandeId;
+
+before(async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'code-api-'));
+  store = await createStore({ file: path.join(dir, 'db.json'), demo: true });
+  await store.update((d) => {
+    d.utilisateurs.push({ id: 'adm', role: 'admin', prenom: 'A', nom: 'D', telephone: '0101010101', motDePasse: hashPassword('admin-secret-1'), actif: true, creeLe: 'x' });
+    d.utilisateurs.push({ id: 'eco', role: 'ecole', prenom: 'E', nom: 'C', telephone: '0202020202', autoEcoleId: 'lagune', motDePasse: hashPassword('ecole-secret-1'), actif: true, creeLe: 'x' });
+  });
+  app = createApp({ store, jwtSecret: SECRET });
+  adminTok = (await request(app).post('/api/auth/connexion').send({ telephone: '0101010101', motDePasse: 'admin-secret-1' })).body.jeton;
+  ecoleTok = (await request(app).post('/api/auth/connexion').send({ telephone: '0202020202', motDePasse: 'ecole-secret-1' })).body.jeton;
+});
+
+const demain = () => { const d = new Date(Date.now() + 86400000 * 3); return d.toISOString().slice(0, 10); };
+
+test('public : santé, réglages et auto-écoles sans données privées', async () => {
+  assert.equal((await request(app).get('/api/sante')).body.ok, true);
+  const r = await request(app).get('/api/auto-ecoles');
+  assert.equal(r.status, 200);
+  assert.equal(r.body.length, 3);
+  assert.ok(r.body[0].offres.length);
+  assert.equal(r.body[0].actif, undefined);
+});
+
+test('inscription élève : mot de passe haché, doublon refusé, mauvais mot de passe refusé', async () => {
+  const r = await request(app).post('/api/auth/inscription').send({ prenom: 'Awa', nom: 'Koné', telephone: '07 00 00 00 01', motDePasse: 'motdepasse1' });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.utilisateur.telephone, '0700000001');
+  assert.equal(r.body.utilisateur.motDePasse, undefined);
+  eleveTok = r.body.jeton;
+  assert.ok(store.data.utilisateurs.find((u) => u.telephone === '0700000001').motDePasse.startsWith('scrypt$'));
+  assert.equal((await request(app).post('/api/auth/inscription').send({ prenom: 'X', nom: 'Y', telephone: '2250700000001', motDePasse: 'motdepasse1' })).status, 409);
+  assert.equal((await request(app).post('/api/auth/connexion').send({ telephone: '0700000001', motDePasse: 'faux-mot-de-passe' })).status, 401);
+  assert.equal((await request(app).post('/api/auth/inscription').send({ prenom: 'X', nom: 'Y', telephone: '123', motDePasse: 'court' })).status, 400);
+});
+
+test('profil : modification et auto-école choisie', async () => {
+  const r = await request(app).patch('/api/moi').set('Authorization', `Bearer ${eleveTok}`).send({ autoEcoleId: 'lagune', dateExamen: '2027-02-15', role: 'admin' });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.autoEcoleId, 'lagune');
+  assert.equal(r.body.role, 'eleve');
+  assert.equal((await request(app).patch('/api/moi').set('Authorization', `Bearer ${eleveTok}`).send({ autoEcoleId: 'inconnue' })).status, 400);
+});
+
+test('progression : enregistrée et relue', async () => {
+  const put = await request(app).put('/api/moi/progression').set('Authorization', `Bearer ${eleveTok}`)
+    .send({ etat: { answers: {} }, resume: { preparation: 42, vues: 10, reussies: 8, examens: 1, dernierExamen: 30, lecons: 2, heuresConduite: 1.5 } });
+  assert.equal(put.status, 200);
+  const get = await request(app).get('/api/moi/progression').set('Authorization', `Bearer ${eleveTok}`);
+  assert.equal(get.body.resume.preparation, 42);
+  assert.equal((await request(app).put('/api/moi/progression').set('Authorization', `Bearer ${eleveTok}`).send({ etat: [] })).status, 400);
+});
+
+test('demandes : création, contrôle des dates et des offres', async () => {
+  const auth = { Authorization: `Bearer ${eleveTok}` };
+  assert.equal((await request(app).post('/api/moi/demandes').set(auth).send({ type: 'inscription', autoEcoleId: 'lagune', offreId: 'zzz', date: demain(), creneau: '09:00' })).status, 404);
+  assert.equal((await request(app).post('/api/moi/demandes').set(auth).send({ type: 'inscription', autoEcoleId: 'lagune', date: '2020-01-01', creneau: '09:00' })).status, 400);
+  const r = await request(app).post('/api/moi/demandes').set(auth).send({ type: 'inscription', autoEcoleId: 'lagune', offreId: 'lagune-b', date: demain(), creneau: '09:00', message: 'Le matin' });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.statut, 'nouvelle');
+  demandeId = r.body.id;
+  assert.equal((await request(app).get('/api/moi/demandes').set(auth)).body.length, 1);
+});
+
+test('gestion : l\'auto-école voit et confirme ses demandes, pas celles des autres', async () => {
+  const autre = await request(app).post('/api/moi/demandes').set('Authorization', `Bearer ${eleveTok}`).send({ type: 'lecon', autoEcoleId: 'yop', date: demain(), creneau: '09:30' });
+  const list = await request(app).get('/api/gestion/demandes').set('Authorization', `Bearer ${ecoleTok}`);
+  assert.equal(list.status, 200);
+  assert.deepEqual(list.body.map((d) => d.id), [demandeId]);
+  assert.equal(list.body[0].eleve.prenom, 'Awa');
+  assert.equal((await request(app).patch(`/api/gestion/demandes/${autre.body.id}`).set('Authorization', `Bearer ${ecoleTok}`).send({ statut: 'confirmee' })).status, 404);
+  const ok = await request(app).patch(`/api/gestion/demandes/${demandeId}`).set('Authorization', `Bearer ${ecoleTok}`).send({ statut: 'confirmee', reponse: 'À lundi 9 h' });
+  assert.equal(ok.body.statut, 'confirmee');
+  const vue = (await request(app).get('/api/moi/demandes').set('Authorization', `Bearer ${eleveTok}`)).body.find((d) => d.id === demandeId);
+  assert.equal(vue.reponse, 'À lundi 9 h');
+  const eleves = await request(app).get('/api/gestion/eleves').set('Authorization', `Bearer ${ecoleTok}`);
+  assert.equal(eleves.body.length, 1);
+  assert.equal(eleves.body[0].resume.preparation, 42);
+});
+
+test('droits : un élève n\'accède pas à la gestion, une auto-école ne modifie pas les offres', async () => {
+  assert.equal((await request(app).get('/api/gestion/demandes').set('Authorization', `Bearer ${eleveTok}`)).status, 403);
+  assert.equal((await request(app).get('/api/gestion/demandes')).status, 401);
+  assert.equal((await request(app).post('/api/gestion/auto-ecoles').set('Authorization', `Bearer ${ecoleTok}`).send({ nom: 'X', commune: 'Y' })).status, 403);
+});
+
+test('administrateur : auto-écoles, offres, numéro d\'aide, comptes', async () => {
+  const auth = { Authorization: `Bearer ${adminTok}` };
+  const c = await request(app).post('/api/gestion/auto-ecoles').set(auth).send({ nom: 'Auto-école Test', commune: 'Abobo', telephone: '0505050505', offres: [{ titre: 'Permis B', prix: 160000, heures: 20 }] });
+  assert.equal(c.status, 201);
+  assert.ok(c.body.offres[0].id);
+  assert.equal((await request(app).post('/api/gestion/auto-ecoles').set(auth).send({ nom: 'X', commune: 'Y', offres: [{ titre: 'Z', prix: -5, heures: 1 }] })).status, 400);
+  const u = await request(app).put(`/api/gestion/auto-ecoles/${c.body.id}`).set(auth).send({ nom: 'Auto-école Test', commune: 'Abobo', actif: false });
+  assert.equal(u.body.actif, false);
+  assert.ok(!(await request(app).get('/api/auto-ecoles')).body.some((a) => a.id === c.body.id));
+  const cfg = await request(app).put('/api/gestion/config').set(auth).send({ telephoneAide: '07 11 22 33 44' });
+  assert.equal(cfg.body.telephoneAide, '2250711223344');
+  assert.equal((await request(app).get('/api/config')).body.telephoneAide, '2250711223344');
+});
+
+test('équipe : ajout avec mot de passe provisoire à changer, rôles, désactivation', async () => {
+  const auth = { Authorization: `Bearer ${adminTok}` };
+  const c = await request(app).post('/api/gestion/equipe').set(auth).send({ prenom: 'Fatou', nom: 'Bamba', telephone: '0303030303', role: 'support' });
+  assert.equal(c.status, 201);
+  assert.match(c.body.motDePasseProvisoire, /^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);
+  assert.equal(c.body.membre.aChanger, true);
+  const login = await request(app).post('/api/auth/connexion').send({ telephone: '0303030303', motDePasse: c.body.motDePasseProvisoire });
+  const tok = { Authorization: `Bearer ${login.body.jeton}` };
+  assert.equal(login.body.utilisateur.aChanger, true);
+  assert.equal((await request(app).get('/api/gestion/demandes').set(tok)).body.code, 'MOT_DE_PASSE_A_CHANGER');
+  assert.equal((await request(app).post('/api/moi/mot-de-passe').set(tok).send({ actuel: c.body.motDePasseProvisoire, nouveau: 'support-secret-9' })).status, 200);
+  assert.equal((await request(app).get('/api/gestion/demandes').set(tok)).status, 200);
+  // Le support ne gère ni l'équipe ni les offres.
+  assert.equal((await request(app).get('/api/gestion/equipe').set(tok)).status, 403);
+  assert.equal((await request(app).post('/api/gestion/auto-ecoles').set(tok).send({ nom: 'X', commune: 'Y' })).status, 403);
+  // Passage en gestionnaire : peut gérer les offres.
+  await request(app).patch(`/api/gestion/equipe/${c.body.membre.id}`).set(auth).send({ role: 'gestionnaire' });
+  const tok2 = { Authorization: `Bearer ${(await request(app).post('/api/auth/connexion').send({ telephone: '0303030303', motDePasse: 'support-secret-9' })).body.jeton}` };
+  assert.equal((await request(app).post('/api/gestion/auto-ecoles').set(tok2).send({ nom: 'Auto-école Gestion', commune: 'Bingerville' })).status, 201);
+  // Réinitialisation puis désactivation : accès coupé tout de suite.
+  const r = await request(app).post(`/api/gestion/equipe/${c.body.membre.id}/reinitialiser`).set(auth);
+  assert.ok(r.body.motDePasseProvisoire);
+  await request(app).patch(`/api/gestion/equipe/${c.body.membre.id}`).set(auth).send({ actif: false });
+  assert.equal((await request(app).get('/api/gestion/demandes').set(tok2)).status, 401);
+  assert.equal((await request(app).post('/api/auth/connexion').send({ telephone: '0303030303', motDePasse: r.body.motDePasseProvisoire })).status, 401);
+  // On garde toujours un administrateur.
+  assert.equal((await request(app).patch('/api/gestion/equipe/adm').set(auth).send({ actif: false })).status, 400);
+  const j = await request(app).get('/api/gestion/journal').set(auth);
+  assert.ok(j.body.some((x) => x.action.startsWith('membre ajouté') && x.parNom === 'A D'));
+});
+
+test('auto-école : modifie sa propre fiche, pas celle des autres', async () => {
+  const auth = { Authorization: `Bearer ${ecoleTok}` };
+  const mine = await request(app).get('/api/gestion/auto-ecoles').set(auth);
+  assert.deepEqual(mine.body.map((a) => a.id), ['lagune']);
+  assert.equal((await request(app).put('/api/gestion/auto-ecoles/lagune').set(auth).send({ nom: 'Auto-école Lagune', commune: 'Cocody', actif: false })).body.actif, true);
+  assert.equal((await request(app).put('/api/gestion/auto-ecoles/yop').set(auth).send({ nom: 'X', commune: 'Y' })).status, 404);
+  const res = await request(app).get('/api/gestion/resume').set(auth);
+  assert.equal(res.body.autoEcoles, 1);
+  assert.equal(res.body.equipe, null);
+});
+
+test('suppression du compte élève et de ses données', async () => {
+  const auth = { Authorization: `Bearer ${eleveTok}` };
+  assert.equal((await request(app).delete('/api/moi').set(auth)).status, 204);
+  assert.equal((await request(app).get('/api/moi').set(auth)).status, 401);
+  assert.equal(store.data.demandes.length, 0);
+  assert.equal(Object.keys(store.data.progressions).length, 0);
+});
+
+test('commande de véhicule : boîte et durée obligatoires, détails gardés', async () => {
+  const t = (await request(app).post('/api/auth/inscription').send({ prenom: 'Moussa', nom: 'Traoré', telephone: '0701020399', motDePasse: 'secret1234' })).body.jeton;
+  const sans = await request(app).post('/api/moi/demandes').set('Authorization', `Bearer ${t}`).send({ type: 'vehicule', autoEcoleId: 'lagune', date: demain(), creneau: '09:00' });
+  assert.equal(sans.status, 400);
+  const ok = await request(app).post('/api/moi/demandes').set('Authorization', `Bearer ${t}`).send({ type: 'vehicule', autoEcoleId: 'lagune', date: demain(), creneau: '09:00', boite: 'automatique', duree: 2, lieu: 'Cocody, devant la pharmacie' });
+  assert.equal(ok.status, 201);
+  assert.deepEqual([ok.body.boite, ok.body.duree, ok.body.lieu], ['automatique', 2, 'Cocody, devant la pharmacie']);
+  const lecon = await request(app).post('/api/moi/demandes').set('Authorization', `Bearer ${t}`).send({ type: 'lecon', autoEcoleId: 'lagune', date: demain(), creneau: '09:00', boite: 'manuelle' });
+  assert.equal(lecon.body.boite, undefined);
+  const vue = (await request(app).get('/api/gestion/demandes').set('Authorization', `Bearer ${ecoleTok}`)).body.find((d) => d.id === ok.body.id);
+  assert.equal(vue.lieu, 'Cocody, devant la pharmacie');
+});

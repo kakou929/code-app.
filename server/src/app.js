@@ -1,0 +1,351 @@
+// API de l'appli Code.
+// Public : santé, réglages, auto-écoles actives et leurs offres.
+// Élève : inscription, connexion, profil, progression, demandes d'inscription ou de leçon, suppression du compte.
+// Gestion : administrateur (tout) et compte d'auto-école (ses demandes et ses élèves seulement).
+import { randomUUID, randomInt } from 'node:crypto';
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import { rateLimit } from 'express-rate-limit';
+import { readUser, requireRole, signToken, verifyPassword, hashPassword, ROLES_EQUIPE } from './auth.js';
+import { validate, rules, ValidationError } from './validate.js';
+
+const now = () => new Date().toISOString();
+const tel = (v) => {
+  const d = String(v ?? '').replace(/\D/g, '');
+  return d.length === 13 && d.startsWith('225') ? d.slice(3) : d;
+};
+const STATUTS = ['nouvelle', 'confirmee', 'refusee', 'annulee'];
+
+/** Ce qu'on renvoie d'un compte : jamais le mot de passe. */
+export const publicUser = (u) => u && ({
+  id: u.id, role: u.role, prenom: u.prenom, nom: u.nom, telephone: u.telephone, categorie: u.categorie ?? 'B',
+  autoEcoleId: u.autoEcoleId ?? null, dateExamen: u.dateExamen ?? null, creeLe: u.creeLe, aChanger: !!u.aChanger,
+});
+
+/** Mot de passe provisoire lisible : 3 groupes de 4 caractères sans lettres ambiguës. */
+const provisoire = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; return Array.from({ length: 3 }, () => Array.from({ length: 4 }, () => a[randomInt(a.length)]).join('')).join('-'); };
+
+export const publicEcole = (a) => ({
+  id: a.id, nom: a.nom, commune: a.commune, adresse: a.adresse, telephone: a.telephone ?? '', note: a.note ?? 0, avis: a.avis ?? 0,
+  categories: a.categories ?? [], creneaux: a.creneaux ?? [], offres: (a.offres ?? []).filter((o) => o.actif !== false),
+});
+
+const mdp = (v) => (typeof v === 'string' && v.length >= 8 && v.length <= 100 ? null : '8 caractères au moins');
+const offreSchema = {
+  id: rules.text(60, { required: false }),
+  titre: rules.text(80),
+  prix: rules.int(0, 5_000_000),
+  prixAvant: rules.int(0, 5_000_000, { required: false }),
+  heures: rules.int(0, 200),
+  details: (v) => (v === undefined || (Array.isArray(v) && v.length <= 12 && v.every((x) => typeof x === 'string' && x.length <= 120)) ? null : 'liste de textes'),
+  finLe: rules.date({ required: false }),
+  actif: rules.bool({ required: false }),
+};
+const ecoleSchema = {
+  nom: rules.text(80),
+  commune: rules.text(60),
+  adresse: rules.text(160, { required: false }),
+  telephone: rules.phoneCI({ required: false }),
+  note: (v) => (v === undefined || (typeof v === 'number' && v >= 0 && v <= 5) ? null : 'entre 0 et 5'),
+  avis: rules.int(0, 1_000_000, { required: false }),
+  categories: (v) => (v === undefined || (Array.isArray(v) && v.every((c) => ['A', 'B', 'C', 'D', 'E'].includes(c))) ? null : 'catégories A à E'),
+  creneaux: (v) => (v === undefined || (Array.isArray(v) && v.length <= 20 && v.every((c) => /^([01]\d|2[0-3]):[0-5]\d$/.test(c))) ? null : 'heures au format HH:MM'),
+  actif: rules.bool({ required: false }),
+  offres: (v) => {
+    if (v === undefined) return null;
+    if (!Array.isArray(v) || v.length > 20) return 'liste d\'offres';
+    for (const o of v) { try { validate(o, offreSchema); } catch (e) { return 'offre invalide : ' + JSON.stringify(e.details); } }
+    return null;
+  },
+};
+
+export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, staticDir = null, adminDir = null }) {
+  const app = express();
+  if (trustProxy) app.set('trust proxy', trustProxy);
+  app.disable('x-powered-by');
+  app.use(helmet({ contentSecurityPolicy: { directives: { 'script-src': ["'self'", "'unsafe-inline'"], 'script-src-attr': ["'unsafe-inline'"] } } }));
+  // L'appli mobile n'envoie pas d'en-tête Origin ; seuls les sites web listés dans CORS_ORIGINS sont acceptés.
+  app.use(cors({ origin: (origin, cb) => cb(null, !origin || corsOrigins.includes(origin) || corsOrigins.includes('*')) }));
+  app.use(express.json({ limit: '300kb' }));
+  app.use(readUser(jwtSecret));
+
+  const limiteConnexion = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { erreur: 'Trop d\'essais. Réessayez dans quelques minutes.' } });
+  const db = () => store.data;
+  const moi = (req) => db().utilisateurs.find((u) => u.id === req.user?.id && u.actif !== false);
+  const journal = (data, req, action, cible) => { data.journal.push({ at: now(), par: req.user?.id ?? null, action, cible }); data.journal = data.journal.slice(-2000); };
+
+  // Un compte désactivé ou supprimé perd l'accès immédiatement, même avec un jeton encore valide.
+  app.use('/api', (req, res, next) => {
+    if (req.user && !moi(req)) req.user = null;
+    next();
+  });
+
+  // ——— Public ———
+  app.get('/api/sante', (_req, res) => res.json({ ok: true }));
+  app.get('/api/config', (_req, res) => res.json({ telephoneAide: db().config.telephoneAide ?? '', emailAide: db().config.emailAide ?? '' }));
+  app.get('/api/auto-ecoles', (_req, res) => res.json(db().autoEcoles.filter((a) => a.actif !== false).map(publicEcole)));
+
+  // ——— Comptes élèves ———
+  app.post('/api/auth/inscription', limiteConnexion, async (req, res) => {
+    const b = validate(req.body, { prenom: rules.text(60), nom: rules.text(60), telephone: rules.phoneCI(), motDePasse: mdp, categorie: rules.oneOf(['A', 'B', 'C'], { required: false }) });
+    const telephone = tel(b.telephone);
+    if (db().utilisateurs.some((u) => u.telephone === telephone)) return res.status(409).json({ erreur: 'Un compte existe déjà avec ce numéro. Connectez-vous.' });
+    const user = await store.update((data) => {
+      const u = { id: randomUUID(), role: 'eleve', prenom: b.prenom, nom: b.nom, telephone, categorie: b.categorie ?? 'B', motDePasse: hashPassword(b.motDePasse), actif: true, creeLe: now() };
+      data.utilisateurs.push(u);
+      return u;
+    });
+    res.status(201).json({ jeton: signToken(user, jwtSecret), utilisateur: publicUser(user) });
+  });
+
+  app.post('/api/auth/connexion', limiteConnexion, (req, res) => {
+    const b = validate(req.body, { telephone: rules.text(30), motDePasse: rules.text(100) });
+    const u = db().utilisateurs.find((x) => x.telephone === tel(b.telephone) && x.actif !== false);
+    if (!u || !verifyPassword(b.motDePasse, u.motDePasse)) return res.status(401).json({ erreur: 'Numéro ou mot de passe incorrect.' });
+    store.update((data) => { const x = data.utilisateurs.find((y) => y.id === u.id); if (x) x.derniereConnexion = now(); if (u.role !== 'eleve') journal(data, { user: { id: u.id } }, 'connexion', u.id); }).catch(() => {});
+    res.json({ jeton: signToken(u, jwtSecret), utilisateur: publicUser(u) });
+  });
+
+  app.get('/api/moi', requireRole(), (req, res) => res.json(publicUser(moi(req))));
+
+  app.patch('/api/moi', requireRole(), async (req, res) => {
+    const b = validate(req.body, {
+      prenom: rules.text(60, { required: false }), nom: rules.text(60, { required: false }),
+      categorie: rules.oneOf(['A', 'B', 'C'], { required: false }), dateExamen: (v) => (v === null ? null : rules.date({ required: false })(v)),
+      autoEcoleId: (v) => (v === null || v === undefined || db().autoEcoles.some((a) => a.id === v) ? null : 'auto-école inconnue'),
+    });
+    const u = await store.update((data) => {
+      const x = data.utilisateurs.find((y) => y.id === req.user.id);
+      Object.assign(x, b);
+      if (req.body.dateExamen === null) x.dateExamen = null;
+      if (req.body.autoEcoleId === null) x.autoEcoleId = null;
+      return x;
+    });
+    res.json(publicUser(u));
+  });
+
+  app.post('/api/moi/mot-de-passe', requireRole(), async (req, res) => {
+    const b = validate(req.body, { actuel: rules.text(100), nouveau: mdp });
+    if (!verifyPassword(b.actuel, moi(req).motDePasse)) return res.status(400).json({ erreur: 'Mot de passe actuel incorrect.' });
+    if (b.nouveau === b.actuel) return res.status(400).json({ erreur: 'Choisissez un mot de passe différent de l\'actuel.' });
+    await store.update((data) => { const x = data.utilisateurs.find((y) => y.id === req.user.id); x.motDePasse = hashPassword(b.nouveau); x.aChanger = false; });
+    res.json({ ok: true });
+  });
+
+  /** Suppression du compte élève et de ses données (droit à l'effacement). */
+  app.delete('/api/moi', requireRole('eleve'), async (req, res) => {
+    await store.update((data) => {
+      data.utilisateurs = data.utilisateurs.filter((u) => u.id !== req.user.id);
+      data.demandes = data.demandes.filter((d) => d.eleveId !== req.user.id);
+      delete data.progressions[req.user.id];
+    });
+    res.status(204).end();
+  });
+
+  // Progression : l'appli envoie son état complet et un résumé lisible par l'auto-école.
+  app.get('/api/moi/progression', requireRole('eleve'), (req, res) => res.json(db().progressions[req.user.id] ?? null));
+  app.put('/api/moi/progression', requireRole('eleve'), async (req, res) => {
+    const { etat, resume } = req.body ?? {};
+    if (!etat || typeof etat !== 'object' || Array.isArray(etat)) throw new ValidationError({ etat: 'objet attendu' });
+    const r = validate(resume ?? {}, {
+      preparation: rules.int(0, 100), vues: rules.int(0, 100000), reussies: rules.int(0, 100000), examens: rules.int(0, 100000),
+      dernierExamen: rules.int(0, 100, { required: false }), lecons: rules.int(0, 1000), heuresConduite: (v) => (typeof v === 'number' && v >= 0 && v < 10000 ? null : 'nombre'),
+    });
+    const p = await store.update((data) => (data.progressions[req.user.id] = { etat, resume: r, majLe: now() }));
+    res.json({ majLe: p.majLe });
+  });
+
+  // Demandes d'inscription, de leçon ou de véhicule (voiture école avec moniteur).
+  app.get('/api/moi/demandes', requireRole('eleve'), (req, res) => res.json(db().demandes.filter((d) => d.eleveId === req.user.id).sort((a, b) => b.creeLe.localeCompare(a.creeLe))));
+  app.post('/api/moi/demandes', requireRole('eleve'), async (req, res) => {
+    const b = validate(req.body, { type: rules.oneOf(['inscription', 'lecon', 'vehicule']), autoEcoleId: rules.text(60), offreId: rules.text(60, { required: false }), date: rules.date(), creneau: rules.time(), message: rules.text(500, { required: false }),
+      boite: rules.oneOf(['manuelle', 'automatique'], { required: false }), duree: rules.int(1, 4, { required: false }), lieu: rules.text(200, { required: false }) });
+    if (b.type === 'vehicule' && (!b.boite || !b.duree)) throw new ValidationError({ ...(b.boite ? {} : { boite: 'requis' }), ...(b.duree ? {} : { duree: 'requis' }) });
+    if (b.type !== 'vehicule') { delete b.boite; delete b.duree; delete b.lieu; }
+    const a = db().autoEcoles.find((x) => x.id === b.autoEcoleId && x.actif !== false);
+    if (!a) return res.status(404).json({ erreur: 'Auto-école introuvable.' });
+    if (b.offreId && !(a.offres ?? []).some((o) => o.id === b.offreId)) return res.status(404).json({ erreur: 'Offre introuvable.' });
+    if (b.date < now().slice(0, 10)) throw new ValidationError({ date: 'date passée' });
+    const ouvertes = db().demandes.filter((d) => d.eleveId === req.user.id && d.statut === 'nouvelle').length;
+    if (ouvertes >= 10) return res.status(429).json({ erreur: 'Vous avez déjà 10 demandes en attente.' });
+    const d = await store.update((data) => {
+      const x = { id: randomUUID(), eleveId: req.user.id, ...b, message: b.message ?? '', statut: 'nouvelle', reponse: '', creeLe: now(), majLe: now() };
+      data.demandes.push(x);
+      return x;
+    });
+    res.status(201).json(d);
+  });
+  app.post('/api/moi/demandes/:id/annuler', requireRole('eleve'), async (req, res) => {
+    const d = db().demandes.find((x) => x.id === req.params.id && x.eleveId === req.user.id);
+    if (!d) return res.status(404).json({ erreur: 'Demande introuvable.' });
+    const r = await store.update((data) => { const x = data.demandes.find((y) => y.id === d.id); x.statut = 'annulee'; x.majLe = now(); return x; });
+    res.json(r);
+  });
+
+  // ——— Gestion ———
+  // Droits de l'équipe : admin (tout), gestionnaire (auto-écoles, offres, demandes, élèves),
+  // support (demandes et élèves), ecole (ses demandes, ses élèves et sa fiche seulement).
+  const gestion = requireRole('admin', 'gestionnaire', 'support', 'ecole');
+  const catalogue = requireRole('admin', 'gestionnaire');
+  const admin = requireRole('admin');
+  // Tant que le mot de passe provisoire n'est pas changé, l'équipe n'accède qu'à son compte.
+  app.use('/api/gestion', (req, res, next) => (moi(req)?.aChanger ? res.status(403).json({ erreur: 'Changez d\'abord votre mot de passe provisoire.', code: 'MOT_DE_PASSE_A_CHANGER' }) : next()));
+  const monEcole = (req) => (req.user.role === 'ecole' ? moi(req).autoEcoleId : null);
+
+  app.get('/api/gestion/resume', gestion, (req, res) => {
+    const e = monEcole(req);
+    const dem = db().demandes.filter((d) => !e || d.autoEcoleId === e);
+    const eleves = db().utilisateurs.filter((u) => u.role === 'eleve' && (!e || u.autoEcoleId === e));
+    const semaine = new Date(Date.now() - 7 * 86400000).toISOString();
+    const resumes = eleves.map((u) => db().progressions[u.id]?.resume).filter(Boolean);
+    const parStatut = Object.fromEntries(STATUTS.map((s) => [s, dem.filter((d) => d.statut === s).length]));
+    res.json({
+      demandesNouvelles: parStatut.nouvelle, demandes: dem.length, parStatut, eleves: eleves.length,
+      inscritsSemaine: eleves.filter((u) => u.creeLe >= semaine).length,
+      preparationMoyenne: resumes.length ? Math.round(resumes.reduce((s, r) => s + r.preparation, 0) / resumes.length) : null,
+      prets: resumes.filter((r) => r.preparation >= 85).length,
+      autoEcoles: e ? 1 : db().autoEcoles.filter((a) => a.actif !== false).length,
+      equipe: e ? null : db().utilisateurs.filter((u) => u.role !== 'eleve' && u.actif !== false).length,
+      dernieresDemandes: dem.sort((a, b) => b.creeLe.localeCompare(a.creeLe)).slice(0, 5).map((d) => ({ id: d.id, type: d.type, statut: d.statut, date: d.date, creneau: d.creneau, autoEcole: db().autoEcoles.find((a) => a.id === d.autoEcoleId)?.nom ?? '', eleve: (() => { const u = db().utilisateurs.find((x) => x.id === d.eleveId); return u ? `${u.prenom} ${u.nom}` : ''; })() })),
+    });
+  });
+
+  app.get('/api/gestion/demandes', gestion, (req, res) => {
+    const e = monEcole(req);
+    const users = new Map(db().utilisateurs.map((u) => [u.id, u]));
+    res.json(db().demandes.filter((d) => !e || d.autoEcoleId === e).sort((a, b) => b.creeLe.localeCompare(a.creeLe)).map((d) => {
+      const u = users.get(d.eleveId);
+      const a = db().autoEcoles.find((x) => x.id === d.autoEcoleId);
+      return { ...d, eleve: u ? { prenom: u.prenom, nom: u.nom, telephone: u.telephone } : null, autoEcole: a?.nom ?? '', offre: a?.offres?.find((o) => o.id === d.offreId)?.titre ?? '' };
+    }));
+  });
+
+  app.patch('/api/gestion/demandes/:id', gestion, async (req, res) => {
+    const b = validate(req.body, { statut: rules.oneOf(['confirmee', 'refusee', 'nouvelle']), reponse: rules.text(300, { required: false }) });
+    const e = monEcole(req);
+    const d = db().demandes.find((x) => x.id === req.params.id && (!e || x.autoEcoleId === e));
+    if (!d) return res.status(404).json({ erreur: 'Demande introuvable.' });
+    if (d.statut === 'annulee') return res.status(409).json({ erreur: 'L\'élève a annulé cette demande.' });
+    const r = await store.update((data) => {
+      const x = data.demandes.find((y) => y.id === d.id);
+      x.statut = b.statut; x.reponse = b.reponse ?? ''; x.majLe = now();
+      journal(data, req, `demande ${b.statut}`, d.id);
+      return x;
+    });
+    res.json(r);
+  });
+
+  app.get('/api/gestion/eleves', gestion, (req, res) => {
+    const e = monEcole(req);
+    res.json(db().utilisateurs.filter((u) => u.role === 'eleve' && (!e || u.autoEcoleId === e)).map((u) => ({ ...publicUser(u), resume: db().progressions[u.id]?.resume ?? null, majLe: db().progressions[u.id]?.majLe ?? null })));
+  });
+
+  app.get('/api/gestion/auto-ecoles', gestion, (req, res) => { const e = monEcole(req); res.json(db().autoEcoles.filter((a) => !e || a.id === e)); });
+  app.post('/api/gestion/auto-ecoles', catalogue, async (req, res) => {
+    const b = validate(req.body, ecoleSchema);
+    const a = await store.update((data) => {
+      const x = { id: randomUUID().slice(0, 8), adresse: '', telephone: '', note: 0, avis: 0, categories: ['B'], creneaux: ['08:00', '10:00', '15:00'], actif: true, ...b, telephone: b.telephone ? tel(b.telephone) : '', offres: (b.offres ?? []).map((o) => ({ ...o, id: o.id || randomUUID().slice(0, 8) })) };
+      data.autoEcoles.push(x);
+      journal(data, req, 'auto-école créée', x.id);
+      return x;
+    });
+    res.status(201).json(a);
+  });
+  app.put('/api/gestion/auto-ecoles/:id', requireRole('admin', 'gestionnaire', 'ecole'), async (req, res) => {
+    const e = monEcole(req);
+    if (!db().autoEcoles.some((x) => x.id === req.params.id) || (e && e !== req.params.id)) return res.status(404).json({ erreur: 'Auto-école introuvable.' });
+    const b = validate(req.body, ecoleSchema);
+    if (e) delete b.actif; // une auto-école ne se masque pas elle-même
+    const a = await store.update((data) => {
+      const x = data.autoEcoles.find((y) => y.id === req.params.id);
+      Object.assign(x, b, { telephone: b.telephone ? tel(b.telephone) : '' });
+      if (b.offres) x.offres = b.offres.map((o) => ({ ...o, id: o.id || randomUUID().slice(0, 8) }));
+      journal(data, req, 'auto-école modifiée', x.id);
+      return x;
+    });
+    res.json(a);
+  });
+
+  app.put('/api/gestion/config', admin, async (req, res) => {
+    const b = validate(req.body, { telephoneAide: (v) => (v === '' ? null : rules.phoneCI()(v)), emailAide: rules.text(120, { required: false }) });
+    const c = await store.update((data) => {
+      data.config.telephoneAide = b.telephoneAide ? `225${tel(b.telephoneAide)}` : '';
+      data.config.emailAide = b.emailAide ?? '';
+      return data.config;
+    });
+    res.json(c);
+  });
+
+  // ——— Équipe (administrateur) ———
+  const membre = (u) => ({ ...publicUser(u), actif: u.actif !== false, derniereConnexion: u.derniereConnexion ?? null, autoEcole: db().autoEcoles.find((a) => a.id === u.autoEcoleId)?.nom ?? null });
+  const adminsActifs = () => db().utilisateurs.filter((u) => u.role === 'admin' && u.actif !== false).length;
+
+  app.get('/api/gestion/equipe', admin, (_req, res) => res.json(db().utilisateurs.filter((u) => u.role !== 'eleve').map(membre)));
+
+  app.post('/api/gestion/equipe', admin, async (req, res) => {
+    const b = validate(req.body, { prenom: rules.text(60), nom: rules.text(60), telephone: rules.phoneCI(), role: rules.oneOf(ROLES_EQUIPE), autoEcoleId: rules.text(60, { required: false }) });
+    if (b.role === 'ecole' && !db().autoEcoles.some((a) => a.id === b.autoEcoleId)) throw new ValidationError({ autoEcoleId: 'auto-école requise pour ce rôle' });
+    if (db().utilisateurs.some((u) => u.telephone === tel(b.telephone))) return res.status(409).json({ erreur: 'Ce numéro a déjà un compte.' });
+    const mdp = provisoire();
+    const u = await store.update((data) => {
+      const x = { id: randomUUID(), ...b, telephone: tel(b.telephone), autoEcoleId: b.role === 'ecole' ? b.autoEcoleId : null, motDePasse: hashPassword(mdp), aChanger: true, actif: true, creeLe: now() };
+      data.utilisateurs.push(x);
+      journal(data, req, `membre ajouté (${b.role})`, x.id);
+      return x;
+    });
+    res.status(201).json({ membre: membre(u), motDePasseProvisoire: mdp });
+  });
+
+  app.patch('/api/gestion/equipe/:id', admin, async (req, res) => {
+    const b = validate(req.body, { role: rules.oneOf(ROLES_EQUIPE, { required: false }), autoEcoleId: rules.text(60, { required: false }), actif: rules.bool({ required: false }) });
+    const u = db().utilisateurs.find((x) => x.id === req.params.id && x.role !== 'eleve');
+    if (!u) return res.status(404).json({ erreur: 'Membre introuvable.' });
+    if (u.id === req.user.id && (b.actif === false || (b.role && b.role !== 'admin'))) return res.status(400).json({ erreur: 'Vous ne pouvez pas retirer vos propres droits d\'administrateur.' });
+    const perdAdmin = u.role === 'admin' && u.actif !== false && ((b.role && b.role !== 'admin') || b.actif === false);
+    if (perdAdmin && adminsActifs() <= 1) return res.status(400).json({ erreur: 'Il faut garder au moins un administrateur actif.' });
+    const role = b.role ?? u.role;
+    const ecole = role === 'ecole' ? (b.autoEcoleId ?? u.autoEcoleId) : null;
+    if (role === 'ecole' && !db().autoEcoles.some((a) => a.id === ecole)) throw new ValidationError({ autoEcoleId: 'auto-école requise pour ce rôle' });
+    const r = await store.update((data) => {
+      const x = data.utilisateurs.find((y) => y.id === u.id);
+      if (b.role) x.role = b.role;
+      x.autoEcoleId = ecole;
+      if (b.actif !== undefined) x.actif = b.actif;
+      const quoi = [b.role && b.role !== u.role ? `rôle ${u.role} → ${b.role}` : '', b.actif === false ? 'désactivé' : '', b.actif === true && u.actif === false ? 'réactivé' : ''].filter(Boolean).join(', ') || 'modifié';
+      journal(data, req, `membre ${quoi}`, x.id);
+      return x;
+    });
+    res.json(membre(r));
+  });
+
+  app.post('/api/gestion/equipe/:id/reinitialiser', admin, async (req, res) => {
+    const u = db().utilisateurs.find((x) => x.id === req.params.id && x.role !== 'eleve');
+    if (!u) return res.status(404).json({ erreur: 'Membre introuvable.' });
+    const mdp = provisoire();
+    await store.update((data) => { const x = data.utilisateurs.find((y) => y.id === u.id); x.motDePasse = hashPassword(mdp); x.aChanger = true; journal(data, req, 'mot de passe réinitialisé', u.id); });
+    res.json({ motDePasseProvisoire: mdp });
+  });
+
+  app.get('/api/gestion/journal', admin, (_req, res) => {
+    const noms = new Map(db().utilisateurs.map((u) => [u.id, `${u.prenom} ${u.nom}`]));
+    res.json(db().journal.slice(-300).reverse().map((j) => ({ ...j, parNom: noms.get(j.par) ?? 'Compte supprimé', cibleNom: noms.get(j.cible) ?? db().autoEcoles.find((a) => a.id === j.cible)?.nom ?? null })));
+  });
+
+  // Espace admin (build de admin/, servi à /admin/ si ADMIN_DIR est fourni) et version web de l'appli.
+  if (adminDir) app.use('/admin', express.static(adminDir));
+  if (staticDir) app.use(express.static(staticDir));
+
+  app.use('/api', (_req, res) => res.status(404).json({ erreur: 'Adresse inconnue.' }));
+  // eslint-disable-next-line no-unused-vars
+  app.use((err, _req, res, _next) => {
+    if (err instanceof ValidationError) return res.status(400).json({ erreur: 'Données invalides.', details: err.details });
+    if (err.type === 'entity.parse.failed') return res.status(400).json({ erreur: 'JSON invalide.' });
+    if (err.type === 'entity.too.large') return res.status(413).json({ erreur: 'Données trop volumineuses.' });
+    console.error(err);
+    res.status(500).json({ erreur: 'Erreur du serveur.' });
+  });
+  return app;
+}
+
+export { STATUTS };

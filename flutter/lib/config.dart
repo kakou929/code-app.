@@ -1,0 +1,30 @@
+// Réglages de l'appli. À compléter avant la publication.
+
+/// Adresse du serveur Node.js, donnée au moment de la compilation :
+/// `flutter build apk --dart-define=API_URL=https://api.exemple.ci`
+/// Vide = appli sans serveur (tout reste sur le téléphone).
+const String kApiUrl = String.fromEnvironment('API_URL');
+
+/// `--dart-define=DEMO=true` : serveur simulé dans l'appli, pour l'aperçu web uniquement.
+const bool kDemo = bool.fromEnvironment('DEMO');
+
+/// Vrai quand l'appli travaille avec un serveur (réel ou simulé).
+const bool kEnLigne = kApiUrl != '' || kDemo;
+
+class App {
+  static const nom = 'Code';
+  static const slogan = 'Le code et la conduite, au même endroit';
+
+  /// Numéro du service d'aide, au format international sans espaces, par exemple '2250700000000'.
+  /// Laisser vide tant qu'il n'est pas choisi : les boutons Appeler et WhatsApp restent grisés.
+  /// Avec un serveur, le numéro saisi dans l'espace admin remplace celui-ci.
+  static const telephoneAide = '';
+  static const version = '1.0.0';
+}
+
+/// Format de l'examen théorique utilisé dans l'appli (à confirmer auprès de la DGTTC).
+class Examen {
+  static const questions = 40;
+  static const reussite = 35;
+  static const dureeMinutes = 30;
+}

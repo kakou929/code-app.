@@ -1,0 +1,80 @@
+// Client de l'API Node.js de Code (la même que l'appli élèves). Adresse : VITE_API_URL.
+// Sans adresse, l'espace admin appelle le serveur qui le sert (/admin/ sur le même domaine).
+import { previewApi } from './preview'
+
+export const PREVIEW = import.meta.env.VITE_PREVIEW === '1'
+export const API_URL: string = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
+
+export class ApiError extends Error {
+  status: number
+  code?: string
+  constructor(message: string, status: number, code?: string) {
+    super(message)
+    this.status = status
+    this.code = code
+  }
+}
+
+let token: string | null = null
+let onExpire: (() => void) | null = null
+export const setToken = (t: string | null) => { token = t }
+export const setOnExpire = (f: (() => void) | null) => { onExpire = f }
+
+const NOMS: Record<string, string> = { telephone: 'Téléphone', motDePasse: 'Mot de passe', prenom: 'Prénom', nom: 'Nom', commune: 'Commune', autoEcoleId: 'Auto-école', nouveau: 'Nouveau mot de passe', offres: 'Offres', creneaux: 'Horaires' }
+
+export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  let status = 0
+  let data: any = null
+  if (PREVIEW) {
+    await new Promise((r) => setTimeout(r, 150))
+    try {
+      data = structuredClone(previewApi(path, method, body as Record<string, any> | undefined, token))
+      status = 200
+    } catch (e) {
+      const x = e as { status?: number; erreur?: string; code?: string }
+      status = x.status ?? 500
+      data = { erreur: x.erreur, code: x.code }
+    }
+  } else {
+    let res: Response
+    try {
+      res = await fetch(`${API_URL}/api${path}`, {
+        method,
+        headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
+      })
+    } catch {
+      throw new ApiError('Serveur injoignable. Vérifiez la connexion.', 0)
+    }
+    status = res.status
+    data = res.status === 204 ? null : await res.json().catch(() => ({}))
+  }
+  if (status >= 400) {
+    if (status === 401 && token && path !== '/auth/connexion') onExpire?.()
+    const det = data?.details ? Object.entries(data.details as Record<string, string>).map(([k, v]) => `${NOMS[k] ?? k} : ${v}`).join('. ') : ''
+    throw new ApiError(det || data?.erreur || 'Une erreur est survenue.', status, data?.code)
+  }
+  return data as T
+}
+
+export const fcfa = (n: number | null | undefined) => (n == null ? '—' : `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} FCFA`)
+export const dateFr = (iso?: string | null) => (iso ? new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('fr-FR') : '—')
+export const dateHeure = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—')
+export const telFr = (t?: string | null) => (t ? t.replace(/^225/, '').replace(/(\d{2})(?=\d)/g, '$1 ') : '—')
+
+export type Role = 'admin' | 'gestionnaire' | 'support' | 'ecole' | 'eleve'
+export const ROLES: Record<Exclude<Role, 'eleve'>, { nom: string; texte: string }> = {
+  admin: { nom: 'Administrateur', texte: 'Tout : équipe, réglages, historique, auto-écoles, demandes, élèves.' },
+  gestionnaire: { nom: 'Gestionnaire', texte: 'Auto-écoles et offres, demandes et élèves. Pas l\'équipe ni les réglages.' },
+  support: { nom: 'Support', texte: 'Répond aux demandes et consulte les élèves. Ne modifie pas les offres.' },
+  ecole: { nom: 'Auto-école', texte: 'Ses propres demandes, ses élèves et sa fiche. Rien des autres auto-écoles.' },
+}
+export type Utilisateur = { id: string; role: Role; prenom: string; nom: string; telephone: string; autoEcoleId: string | null; aChanger: boolean }
+export type Session = { jeton: string; utilisateur: Utilisateur }
+export type Resume = { demandesNouvelles: number; demandes: number; parStatut: Record<string, number>; eleves: number; inscritsSemaine: number; preparationMoyenne: number | null; prets: number; autoEcoles: number; equipe: number | null; dernieresDemandes: { id: string; type: string; statut: string; date: string; creneau: string; autoEcole: string; eleve: string }[] }
+export type Demande = { id: string; type: 'inscription' | 'lecon' | 'vehicule'; boite?: 'manuelle' | 'automatique'; duree?: number; lieu?: string; statut: string; date: string; creneau: string; message: string; reponse: string; creeLe: string; autoEcole: string; offre: string; eleve: { prenom: string; nom: string; telephone: string } | null }
+export type Eleve = Utilisateur & { categorie: string; dateExamen: string | null; creeLe: string; resume: { preparation: number; vues: number; reussies: number; examens: number; dernierExamen?: number; lecons: number; heuresConduite: number } | null; majLe: string | null }
+export type Offre = { id?: string; titre: string; prix: number; prixAvant?: number; heures: number; details: string[]; finLe?: string }
+export type AutoEcole = { id: string; nom: string; commune: string; adresse: string; telephone: string; categories: string[]; creneaux: string[]; actif: boolean; offres: Offre[]; note?: number; avis?: number }
+export type Membre = Utilisateur & { actif: boolean; derniereConnexion: string | null; autoEcole: string | null; creeLe: string }
+export type Ligne = { at: string; par: string | null; parNom: string; action: string; cible: string | null; cibleNom: string | null }

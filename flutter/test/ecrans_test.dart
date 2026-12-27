@@ -1,0 +1,153 @@
+// Parcours de l'élève dans l'appli, avec le serveur simulé. Les captures des écrans fixes sont comparées
+// à test/captures (flutter test --update-goldens pour les régénérer). Quiz et résultats changent à chaque tirage.
+import 'dart:io';
+import 'package:code_eleves/main.dart';
+import 'package:code_eleves/services/demo_backend.dart';
+import 'package:code_eleves/services/storage.dart';
+import 'package:code_eleves/state/app_state.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'helpers.dart';
+
+Future<void> chargerPolices() async {
+  for (final famille in ['Inter', 'Outfit']) {
+    final loader = FontLoader(famille);
+    for (final f in Directory('assets/fonts').listSync().whereType<File>().where((f) => f.path.contains('${famille}_'))) {
+      loader.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+    }
+    await loader.load();
+  }
+}
+
+Future<AppState> demarrer(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(390 * 2, 844 * 2);
+  tester.view.devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+  final storage = Storage();
+  final state = AppState(content: contenu(), storage: storage, backend: DemoBackend());
+  await tester.runAsync(() async {
+    await storage.init();
+    await state.charger();
+    // Laisse le serveur simulé renvoyer les auto-écoles.
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+  });
+  await tester.pumpWidget(CodeApp(state: state));
+  await tester.runAsync(() => precacheImage(const AssetImage('assets/images/promo.jpg'), tester.element(find.byType(Scaffold).first)));
+  await tester.pump(const Duration(seconds: 1));
+  return state;
+}
+
+Future<void> toucher(WidgetTester tester, String texte) async {
+  final f = find.text(texte).last;
+  await tester.ensureVisible(f);
+  await tester.pumpAndSettle();
+  await tester.tap(f);
+  await tester.pumpAndSettle();
+}
+
+Future<void> capture(String nom) => expectLater(find.byType(MaterialApp), matchesGoldenFile('captures/$nom.png'));
+
+void main() {
+  setUpAll(chargerPolices);
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('accueil Cours : encart promotionnel et entraînement', (tester) async {
+    await demarrer(tester);
+    expect(find.text('Cours'), findsWidgets);
+    expect(find.text('Passez à la vitesse supérieure !'), findsOneWidget);
+    expect(find.text('Examen blanc'), findsOneWidget);
+    expect(find.text('Préparez votre examen'), findsNothing);
+    await capture('01-cours');
+  });
+
+  testWidgets('quiz par thème : correction immédiate', (tester) async {
+    final s = await demarrer(tester);
+    await toucher(tester, 'Séries de quiz');
+    await toucher(tester, 'Circulation routière');
+    expect(find.textContaining('Question 1 sur'), findsOneWidget);
+    await tester.tap(find.text('A').first);
+    await tester.pumpAndSettle();
+    await toucher(tester, 'Valider');
+    expect(find.textContaining('réponse'), findsWidgets);
+    expect(s.progress.answers.length, 1);
+  });
+
+  testWidgets('examen blanc : 40 questions puis résultat', (tester) async {
+    final s = await demarrer(tester);
+    await toucher(tester, 'Examen blanc');
+    for (var i = 0; i < 40; i++) {
+      await tester.tap(find.text('A').first);
+      await tester.pump();
+      await tester.tap(find.text('Valider'));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(find.text("Résultat de l'examen blanc"), findsOneWidget);
+    expect(s.progress.exams.single.total, 40);
+  });
+
+  testWidgets('panneaux et leçon', (tester) async {
+    await demarrer(tester);
+    await toucher(tester, 'Panneaux de signalisation');
+    expect(find.text('Danger'), findsWidgets);
+    await capture('04-panneaux');
+  });
+
+  testWidgets('compte puis commande de véhicule, suivie dans Mes demandes', (tester) async {
+    final s = await demarrer(tester);
+    await toucher(tester, 'Conduite');
+    expect(find.text('Commander un véhicule'), findsOneWidget);
+    await capture('05-conduite');
+    await toucher(tester, 'Commander un véhicule');
+    expect(find.text('Créez votre compte Code pour commander un véhicule et suivre la réponse de l\'auto-école.'), findsOneWidget);
+    await toucher(tester, 'Créer mon compte');
+    await tester.enterText(find.byType(TextField).at(0), 'Awa');
+    await tester.enterText(find.byType(TextField).at(1), 'Koné');
+    await tester.enterText(find.byType(TextField).at(2), '07 01 02 03 04');
+    await tester.enterText(find.byType(TextField).at(3), 'essai1234');
+    await toucher(tester, 'Créer mon compte');
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 700)));
+    await tester.pumpAndSettle();
+    expect(s.connecte, isTrue);
+    expect(s.profil?.prenom, 'Awa');
+    // Retour direct sur la commande, qui peut maintenant être envoyée.
+    expect(find.text('Commander le véhicule'), findsOneWidget);
+    await toucher(tester, 'Automatique');
+    await toucher(tester, '2 h');
+    await toucher(tester, 'Venir me chercher');
+    await tester.enterText(find.byType(TextField).first, 'Cocody Angré, devant la pharmacie');
+    await tester.pumpAndSettle();
+    await capture('06-vehicule');
+    await toucher(tester, 'Commander le véhicule');
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+    await tester.pumpAndSettle();
+    expect(find.text('Commande envoyée'), findsWidgets);
+    final d = s.conduite.demandes.single;
+    expect((d.boite, d.duree, d.lieu), ('automatique', 2, 'Cocody Angré, devant la pharmacie'));
+
+    await toucher(tester, 'Voir mes demandes');
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+    await tester.pumpAndSettle();
+    expect(find.text('Commande de véhicule'), findsOneWidget);
+    expect(find.textContaining('Boîte automatique · 2 h · Prise en charge'), findsOneWidget);
+    await capture('07-demandes');
+
+    // L'auto-école d'exemple confirme au bout de 20 s ; l'élève actualise et voit la réponse.
+    await tester.pump(const Duration(seconds: 21));
+    await tester.tap(find.byTooltip('Actualiser'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('Confirmée'), findsOneWidget);
+    expect(s.conduite.demandes.single.statut, 'confirmee');
+  });
+
+  testWidgets('profil : progression et numéros d\'urgence', (tester) async {
+    await demarrer(tester);
+    await toucher(tester, 'Profil');
+    expect(find.text('Numéros d\'urgence'), findsOneWidget);
+    expect(find.text('185'), findsOneWidget);
+    await capture('08-profil');
+  });
+}

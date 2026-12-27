@@ -1,0 +1,66 @@
+# Fabrique l'appli Android de Code (version Flutter) à chaque envoi de code.
+# Le fichier APK se télécharge ensuite dans l'onglet « Actions » du dépôt.
+# Tant que le serveur n'est pas hébergé, l'appli tourne en mode démo
+# (comptes simulés sur le téléphone). Une fois le serveur en ligne, ajoutez
+# une variable de dépôt API_URL (Settings > Secrets and variables > Actions >
+# Variables) : l'appli se branchera alors sur le vrai serveur.
+name: Appli Code (Android et iPhone)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.4
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - name: Fabriquer l'APK
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          if [ -n "$API_URL" ]; then
+            flutter build apk --release --dart-define=API_URL="$API_URL"
+          else
+            flutter build apk --release --dart-define=DEMO=true
+          fi
+          cp build/app/outputs/flutter-apk/app-release.apk ../Code.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Code-android
+          path: Code.apk
+
+  # Vérifie que la version iPhone se fabrique (sans signature).
+  # Pour l'installer sur un iPhone ou la mettre sur l'App Store, il faudra
+  # un compte Apple Developer à votre nom et des certificats de signature.
+  ios:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.4
+          cache: true
+      - run: flutter pub get
+      - name: Fabriquer la version iPhone (non signée)
+        run: flutter build ios --release --no-codesign --dart-define=DEMO=true

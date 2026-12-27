@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Code, page de lancement</title>
+
+</head>
+<body>
+
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2952FF}a:hover{color:#1A36B8}
+details summary{cursor:pointer;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details[open] .plus{transform:rotate(45deg)}
+</style>
+
+<div style="font-family: Inter, system-ui, sans-serif; color: #0B1233; background: #FFFFFF; min-width: 0">
+
+<header style="max-width: 1240px; margin: 0 auto; padding: 20px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<a href="#haut" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #0B1233">
+<span style="width: 40px; height: 40px; border-radius: 12px; background: #2952FF; color: #C6F24E; display: flex; align-items: center; justify-content: center; font-family: Outfit, sans-serif; font-weight: 800; font-size: 24px">C</span>
+<span style="font-family: Outfit, sans-serif; font-weight: 800; font-size: 26px; letter-spacing: -0.5px">Code</span>
+</a>
+<nav aria-label="Sections" style="display: flex; flex-wrap: wrap; gap: 24px; font-weight: 600; font-size: 15px">
+<a href="#fonctions" style="text-decoration: none; color: #0B1233">Fonctionnalités</a>
+<a href="#vehicule" style="text-decoration: none; color: #0B1233">Commander un véhicule</a>
+<a href="#ecoles" style="text-decoration: none; color: #0B1233">Auto-écoles</a>
+<a href="#questions" style="text-decoration: none; color: #0B1233">Questions</a>
+</nav>
+<a href="#lancement" style="background: #0B1233; color: #FFFFFF; text-decoration: none; font-weight: 700; padding: 12px 22px; border-radius: 999px; min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center">Être prévenu du lancement</a>
+</header>
+
+<section id="haut" style="max-width: 1240px; margin: 0 auto; padding: 32px 24px 64px; display: flex; flex-wrap: wrap; align-items: center; gap: 48px">
+<div style="flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<span style="align-self: flex-start; background: #C6F24E; color: #0B1233; font-weight: 700; font-size: 14px; padding: 8px 14px; border-radius: 999px; transform: rotate(-2deg)">Fait pour la Côte d'Ivoire · permis A, B et C</span>
+<h1 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 800; font-size: clamp(44px, 6vw, 76px); line-height: 1.02; letter-spacing: -2px; color: #2952FF">Le code de la route, dans votre poche.</h1>
+<p style="margin: 0; font-size: 19px; line-height: 1.55; color: #3B4366; max-width: 520px">Révisez avec des quiz et des examens blancs, trouvez une auto-école près de chez vous et commandez une voiture avec moniteur pour vos heures de conduite. Tout se fait depuis votre téléphone.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="#lancement" style="background: #2952FF; color: #FFFFFF; text-decoration: none; font-weight: 700; font-size: 17px; padding: 16px 28px; border-radius: 999px; display: inline-flex; align-items: center; gap: 10px; min-height: 56px; box-sizing: border-box">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+Bientôt sur Google Play</a>
+<a href="#fonctions" style="background: #EEF2FF; color: #2952FF; text-decoration: none; font-weight: 700; font-size: 17px; padding: 16px 28px; border-radius: 999px; display: inline-flex; align-items: center; min-height: 56px; box-sizing: border-box">Voir ce que fait l'appli</a>
+</div>
+<p style="margin: 0; font-size: 14px; color: #5A6386">Les prix des offres sont en FCFA et se règlent directement avec l'auto-école. Rien n'est payé dans l'appli.</p>
+</div>
+
+<div style="flex: 1 1 440px; min-width: 0; position: relative; min-height: 600px">
+<div style="position: absolute; inset: 0 70px 40px 0; border-radius: 36px; overflow: hidden; background: #DDEBFA">
+<img src="promo.jpg" alt="Jeune homme souriant qui regarde son téléphone" style="width: 100%; height: 100%; object-fit: cover; display: block">
+</div>
+<div style="position: absolute; right: 0; bottom: 0; width: 250px; height: 500px; background: #0B1233; border-radius: 40px; padding: 10px; box-sizing: border-box; box-shadow: 0 30px 60px rgba(11,18,51,0.28)">
+<div style="width: 100%; height: 100%; background: #FFFFFF; border-radius: 31px; padding: 22px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; overflow: hidden">
+<div style="font-family: Outfit, sans-serif; font-weight: 800; font-size: 24px; color: #2952FF">Bonjour Awa</div>
+<div style="background: #2952FF; border-radius: 20px; padding: 16px; color: #FFFFFF; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: #C6F24E">Niveau de préparation</span>
+<span style="font-family: Outfit, sans-serif; font-weight: 800; font-size: 34px; line-height: 1">78<span style="font-size: 16px">/100</span></span>
+<div style="height: 8px; border-radius: 4px; background: rgba(255,255,255,0.25)"><div style="width: 78%; height: 8px; border-radius: 4px; background: #C6F24E"></div></div>
+</div>
+<div style="background: #F3F6FF; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 14px">Examen blanc</b><span style="font-size: 12px; color: #5A6386">40 questions en 30 minutes</span></div>
+<div style="background: #F3F6FF; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 14px">Panneaux</b><span style="font-size: 12px; color: #5A6386">38 panneaux à reconnaître</span></div>
+<div style="background: #C6F24E; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 14px">Commander un véhicule</b><span style="font-size: 12px; color: #26310A">Voiture école avec moniteur</span></div>
+</div>
+</div>
+<div style="position: absolute; left: -12px; top: 36px; background: #FFFFFF; border-radius: 18px; padding: 12px 16px; box-shadow: 0 12px 30px rgba(11,18,51,0.16); display: flex; align-items: center; gap: 10px; transform: rotate(-3deg)">
+<span style="width: 36px; height: 36px; border-radius: 50%; background: #C6F24E; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B1233" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>
+<span style="display: flex; flex-direction: column"><b style="font-size: 15px">Examen blanc réussi</b><span style="font-size: 13px; color: #5A6386">36 bonnes réponses sur 40</span></span>
+</div>
+<div style="position: absolute; left: 24px; bottom: 76px; background: #FFC83D; color: #0B1233; border-radius: 999px; padding: 10px 18px; font-family: Outfit, sans-serif; font-weight: 800; font-size: 20px; transform: rotate(4deg)">Offres auto-écoles</div>
+</div>
+</section>
+
+<section aria-label="Le contenu de l'appli" style="background: #0B1233; color: #FFFFFF">
+<div style="max-width: 1240px; margin: 0 auto; padding: 40px 24px; display: flex; flex-wrap: wrap; gap: 24px; justify-content: space-between">
+<div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 4px"><span style="font-family: Outfit, sans-serif; font-weight: 800; font-size: 48px; color: #C6F24E">94</span><span style="font-size: 16px; color: #C9D0EE">questions d'entraînement, avec l'explication de chaque réponse</span></div>
+<div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 4px"><span style="font-family: Outfit, sans-serif; font-weight: 800; font-size: 48px; color: #C6F24E">40</span><span style="font-size: 16px; color: #C9D0EE">questions par examen blanc, chronométré comme le jour J</span></div>
+<div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 4px"><span style="font-family: Outfit, sans-serif; font-weight: 800; font-size: 48px; color: #C6F24E">15</span><span style="font-size: 16px; color: #C9D0EE">leçons courtes de théorie, avec des exemples</span></div>
+<div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 4px"><span style="font-family: Outfit, sans-serif; font-weight: 800; font-size: 48px; color: #C6F24E">38</span><span style="font-size: 16px; color: #C9D0EE">panneaux de signalisation classés par famille</span></div>
+</div>
+</section>
+
+<section id="fonctions" style="max-width: 1240px; margin: 0 auto; padding: 96px 24px; display: flex; flex-direction: column; gap: 40px">
+<h2 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 800; font-size: clamp(34px, 4vw, 52px); line-height: 1.05; color: #2952FF; max-width: 760px">Réviser, choisir son auto-école et conduire, au même endroit.</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<div style="flex: 2 1 480px; min-width: 0; background: #2952FF; color: #FFFFFF; border-radius: 32px; padding: 36px; display: flex; flex-direction: column; gap: 14px">
+<span style="align-self: flex-start; background: #C6F24E; color: #0B1233; font-weight: 700; font-size: 13px; padding: 6px 12px; border-radius: 999px">Le plus utilisé</span>
+<h3 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 800; font-size: 32px">Examen blanc chronométré</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.55; color: #DCE4FF; max-width: 520px">40 questions tirées dans tous les thèmes, 30 minutes, réussite à partir de 35 bonnes réponses. À la fin, vous revoyez chaque erreur avec son explication.</p>
+<div style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap">
+<span style="background: rgba(255,255,255,0.14); padding: 8px 14px; border-radius: 999px; font-weight: 600; font-size: 14px">Circulation</span>
+<span style="background: rgba(255,255,255,0.14); padding: 8px 14px; border-radius: 999px; font-weight: 600; font-size: 14px">Premiers secours</span>
+<span style="background: rgba(255,255,255,0.14); padding: 8px 14px; border-radius: 999px; font-weight: 600; font-size: 14px">Mécanique</span>
+<span style="background: rgba(255,255,255,0.14); padding: 8px 14px; border-radius: 999px; font-weight: 600; font-size: 14px">et 7 autres thèmes</span>
+</div>
+</div>
+<div style="flex: 1 1 300px; min-width: 0; background: #F3F6FF; border-radius: 32px; padding: 32px; display: flex; flex-direction: column; gap: 12px">
+<svg aria-hidden="true" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#2952FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg>
+<h3 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 800; font-size: 26px; color: #0B1233">Cours et panneaux</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.55; color: #3B4366">Des leçons de quelques minutes, puis un quiz pour reconnaître les panneaux par leur forme et leur couleur.</p>
+</div>
+<div style="flex: 1 1 300px; min-width: 0; background: #FFF4D6; border-radius: 32px; padding: 32px; display: flex; flex-direction: column; gap: 12px">
+<svg aria-hidden="true" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#0B1233" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l8-6 8 6v10H4z"/><path d="M9 20v-6h6v6"/></svg>
+<h3 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 800; font-size: 26px; color: #0B1233">Offres des auto-écoles</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.55; color: #3B4366">Comparez les packs, voyez les promotions du moment et envoyez votre demande d'inscription en deux minutes.</p>
+</div>
+<div style="flex: 2 1 480px; min-width: 0; background: #C6F24E; border-radius: 32px; padding: 32px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center">
+<div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 12px">
+<h3 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 800; font-size: 26px; color: #0B1233">Votre progression, suivie</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.55; color: #26310A">Un niveau de préparation sur 100, vos heures de conduite et un livret de 18 compétences. Votre auto-école voit où vous en êtes.</p>
+</div>
+<div style="flex: 0 1 220px; background: #FFFFFF; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 13px; color: #5A6386; font-weight: 600">Heures de conduite</span>
+<span style="font-family: Outfit, sans-serif; font-weight: 800; font-size: 32px; color: #2952FF">12 h <span style="font-size: 16px; color: #5A6386">/ 20 h</span></span>
+<div style="height: 10px; border-radius: 5px; background: #EEF2FF"><div style="width: 60%; height: 10px; border-radius: 5px; background: #2952FF"></div></div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="vehicule" style="background: #2952FF; color: #FFFFFF">
+<div style="max-width: 1240px; margin: 0 auto; padding: 96px 24px; display: flex; flex-wrap: wrap; gap: 56px; align-items: center">
+<div style="flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<span style="align-self: flex-start; background: #C6F24E; color: #0B1233; font-weight: 700; font-size: 14px; padding: 8px 14px; border-radius: 999px">Nouveau</span>
+<h2 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 800; font-size: clamp(34px, 4vw, 52px); line-height: 1.05">Une voiture école, quand vous voulez.</h2>
+<p style="margin: 0; font-size: 18px; line-height: 1.55; color: #DCE4FF; max-width: 520px">Commandez une voiture à double commande avec un moniteur pour vous entraîner. Le moniteur peut vous attendre à l'auto-école ou venir vous chercher.</p>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px">
+<li style="display: flex; gap: 16px; align-items: center"><span style="flex: none; width: 44px; height: 44px; border-radius: 50%; background: #C6F24E; color: #0B1233; font-family: Outfit, sans-serif; font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center">1</span><span style="font-size: 17px">Choisissez l'auto-école et la boîte, manuelle ou automatique.</span></li>
+<li style="display: flex; gap: 16px; align-items: center"><span style="flex: none; width: 44px; height: 44px; border-radius: 50%; background: #C6F24E; color: #0B1233; font-family: Outfit, sans-serif; font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center">2</span><span style="font-size: 17px">Indiquez le jour, l'heure, la durée (1 à 3 heures) et le lieu de départ.</span></li>
+<li style="display: flex; gap: 16px; align-items: center"><span style="flex: none; width: 44px; height: 44px; border-radius: 50%; background: #C6F24E; color: #0B1233; font-family: Outfit, sans-serif; font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center">3</span><span style="font-size: 17px">L'auto-école confirme dans l'appli, et vous réglez directement avec elle.</span></li>
+</ol>
+</div>
+<div style="flex: 1 1 380px; min-width: 0; display: flex; justify-content: center">
+<div style="width: 300px; background: #FFFFFF; color: #0B1233; border-radius: 32px; padding: 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 30px 60px rgba(11,18,51,0.3); transform: rotate(2deg)">
+<b style="font-family: Outfit, sans-serif; font-size: 22px; color: #2952FF">Commander un véhicule</b>
+<span style="font-size: 13px; font-weight: 700; color: #5A6386">Type de boîte</span>
+<div style="display: flex; gap: 8px"><span style="flex: 1; text-align: center; padding: 10px; border-radius: 14px; background: #F3F6FF; font-weight: 600; font-size: 14px">Manuelle</span><span style="flex: 1; text-align: center; padding: 10px; border-radius: 14px; background: #2952FF; color: #FFFFFF; font-weight: 700; font-size: 14px">Automatique</span></div>
+<span style="font-size: 13px; font-weight: 700; color: #5A6386">Durée</span>
+<div style="display: flex; gap: 8px"><span style="padding: 8px 14px; border-radius: 999px; background: #F3F6FF; font-weight: 600; font-size: 14px">1 h</span><span style="padding: 8px 14px; border-radius: 999px; background: #2952FF; color: #FFFFFF; font-weight: 700; font-size: 14px">2 h</span><span style="padding: 8px 14px; border-radius: 999px; background: #F3F6FF; font-weight: 600; font-size: 14px">3 h</span></div>
+<span style="font-size: 13px; font-weight: 700; color: #5A6386">Lieu de départ</span>
+<span style="padding: 12px 14px; border-radius: 14px; border: 2px solid #2952FF; font-size: 14px">Cocody Angré, devant la pharmacie</span>
+<span style="text-align: center; padding: 14px; border-radius: 999px; background: #C6F24E; font-weight: 800; font-size: 15px">Commander le véhicule</span>
+</div>
+</div>
+</div>
+</section>
+
+<section id="ecoles" style="max-width: 1240px; margin: 0 auto; padding: 96px 24px; display: flex; flex-wrap: wrap; gap: 48px; align-items: center">
+<div style="flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 800; font-size: clamp(34px, 4vw, 52px); line-height: 1.05; color: #2952FF">Vous êtes une auto-école ?</h2>
+<p style="margin: 0; font-size: 18px; line-height: 1.55; color: #3B4366">Votre espace admin reçoit les inscriptions, les demandes de leçon et les commandes de véhicule. Vous confirmez en un clic, vous publiez vos promotions et vous voyez le niveau de chaque élève avant l'examen.</p>
+<a href="#lancement" style="align-self: flex-start; background: #0B1233; color: #FFFFFF; text-decoration: none; font-weight: 700; font-size: 17px; padding: 16px 28px; border-radius: 999px; min-height: 56px; box-sizing: border-box; display: inline-flex; align-items: center">Devenir partenaire</a>
+</div>
+<div style="flex: 1 1 440px; min-width: 0; background: #F3F6FF; border-radius: 32px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+<b style="font-size: 15px; color: #5A6386">Demandes à traiter</b>
+<div style="background: #FFFFFF; border-radius: 18px; padding: 16px 18px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between"><span style="display: flex; flex-direction: column"><b>Commande de véhicule</b><span style="font-size: 14px; color: #5A6386">Boîte automatique · 2 h · lundi 9 h</span></span><span style="background: #C6F24E; padding: 8px 16px; border-radius: 999px; font-weight: 700; font-size: 14px">Confirmer</span></div>
+<div style="background: #FFFFFF; border-radius: 18px; padding: 16px 18px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between"><span style="display: flex; flex-direction: column"><b>Inscription permis B</b><span style="font-size: 14px; color: #5A6386">Préparation de l'élève : 64/100</span></span><span style="background: #C6F24E; padding: 8px 16px; border-radius: 999px; font-weight: 700; font-size: 14px">Confirmer</span></div>
+<div style="background: #FFFFFF; border-radius: 18px; padding: 16px 18px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between"><span style="display: flex; flex-direction: column"><b>Leçon de conduite</b><span style="font-size: 14px; color: #5A6386">Mercredi 15 h 30</span></span><span style="background: #C6F24E; padding: 8px 16px; border-radius: 999px; font-weight: 700; font-size: 14px">Confirmer</span></div>
+<span style="font-size: 13px; color: #5A6386">Exemple de l'espace admin, avec des données de démonstration.</span>
+</div>
+</section>
+
+<section id="questions" style="background: #F3F6FF">
+<div style="max-width: 860px; margin: 0 auto; padding: 96px 24px; display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0 0 16px; font-family: Outfit, sans-serif; font-weight: 800; font-size: clamp(34px, 4vw, 52px); line-height: 1.05; color: #2952FF">Vos questions</h2>
+<details style="background: #FFFFFF; border-radius: 20px; padding: 20px 24px"><summary style="display: flex; justify-content: space-between; gap: 16px; font-weight: 700; font-size: 18px">Les questions sont-elles celles de l'examen officiel ?<span class="plus" aria-hidden="true" style="color: #2952FF; font-size: 24px; line-height: 1">+</span></summary><p style="margin: 12px 0 0; font-size: 16px; line-height: 1.55; color: #3B4366">Non. Ce sont des questions d'entraînement écrites à partir des règles en vigueur en Côte d'Ivoire, relues par des moniteurs avant le lancement.</p></details>
+<details style="background: #FFFFFF; border-radius: 20px; padding: 20px 24px"><summary style="display: flex; justify-content: space-between; gap: 16px; font-weight: 700; font-size: 18px">Est-ce que je paie dans l'appli ?<span class="plus" aria-hidden="true" style="color: #2952FF; font-size: 24px; line-height: 1">+</span></summary><p style="margin: 12px 0 0; font-size: 16px; line-height: 1.55; color: #3B4366">Non. Les packs, les leçons et les véhicules se règlent directement avec l'auto-école, une fois qu'elle a confirmé votre demande.</p></details>
+<details style="background: #FFFFFF; border-radius: 20px; padding: 20px 24px"><summary style="display: flex; justify-content: space-between; gap: 16px; font-weight: 700; font-size: 18px">Le moniteur peut-il venir me chercher ?<span class="plus" aria-hidden="true" style="color: #2952FF; font-size: 24px; line-height: 1">+</span></summary><p style="margin: 12px 0 0; font-size: 16px; line-height: 1.55; color: #3B4366">Oui, si votre adresse est dans la zone desservie par l'auto-école. Vous l'indiquez au moment de commander le véhicule.</p></details>
+<details style="background: #FFFFFF; border-radius: 20px; padding: 20px 24px"><summary style="display: flex; justify-content: space-between; gap: 16px; font-weight: 700; font-size: 18px">Que deviennent mes données ?<span class="plus" aria-hidden="true" style="color: #2952FF; font-size: 24px; line-height: 1">+</span></summary><p style="margin: 12px 0 0; font-size: 16px; line-height: 1.55; color: #3B4366">Votre nom, votre numéro et votre progression servent à faire marcher l'appli. Seule l'auto-école que vous choisissez les voit, et vous pouvez supprimer votre compte à tout moment.</p></details>
+</div>
+</section>
+
+<section id="lancement" style="max-width: 1240px; margin: 0 auto; padding: 96px 24px">
+<div style="background: #C6F24E; border-radius: 40px; padding: clamp(32px, 6vw, 72px); display: flex; flex-wrap: wrap; gap: 32px; align-items: center; justify-content: space-between">
+<div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 800; font-size: clamp(34px, 4.5vw, 58px); line-height: 1.02; color: #0B1233">Prêt à passer votre code ?</h2>
+<p style="margin: 0; font-size: 18px; line-height: 1.55; color: #26310A">Code arrive bientôt sur Google Play. Laissez votre numéro sur WhatsApp pour être prévenu le jour du lancement.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start">
+<a href="#lancement" style="background: #2952FF; color: #FFFFFF; text-decoration: none; font-weight: 700; font-size: 18px; padding: 18px 32px; border-radius: 999px; min-height: 56px; box-sizing: border-box; display: inline-flex; align-items: center">Écrire sur WhatsApp</a>
+<span style="font-size: 15px; font-weight: 600; color: #26310A">[VOTRE NUMÉRO WHATSAPP]</span>
+</div>
+</div>
+</section>
+
+<footer style="background: #0B1233; color: #C9D0EE">
+<div style="max-width: 1240px; margin: 0 auto; padding: 48px 24px; display: flex; flex-wrap: wrap; gap: 32px; justify-content: space-between; font-size: 15px">
+<div style="display: flex; flex-direction: column; gap: 8px; max-width: 360px">
+<span style="font-family: Outfit, sans-serif; font-weight: 800; font-size: 26px; color: #FFFFFF">Code</span>
+<span>Le code et la conduite, au même endroit.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<b style="color: #FFFFFF">Urgences en Côte d'Ivoire</b>
+<span>Pompiers 180 · SAMU 185 · Police 110</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<b style="color: #FFFFFF">Contact</b>
+<span>[VOTRE NUMÉRO D'AIDE]</span>
+<span>[VOTRE ADRESSE E-MAIL]</span>
+</div>
+</div>
+</footer>
+</div>
+
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":4280}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
