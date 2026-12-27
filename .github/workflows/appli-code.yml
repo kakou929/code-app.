@@ -14,6 +14,8 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: flutter
@@ -45,6 +47,16 @@ jobs:
         with:
           name: Code-android
           path: Code.apk
+      # Met le fichier APK dans la page « Releases » du dépôt, pour le
+      # télécharger directement depuis un téléphone Android.
+      - name: Mettre l'APK dans Releases
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view android-derniere >/dev/null 2>&1 || gh release create android-derniere --prerelease --title "Appli Code pour Android (dernière version)" --notes "Fichier Code.apk à installer sur un téléphone Android. Fabriqué automatiquement à chaque envoi de code."
+          gh release upload android-derniere ../Code.apk --clobber
 
   # Vérifie que la version iPhone se fabrique (sans signature).
   # Pour l'installer sur un iPhone ou la mettre sur l'App Store, il faudra
