@@ -1,4 +1,4 @@
-// Onglet Cours : encart promotionnel et accès à l'entraînement.
+// Onglet Code : encart promotionnel et accès à l'entraînement.
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../config.dart';
@@ -27,7 +27,7 @@ class CoursHome extends StatelessWidget {
     final dernier = p.exams.lastOrNull;
     final vues = p.answers.length;
     return CScreen(
-      title: s.profil != null ? 'Bonjour ${s.profil!.prenom}' : 'Cours',
+      title: s.profil != null ? 'Bonjour ${s.profil!.prenom}' : 'Code',
       subtitle: App.slogan,
       right: jours > 0
           ? Container(
@@ -45,22 +45,22 @@ class CoursHome extends StatelessWidget {
         const PromoCarousel(),
         const Section('Quiz et entraînement'),
         RowTile(
-          illus: 'ilStopwatch',
+          illus: 'ilStopwatch', image: s.image('examen'),
           title: 'Examen blanc',
           subtitle: dernier != null ? 'Dernier résultat : ${dernier.score}/${dernier.total}' : '${Examen.questions} questions en ${Examen.dureeMinutes} minutes, comme le jour J',
           onTap: () => ouvrirPleinEcran(context, const QuizScreen(mode: QuizMode.exam)),
         ),
-        RowTile(illus: 'ilClipboard', title: 'Séries de quiz', subtitle: 'Entraînez-vous par thème ou sur ${Examen.questions} questions.', onTap: () => ouvrir(context, const Series())),
-        RowTile(illus: 'ilOpenBook', title: 'Cours de théorie', subtitle: '${s.content.lessons.length} leçons courtes, avec exemples', onTap: () => ouvrir(context, const Theorie())),
-        RowTile(illus: 'ilWarning', title: 'Panneaux de signalisation', subtitle: 'Les panneaux par catégorie, et un quiz pour les reconnaître', onTap: () => ouvrir(context, const Panneaux())),
+        RowTile(illus: 'ilClipboard', image: s.image('series'), title: 'Séries de quiz', subtitle: 'Entraînez-vous par thème ou sur ${Examen.questions} questions.', onTap: () => ouvrir(context, const Series())),
+        RowTile(illus: 'ilOpenBook', image: s.image('theorie'), title: 'Cours de théorie', subtitle: '${s.content.lessons.length} leçons courtes, avec exemples', onTap: () => ouvrir(context, const Theorie())),
+        RowTile(illus: 'ilWarning', image: s.image('panneaux'), title: 'Panneaux de signalisation', subtitle: 'Les panneaux par catégorie, et un quiz pour les reconnaître', onTap: () => ouvrir(context, const Panneaux())),
         RowTile(
-          illus: 'ilTarget',
+          illus: 'ilTarget', image: s.image('erreurs'),
           title: 'Mes erreurs',
           subtitle: errs > 0 ? '$errs question${errs > 1 ? 's' : ''} à revoir' : "Rien à revoir pour l'instant",
           right: errs > 0 ? CBadge('$errs', tone: BadgeTone.ko) : null,
           onTap: () => ouvrir(context, const Erreurs()),
         ),
-        RowTile(illus: 'ilChart', title: 'Mes statistiques', subtitle: '$vues question${vues > 1 ? 's' : ''} vue${vues > 1 ? 's' : ''} sur ${s.questions.length}', onTap: () => ouvrir(context, const Stats())),
+        RowTile(illus: 'ilChart', image: s.image('stats'), title: 'Mes statistiques', subtitle: '$vues question${vues > 1 ? 's' : ''} vue${vues > 1 ? 's' : ''} sur ${s.questions.length}', onTap: () => ouvrir(context, const Stats())),
       ],
     );
   }

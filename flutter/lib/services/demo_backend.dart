@@ -22,6 +22,9 @@ class DemoBackend implements Backend {
   Map<String, dynamic> _pub(Map<String, dynamic> u) => Map.of(u)..remove('mdp');
 
   @override
+  String absolu(String chemin) => chemin;
+
+  @override
   Future<dynamic> call(String method, String path, {Object? body, String? jeton}) async {
     await Future<void>.delayed(const Duration(milliseconds: 250));
     final b = (body as Map<String, dynamic>?) ?? {};
@@ -31,7 +34,9 @@ class DemoBackend implements Backend {
     final key = '$method ${seg.length > 3 && seg[1] == 'moi' && seg[2] == 'demandes' ? '/moi/demandes/:id/${seg[4]}' : path}';
     switch (key) {
       case 'GET /config':
-        return {'telephoneAide': '', 'emailAide': ''};
+        return {'telephoneAide': '', 'emailAide': '', 'lienPaiement': '', 'prixFormule': 35000};
+      case 'GET /images':
+        return <String, dynamic>{};
       case 'GET /auto-ecoles':
         return [for (final a in Content.i.autoEcolesExemple) a.toJson()];
       case 'POST /auth/inscription':

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:code_eleves/logic/quiz.dart';
 import 'package:code_eleves/models.dart';
+import 'package:code_eleves/services/api.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'helpers.dart';
 
@@ -102,5 +103,11 @@ void main() {
     expect(daysUntil('2027-01-05', now), 10);
     expect(dateFr('2026-12-28'), 'lundi 28 décembre');
     expect(nombreFr(1.5), '1,5');
+  });
+
+  test('adresse complète des images servies par le serveur', () {
+    final b = HttpBackend('https://api.exemple.ci/');
+    expect(b.absolu('/api/images/promo?v=1'), 'https://api.exemple.ci/api/images/promo?v=1');
+    expect(b.absolu('https://autre.ci/x.jpg'), 'https://autre.ci/x.jpg');
   });
 }

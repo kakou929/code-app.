@@ -8,12 +8,12 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SEED_DIR = path.join(here, '..', 'data');
 
-export const emptyDb = () => ({ utilisateurs: [], autoEcoles: [], demandes: [], progressions: {}, config: { telephoneAide: '', emailAide: '' }, journal: [] });
+export const emptyDb = () => ({ utilisateurs: [], autoEcoles: [], demandes: [], progressions: {}, config: { telephoneAide: '', emailAide: '', lienPaiement: '', prixFormule: 35000 }, images: {}, journal: [] });
 
 export async function createStore({ file, demo = false, dataDir = process.env.DATA_DIR } = {}) {
   const dbFile = file ?? path.join(dataDir ?? path.join(here, '..', 'donnees'), 'db.json');
   let data;
-  if (existsSync(dbFile)) data = { ...emptyDb(), ...JSON.parse(await readFile(dbFile, 'utf8')) };
+  if (existsSync(dbFile)) { const lu = JSON.parse(await readFile(dbFile, 'utf8')); data = { ...emptyDb(), ...lu, config: { ...emptyDb().config, ...(lu.config ?? {}) } }; }
   else {
     data = emptyDb();
     if (demo) data.autoEcoles = JSON.parse(await readFile(path.join(SEED_DIR, 'demo-auto-ecoles.json'), 'utf8'));
@@ -42,6 +42,8 @@ export async function createStore({ file, demo = false, dataDir = process.env.DA
   return {
     get data() { return data; },
     file: dbFile,
+    /** Dossier des images des rubriques, à côté de la base. */
+    imagesDir: path.join(path.dirname(dbFile), 'images'),
     sauvegarder,
     flush: () => queue,
     update(fn) {

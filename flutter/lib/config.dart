@@ -20,6 +20,15 @@ class App {
   /// Avec un serveur, le numéro saisi dans l'espace admin remplace celui-ci.
   static const telephoneAide = '';
   static const version = '1.0.0';
+
+  /// Formule mise en avant sur la page « Nos offres ».
+  static const formule = 'Code + conduite';
+  static const prixFormule = 35000;
+
+  /// Lien de paiement de la formule (Wave, Orange Money, etc.), en https.
+  /// Laisser vide tant qu'il n'est pas choisi : le bouton Payer reste grisé.
+  /// Avec un serveur, le lien saisi dans l'espace admin remplace celui-ci.
+  static const lienPaiement = '';
 }
 
 /// Format de l'examen théorique utilisé dans l'appli (à confirmer auprès de la DGTTC).

@@ -54,4 +54,28 @@ void main() {
     await s2.supprimerCompte();
     expect(s2.connecte, isFalse);
   }, skip: skip, timeout: const Timeout(Duration(seconds: 60)));
+
+  test('image de rubrique et lien de paiement choisis dans l\'espace admin, vus par l\'appli', () async {
+    final api = HttpBackend(url);
+    final admin = await api.call('POST', '/auth/connexion', body: {'telephone': Platform.environment['ADMIN_TELEPHONE'], 'motDePasse': Platform.environment['ADMIN_MOT_DE_PASSE']});
+    final jeton = admin['jeton'] as String;
+    final png = File('assets/images/icon.png').readAsBytesSync();
+    final c = HttpClient();
+    final req = await c.putUrl(Uri.parse('$url/api/gestion/images/examen'));
+    req.headers..set('content-type', 'image/png')..set('authorization', 'Bearer $jeton');
+    req.add(png);
+    expect((await req.close()).statusCode, 200);
+    await api.call('PUT', '/gestion/config', body: {'telephoneAide': '', 'lienPaiement': 'https://pay.exemple.ci/code', 'prixFormule': 35000}, jeton: jeton);
+
+    final s = AppState(content: contenu(), storage: Storage(), backend: api);
+    await s.charger();
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+    expect(s.lienPaiement, 'https://pay.exemple.ci/code');
+    expect(s.prixFormule, 35000);
+    final img = s.image('examen');
+    expect(img, startsWith('$url/api/images/examen?v='));
+    final r = await (await c.getUrl(Uri.parse(img!))).close();
+    expect((r.statusCode, r.headers.contentType?.mimeType), (200, 'image/png'));
+    c.close();
+  }, skip: skip, timeout: const Timeout(Duration(seconds: 60)));
 }

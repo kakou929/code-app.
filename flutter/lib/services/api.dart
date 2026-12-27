@@ -16,6 +16,9 @@ class ApiError implements Exception {
 abstract class Backend {
   Future<dynamic> call(String method, String path, {Object? body, String? jeton});
 
+  /// Adresse complète d'un fichier servi par le serveur (par exemple une image de rubrique).
+  String absolu(String chemin);
+
   /// Serveur simulé (aperçu), serveur réel, ou aucun.
   static Backend? create() => kDemo ? DemoBackend() : (kApiUrl.isEmpty ? null : HttpBackend(kApiUrl));
 }
@@ -26,6 +29,9 @@ class HttpBackend implements Backend {
   HttpBackend(String url, [http.Client? client])
       : base = url.endsWith('/') ? url.substring(0, url.length - 1) : url,
         _client = client ?? http.Client();
+
+  @override
+  String absolu(String chemin) => chemin.startsWith('http') ? chemin : '$base$chemin';
 
   @override
   Future<dynamic> call(String method, String path, {Object? body, String? jeton}) async {

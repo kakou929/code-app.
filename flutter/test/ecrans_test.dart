@@ -7,6 +7,8 @@ import 'package:code_eleves/services/storage.dart';
 import 'package:code_eleves/state/app_state.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:code_eleves/screens/conduite/nos_offres.dart';
+import 'package:code_eleves/theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'helpers.dart';
@@ -53,9 +55,10 @@ void main() {
   setUpAll(chargerPolices);
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('accueil Cours : encart promotionnel et entraînement', (tester) async {
+  testWidgets('accueil Code : encart promotionnel et entraînement', (tester) async {
     await demarrer(tester);
-    expect(find.text('Cours'), findsWidgets);
+    expect(find.text('Code'), findsWidgets);
+    expect(find.text('Cours'), findsNothing);
     expect(find.text('Passez à la vitesse supérieure !'), findsOneWidget);
     expect(find.text('Examen blanc'), findsOneWidget);
     expect(find.text('Préparez votre examen'), findsNothing);
@@ -92,7 +95,28 @@ void main() {
     await demarrer(tester);
     await toucher(tester, 'Panneaux de signalisation');
     expect(find.text('Danger'), findsWidgets);
+    expect(find.text('Indication'), findsOneWidget);
     await capture('04-panneaux');
+    await toucher(tester, 'Danger');
+    expect(find.textContaining('Triangle bordé de rouge'), findsOneWidget);
+    await capture('04b-panneaux-danger');
+    await tester.tap(find.text('Virage à droite'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Réduisez votre vitesse'), findsOneWidget);
+  });
+
+  testWidgets('offres : formule Code + conduite à 35 000 F, paiement en attente du lien', (tester) async {
+    await demarrer(tester);
+    await tester.tap(find.text('Voir les offres').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Nos offres'), findsWidgets);
+    expect(find.text('Code + conduite'), findsOneWidget);
+    expect(find.text(fcfa(35000)), findsOneWidget);
+    expect(find.text('Le paiement en ligne sera bientôt disponible.'), findsOneWidget);
+    await capture('09-nos-offres');
+    expect(lienPaiementOk(''), isFalse);
+    expect(lienPaiementOk('http://exemple.ci'), isFalse);
+    expect(lienPaiementOk('https://pay.wave.com/m/exemple'), isTrue);
   });
 
   testWidgets('compte puis commande de véhicule, suivie dans Mes demandes', (tester) async {

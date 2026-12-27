@@ -57,6 +57,29 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
   return data as T
 }
 
+/** Adresse complète d'une image servie par le serveur (en aperçu, l'image est déjà une adresse data:). */
+export const urlImage = (chemin: string) => (/^(https?:|data:)/.test(chemin) ? chemin : `${API_URL}${chemin}`)
+
+/** Envoie l'image d'une rubrique (fichier JPEG déjà réduit). */
+export async function envoyerImage(cle: string, fichier: Blob): Promise<{ cle: string; image: string }> {
+  if (PREVIEW) {
+    const dataUrl = await new Promise<string>((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.readAsDataURL(fichier) })
+    return api(`/gestion/images/${cle}`, 'PUT', { dataUrl })
+  }
+  let res: Response
+  try {
+    res = await fetch(`${API_URL}/api/gestion/images/${cle}`, { method: 'PUT', headers: { 'Content-Type': fichier.type, ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: fichier })
+  } catch {
+    throw new ApiError('Serveur injoignable. Vérifiez la connexion.', 0)
+  }
+  const data = await res.json().catch(() => ({}))
+  if (res.status >= 400) {
+    if (res.status === 401) onExpire?.()
+    throw new ApiError(data?.erreur || 'Envoi impossible.', res.status)
+  }
+  return data
+}
+
 export const fcfa = (n: number | null | undefined) => (n == null ? '—' : `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} FCFA`)
 export const dateFr = (iso?: string | null) => (iso ? new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('fr-FR') : '—')
 export const dateHeure = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—')

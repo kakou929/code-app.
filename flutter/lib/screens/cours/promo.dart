@@ -7,7 +7,7 @@ import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/ui.dart';
 import '../conduite/auto_ecole.dart';
-import '../conduite/offres.dart';
+import '../conduite/nos_offres.dart';
 
 class _Slide {
   final String titre, accroche, texte;
@@ -34,10 +34,12 @@ class _PromoCarouselState extends State<PromoCarousel> {
 
   @override
   Widget build(BuildContext context) {
-    final ecoles = context.watch<AppState>().autoEcoles;
+    final st = context.watch<AppState>();
+    final ecoles = st.autoEcoles;
+    final photo = st.image('promo');
     final slides = [
       _Slide('Passez à la vitesse supérieure !', 'Découvrez nos offres permis de conduire.',
-          'Profitez des promotions proposées par nos auto-écoles partenaires près de chez vous.', () => shell.allerA(Onglet.conduite, const Offres())),
+          'Profitez des promotions proposées par nos auto-écoles partenaires près de chez vous.', () => shell.allerA(Onglet.conduite, const NosOffres())),
       for (final a in ecoles)
         for (final o in a.offres.where((o) => o.prixAvant != null))
           _Slide(o.titre, '${fcfa(o.prix)} au lieu de ${fcfa(o.prixAvant!)}', '${a.nom}, ${a.commune}. ${o.heures} heures de conduite.',
@@ -59,7 +61,7 @@ class _PromoCarouselState extends State<PromoCarousel> {
               itemBuilder: (_, i) => Container(
                 decoration: BoxDecoration(color: K.card2, borderRadius: BorderRadius.circular(R.lg), border: Border.all(color: K.line)),
                 alignment: Alignment.center,
-                child: _PromoImage(largeur: largeur, hauteur: h, s: slides[i]),
+                child: _PromoImage(largeur: largeur, hauteur: h, s: slides[i], photo: photo),
               ),
             ),
           ),
@@ -83,9 +85,12 @@ class _PromoCarouselState extends State<PromoCarousel> {
 const _ombre = [Shadow(color: Color(0x99000000), offset: Offset(0, 1), blurRadius: 4)];
 
 class _PromoImage extends StatelessWidget {
-  const _PromoImage({required this.largeur, required this.hauteur, required this.s});
+  const _PromoImage({required this.largeur, required this.hauteur, required this.s, this.photo});
   final double largeur, hauteur;
   final _Slide s;
+
+  /// Photo choisie dans l'espace admin ; sinon la photo fournie avec l'appli.
+  final String? photo;
 
   @override
   Widget build(BuildContext context) => ClipRRect(
@@ -94,16 +99,31 @@ class _PromoImage extends StatelessWidget {
           width: largeur,
           height: hauteur,
           child: Stack(fit: StackFit.expand, children: [
-            Image.asset('assets/images/promo.jpg', fit: BoxFit.cover, semanticLabel: "Jeune homme souriant qui consulte l'appli Code sur son téléphone"),
+            if (photo != null)
+              Image.network(photo!, fit: BoxFit.cover, errorBuilder: (_, _, _) => Image.asset('assets/images/promo.jpg', fit: BoxFit.cover))
+            else
+              Image.asset('assets/images/promo.jpg', fit: BoxFit.cover, semanticLabel: "Jeune homme souriant qui consulte l'appli Code sur son téléphone"),
+            // Haut de l'image légèrement assombri pour que le nom « Code » reste lisible.
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, 0.22],
+                    colors: [Color(0x66070C24), Color(0x00070C24)]),
+              ),
+            ),
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0.35, 0.62, 1],
                     colors: [Color(0x00070C24), Color(0xB3070C24), Color(0xF5070C24)]),
               ),
             ),
+            const Positioned(
+              left: 14,
+              top: 10,
+              child: Text('Code', style: TextStyle(fontFamily: 'Outfit', color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.5, shadows: _ombre)),
+            ),
             Positioned(
               right: 12,
-              top: 12,
+              top: 14,
               child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 const CBadge('OFFRE PROMOTIONNELLE'),
                 if (s.remise != null) ...[

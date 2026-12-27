@@ -1,4 +1,4 @@
-// Navigation : trois onglets (Cours, Conduite, Profil), chacun avec sa pile d'écrans.
+// Navigation : trois onglets (Code, Conduite, Profil), chacun avec sa pile d'écrans.
 // Les écrans plein écran (quiz, réservation, compte…) s'ouvrent au-dessus de la barre d'onglets.
 import 'package:material_ui/material_ui.dart';
 

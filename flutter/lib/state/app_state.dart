@@ -20,7 +20,7 @@ class Session {
   String get role => utilisateur['role'] ?? '';
 }
 
-const _cle = 'code.v1', _cleSession = 'code.session', _cleEcoles = 'code.ecoles';
+const _cle = 'code.v1', _cleSession = 'code.session', _cleEcoles = 'code.ecoles', _cleImages = 'code.images', _cleConfig = 'code.config';
 
 class AppState extends ChangeNotifier {
   AppState({required this.content, required this.storage, Backend? backend}) : backend = backend ?? Backend.create();
@@ -36,6 +36,12 @@ class AppState extends ChangeNotifier {
   Session? session;
   late List<AutoEcole> autoEcoles = backend == null ? content.autoEcolesExemple : [];
   String telephoneAide = App.telephoneAide;
+  String lienPaiement = App.lienPaiement;
+  int prixFormule = App.prixFormule;
+
+  /// Images des rubriques choisies dans l'espace admin (clé de rubrique → adresse complète).
+  Map<String, String> images = {};
+  String? image(String cle) => images[cle];
   Timer? _synchro;
 
   bool get enLigne => backend != null;
@@ -54,6 +60,8 @@ class AppState extends ChangeNotifier {
       session = s == null ? null : Session.fromJson(s);
       final cache = storage.lire<List<dynamic>>(_cleEcoles) ?? [];
       autoEcoles = [for (final a in cache) AutoEcole.fromJson(Map<String, dynamic>.from(a))];
+      _appliquerImages(storage.lire<Map<String, dynamic>>(_cleImages));
+      _appliquerConfig(storage.lire<Map<String, dynamic>>(_cleConfig));
       unawaited(_rafraichirCatalogue());
     }
     notifyListeners();
@@ -64,12 +72,29 @@ class AppState extends ChangeNotifier {
       final l = await backend!.call('GET', '/auto-ecoles') as List;
       autoEcoles = [for (final a in l) AutoEcole.fromJson(Map<String, dynamic>.from(a))];
       await storage.ecrire(_cleEcoles, l);
-      final c = await backend!.call('GET', '/config') as Map;
-      telephoneAide = '${c['telephoneAide'] ?? ''}';
+      final c = Map<String, dynamic>.from(await backend!.call('GET', '/config') as Map);
+      _appliquerConfig(c);
+      await storage.ecrire(_cleConfig, c);
+      final im = Map<String, dynamic>.from(await backend!.call('GET', '/images') as Map);
+      _appliquerImages(im);
+      await storage.ecrire(_cleImages, im);
       notifyListeners();
     } catch (_) {
       // Hors connexion : on garde les auto-écoles en cache.
     }
+  }
+
+  void _appliquerConfig(Map<String, dynamic>? c) {
+    if (c == null) return;
+    telephoneAide = '${c['telephoneAide'] ?? ''}';
+    final l = '${c['lienPaiement'] ?? ''}';
+    lienPaiement = l.isNotEmpty ? l : App.lienPaiement;
+    prixFormule = (c['prixFormule'] as num?)?.round() ?? App.prixFormule;
+  }
+
+  void _appliquerImages(Map<String, dynamic>? m) {
+    if (m == null) return;
+    images = {for (final e in m.entries) if (e.value is String) e.key: backend!.absolu(e.value as String)};
   }
 
   AutoEcole? ecole(String? id) => autoEcoles.where((a) => a.id == id).firstOrNull;

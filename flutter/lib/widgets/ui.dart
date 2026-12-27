@@ -147,9 +147,12 @@ enum Tone { ok, ko }
 
 /// Ligne de menu : illustration ou icône, titre, sous-titre, chevron.
 class RowTile extends StatelessWidget {
-  const RowTile({super.key, required this.title, this.subtitle, this.illus, this.icon, this.right, this.onTap, this.tone});
+  const RowTile({super.key, required this.title, this.subtitle, this.illus, this.icon, this.right, this.onTap, this.tone, this.image});
   final String title;
   final String? subtitle, illus, icon;
+
+  /// Image de la rubrique choisie dans l'espace admin : remplace l'illustration.
+  final String? image;
   final Widget? right;
   final VoidCallback? onTap;
   final Tone? tone;
@@ -161,7 +164,9 @@ class RowTile extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: S.sm),
         padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: S.md),
         child: Row(children: [
-          if (illus != null)
+          if (image != null)
+            ImageRubrique(image!, width: 46, height: 46, radius: 14, repli: illus == null ? null : AppIcon(illus!, size: 30))
+          else if (illus != null)
             Container(width: 46, height: 46, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)), alignment: Alignment.center, child: AppIcon(illus!, size: 30))
           else if (icon != null)
             IconBox(icon!, color: tone == Tone.ok ? K.ok : tone == Tone.ko ? K.ko : K.primary),
@@ -175,6 +180,27 @@ class RowTile extends StatelessWidget {
           if (right != null) Padding(padding: const EdgeInsets.only(left: S.sm), child: right),
           if (onTap != null) const Padding(padding: EdgeInsets.only(left: S.sm), child: AppIcon('chevronRight', size: 18, color: K.faint)),
         ]),
+      );
+}
+
+/// Image d'une rubrique, chargée depuis le serveur. En cas d'échec, affiche [repli].
+class ImageRubrique extends StatelessWidget {
+  const ImageRubrique(this.url, {super.key, this.width, this.height, this.radius = 0, this.repli, this.fit = BoxFit.cover});
+  final String url;
+  final double? width, height;
+  final double radius;
+  final Widget? repli;
+  final BoxFit fit;
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: Container(
+          width: width,
+          height: height,
+          color: Colors.white,
+          alignment: Alignment.center,
+          child: Image.network(url, width: width, height: height, fit: fit, errorBuilder: (_, _, _) => repli ?? const SizedBox.shrink()),
+        ),
       );
 }
 

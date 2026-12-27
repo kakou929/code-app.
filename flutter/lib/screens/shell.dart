@@ -9,7 +9,7 @@ import 'cours/cours_home.dart';
 import 'profil/profil_home.dart';
 
 const _onglets = [
-  (Onglet.cours, 'Cours', 'cours'),
+  (Onglet.cours, 'Code', 'cours'),
   (Onglet.conduite, 'Conduite', 'conduite'),
   (Onglet.profil, 'Profil', 'profil'),
 ];

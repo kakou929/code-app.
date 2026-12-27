@@ -43,9 +43,26 @@ const db = {
     { at: ilYa(20), par: 'u-supp', action: 'demande confirmee', cible: 'd3' },
     { at: ilYa(48), par: 'u-admin', action: 'membre ajouté (support)', cible: 'u-supp' },
   ] as Any[],
-  config: { telephoneAide: '', emailAide: '' },
+  config: { telephoneAide: '', emailAide: '', lienPaiement: '', prixFormule: 35000 },
+  images: {} as Record<string, { url: string; majLe: string }>,
   jetons: {} as Record<string, string>,
 }
+
+/** Rubriques de l'appli dont l'image peut être changée (mêmes clés que le serveur). */
+export const RUBRIQUES = [
+  { cle: 'promo', nom: 'Offre promotionnelle', ou: 'Onglet Code, grand encart du haut' },
+  { cle: 'offres', nom: 'Nos offres', ou: 'Page des offres (formule et paiement)' },
+  { cle: 'examen', nom: 'Examen blanc', ou: 'Onglet Code' },
+  { cle: 'series', nom: 'Séries de quiz', ou: 'Onglet Code' },
+  { cle: 'theorie', nom: 'Cours de théorie', ou: 'Onglet Code' },
+  { cle: 'panneaux', nom: 'Panneaux de signalisation', ou: 'Onglet Code' },
+  { cle: 'erreurs', nom: 'Mes erreurs', ou: 'Onglet Code' },
+  { cle: 'stats', nom: 'Mes statistiques', ou: 'Onglet Code' },
+  { cle: 'vehicule', nom: 'Commander un véhicule', ou: 'Onglet Conduite' },
+  { cle: 'autoecoles', nom: 'Offres des auto-écoles', ou: 'Onglet Conduite' },
+  { cle: 'livret', nom: "Livret d'apprentissage", ou: 'Onglet Conduite' },
+  { cle: 'heures', nom: 'Mes heures de conduite', ou: 'Onglet Conduite' },
+]
 
 const pub = (u: Any) => ({ id: u.id, role: u.role, prenom: u.prenom, nom: u.nom, telephone: u.telephone, categorie: u.categorie ?? 'B', autoEcoleId: u.autoEcoleId ?? null, dateExamen: u.dateExamen ?? null, creeLe: u.creeLe, aChanger: !!u.aChanger })
 const membre = (u: Any) => ({ ...pub(u), actif: u.actif !== false, derniereConnexion: u.derniereConnexion ?? null, autoEcole: db.ecoles.find((a) => a.id === u.autoEcoleId)?.nom ?? null })
@@ -133,7 +150,24 @@ export function previewApi(path: string, method: string, b: B, token: string | n
       journal(u.id, 'auto-école modifiée', a.id)
       return a
     }
-    case 'PUT /gestion/config': { role('admin'); db.config = { telephoneAide: b?.telephoneAide ? `225${String(b.telephoneAide).replace(/\D/g, '').slice(-10)}` : '', emailAide: b?.emailAide ?? '' }; return db.config }
+    case 'PUT /gestion/config': {
+      role('admin')
+      const lien = String(b?.lienPaiement ?? '')
+      if (lien && !/^https:\/\/\S+$/.test(lien)) fail(400, 'Lien de paiement : adresse https:// attendue.')
+      db.config = { telephoneAide: b?.telephoneAide ? `225${String(b.telephoneAide).replace(/\D/g, '').slice(-10)}` : '', emailAide: b?.emailAide ?? '', lienPaiement: lien, prixFormule: Number(b?.prixFormule ?? db.config.prixFormule) }
+      journal(me!.id, 'réglages modifiés', '')
+      return db.config
+    }
+    case 'GET /gestion/images': role('admin', 'gestionnaire'); return RUBRIQUES.map((r) => ({ ...r, image: db.images[r.cle]?.url ?? null, majLe: db.images[r.cle]?.majLe ?? null }))
+    case 'PUT /gestion/images/:id': {
+      role('admin', 'gestionnaire')
+      if (!RUBRIQUES.some((r) => r.cle === id)) fail(404, 'Rubrique inconnue.')
+      if (!/^data:image\/(jpeg|png|webp);base64,/.test(String(b?.dataUrl ?? ''))) fail(400, 'Envoyez une image JPEG, PNG ou WebP.')
+      db.images[id] = { url: b!.dataUrl, majLe: now() }
+      journal(me!.id, `image changée : ${id}`, '')
+      return { cle: id, image: b!.dataUrl }
+    }
+    case 'DELETE /gestion/images/:id': { role('admin', 'gestionnaire'); delete db.images[id]; journal(me!.id, `image d'origine remise : ${id}`, ''); return { cle: id, image: null } }
     case 'GET /gestion/equipe': role('admin'); return db.users.filter((u) => u.role !== 'eleve').map(membre)
     case 'POST /gestion/equipe': {
       const u = role('admin')

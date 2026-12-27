@@ -172,3 +172,30 @@ test('commande de véhicule : boîte et durée obligatoires, détails gardés', 
   const vue = (await request(app).get('/api/gestion/demandes').set('Authorization', `Bearer ${ecoleTok}`)).body.find((d) => d.id === ok.body.id);
   assert.equal(vue.lieu, 'Cocody, devant la pharmacie');
 });
+
+test('images des rubriques : changées par l\'administrateur, servies à tous, remises à l\'origine', async () => {
+  const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4a20000000049454e44ae426082', 'hex');
+  const adm = { Authorization: `Bearer ${adminTok}` };
+  assert.equal((await request(app).put('/api/gestion/images/promo').set('Authorization', `Bearer ${ecoleTok}`).set('Content-Type', 'image/png').send(png)).status, 403);
+  assert.equal((await request(app).put('/api/gestion/images/inconnue').set(adm).set('Content-Type', 'image/png').send(png)).status, 404);
+  assert.equal((await request(app).put('/api/gestion/images/promo').set(adm).set('Content-Type', 'image/png').send(Buffer.from('pas une image'))).status, 400);
+  const ok = await request(app).put('/api/gestion/images/promo').set(adm).set('Content-Type', 'image/png').send(png);
+  assert.equal(ok.status, 200);
+  const liste = (await request(app).get('/api/images')).body;
+  assert.match(liste.promo, /^\/api\/images\/promo\?v=/);
+  const f = await request(app).get(liste.promo);
+  assert.equal(f.status, 200);
+  assert.equal(f.headers['content-type'], 'image/png');
+  assert.equal((await request(app).get('/api/gestion/images').set(adm)).body.find((r) => r.cle === 'promo').image, liste.promo);
+  assert.equal((await request(app).delete('/api/gestion/images/promo').set(adm)).status, 200);
+  assert.equal((await request(app).get('/api/images')).body.promo, undefined);
+});
+
+test('réglages : lien de paiement en https et prix de la formule', async () => {
+  const adm = { Authorization: `Bearer ${adminTok}` };
+  assert.equal((await request(app).put('/api/gestion/config').set(adm).send({ telephoneAide: '', lienPaiement: 'http://pas-sur.ci' })).status, 400);
+  const ok = await request(app).put('/api/gestion/config').set(adm).send({ telephoneAide: '', lienPaiement: 'https://pay.exemple.ci/code', prixFormule: 35000 });
+  assert.equal(ok.status, 200);
+  const c = (await request(app).get('/api/config')).body;
+  assert.deepEqual([c.lienPaiement, c.prixFormule], ['https://pay.exemple.ci/code', 35000]);
+});

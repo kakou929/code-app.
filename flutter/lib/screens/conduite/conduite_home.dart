@@ -12,7 +12,7 @@ import 'commun.dart';
 import 'demandes.dart';
 import 'heures.dart';
 import 'livret.dart';
-import 'offres.dart';
+import 'nos_offres.dart';
 import 'vehicule.dart';
 
 class ConduiteHome extends StatelessWidget {
@@ -46,7 +46,7 @@ class ConduiteHome extends StatelessWidget {
         label: 'Commander un véhicule',
         onTap: () => ouvrirPleinEcran(context, const VehiculeScreen()),
         child: Row(children: [
-          Container(width: 52, height: 52, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)), alignment: Alignment.center, child: const AppIcon('ilCarFront', size: 36)),
+          Container(width: 52, height: 52, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)), clipBehavior: Clip.antiAlias, alignment: Alignment.center, child: s.image('vehicule') != null ? ImageRubrique(s.image('vehicule')!, width: 52, height: 52, radius: 16, repli: const AppIcon('ilCarFront', size: 36)) : const AppIcon('ilCarFront', size: 36)),
           const SizedBox(width: S.md),
           const Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -59,12 +59,12 @@ class ConduiteHome extends StatelessWidget {
         ]),
       ),
       const Section('Offres du moment'),
-      RowTile(illus: 'ilMegaphone', title: 'Offres des auto-écoles', subtitle: 'Les promotions permis de conduire près de chez vous.', onTap: () => ouvrir(context, const Offres())),
+      RowTile(illus: 'ilMegaphone', image: s.image('offres'), title: 'Nos offres', subtitle: '${App.formule} à ${fcfa(s.prixFormule)}, et les auto-écoles partenaires.', onTap: () => ouvrir(context, const NosOffres())),
       if (c.demandes.isNotEmpty)
         RowTile(icon: 'calendar', title: 'Mes demandes', subtitle: '$ouvertes demande${ouvertes > 1 ? 's' : ''} en cours', onTap: () => ouvrir(context, const Demandes())),
       const Section('Mon apprentissage'),
-      RowTile(illus: 'ilMemo', title: "Livret d'apprentissage", subtitle: 'Les compétences à acquérir, étape par étape', onTap: () => ouvrir(context, const Livret())),
-      RowTile(illus: 'ilCalendar', title: 'Mes heures de conduite', subtitle: 'Notez chaque leçon et suivez votre total', onTap: () => ouvrir(context, const Heures())),
+      RowTile(illus: 'ilMemo', image: s.image('livret'), title: "Livret d'apprentissage", subtitle: 'Les compétences à acquérir, étape par étape', onTap: () => ouvrir(context, const Livret())),
+      RowTile(illus: 'ilCalendar', image: s.image('heures'), title: 'Mes heures de conduite', subtitle: 'Notez chaque leçon et suivez votre total', onTap: () => ouvrir(context, const Heures())),
       const Section("Besoin d'aide ?"),
       CCard(
         child: Column(children: [

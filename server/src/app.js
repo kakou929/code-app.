@@ -3,6 +3,8 @@
 // Élève : inscription, connexion, profil, progression, demandes d'inscription ou de leçon, suppression du compte.
 // Gestion : administrateur (tout) et compte d'auto-école (ses demandes et ses élèves seulement).
 import { randomUUID, randomInt } from 'node:crypto';
+import { readFile, writeFile, mkdir, unlink } from 'node:fs/promises';
+import path from 'node:path';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -16,6 +18,28 @@ const tel = (v) => {
   return d.length === 13 && d.startsWith('225') ? d.slice(3) : d;
 };
 const STATUTS = ['nouvelle', 'confirmee', 'refusee', 'annulee'];
+
+/** Rubriques de l'appli dont l'image peut être changée depuis l'espace admin. */
+export const RUBRIQUES = [
+  { cle: 'promo', nom: 'Offre promotionnelle', ou: 'Onglet Code, grand encart du haut' },
+  { cle: 'offres', nom: 'Nos offres', ou: 'Page des offres (formule et paiement)' },
+  { cle: 'examen', nom: 'Examen blanc', ou: 'Onglet Code' },
+  { cle: 'series', nom: 'Séries de quiz', ou: 'Onglet Code' },
+  { cle: 'theorie', nom: 'Cours de théorie', ou: 'Onglet Code' },
+  { cle: 'panneaux', nom: 'Panneaux de signalisation', ou: 'Onglet Code' },
+  { cle: 'erreurs', nom: 'Mes erreurs', ou: 'Onglet Code' },
+  { cle: 'stats', nom: 'Mes statistiques', ou: 'Onglet Code' },
+  { cle: 'vehicule', nom: 'Commander un véhicule', ou: 'Onglet Conduite' },
+  { cle: 'autoecoles', nom: 'Offres des auto-écoles', ou: 'Onglet Conduite' },
+  { cle: 'livret', nom: "Livret d'apprentissage", ou: 'Onglet Conduite' },
+  { cle: 'heures', nom: 'Mes heures de conduite', ou: 'Onglet Conduite' },
+];
+const TYPES_IMAGE = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+/** Vérifie que le contenu est bien une image du type annoncé (signature des premiers octets). */
+const signatureOk = (buf, type) => (type === 'image/jpeg' && buf[0] === 0xff && buf[1] === 0xd8)
+  || (type === 'image/png' && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])))
+  || (type === 'image/webp' && buf.subarray(0, 4).toString() === 'RIFF' && buf.subarray(8, 12).toString() === 'WEBP');
+const lienOk = (v) => (v === '' || v === undefined || (typeof v === 'string' && v.length <= 500 && /^https:\/\/[^\s]+$/.test(v)) ? null : 'adresse https://');
 
 /** Ce qu'on renvoie d'un compte : jamais le mot de passe. */
 export const publicUser = (u) => u && ({
@@ -83,7 +107,19 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
 
   // ——— Public ———
   app.get('/api/sante', (_req, res) => res.json({ ok: true }));
-  app.get('/api/config', (_req, res) => res.json({ telephoneAide: db().config.telephoneAide ?? '', emailAide: db().config.emailAide ?? '' }));
+  app.get('/api/config', (_req, res) => res.json({ telephoneAide: db().config.telephoneAide ?? '', emailAide: db().config.emailAide ?? '', lienPaiement: db().config.lienPaiement ?? '', prixFormule: db().config.prixFormule ?? 35000 }));
+
+  // Images des rubriques : liste des adresses (relatives au serveur) et fichiers.
+  const listeImages = () => Object.fromEntries(Object.entries(db().images ?? {}).map(([cle, i]) => [cle, `/api/images/${cle}?v=${i.v}`]));
+  app.get('/api/images', (_req, res) => res.json(listeImages()));
+  app.get('/api/images/:cle', async (req, res) => {
+    const i = db().images?.[req.params.cle];
+    if (!i || !RUBRIQUES.some((r) => r.cle === req.params.cle)) return res.status(404).json({ erreur: 'Image inconnue.' });
+    try {
+      const buf = await readFile(path.join(store.imagesDir, `${req.params.cle}.${TYPES_IMAGE[i.type]}`));
+      res.set('Content-Type', i.type).set('Cross-Origin-Resource-Policy', 'cross-origin').set('Cache-Control', 'public, max-age=31536000, immutable').set('X-Content-Type-Options', 'nosniff').send(buf);
+    } catch { res.status(404).json({ erreur: 'Image introuvable.' }); }
+  });
   app.get('/api/auto-ecoles', (_req, res) => res.json(db().autoEcoles.filter((a) => a.actif !== false).map(publicEcole)));
 
   // ——— Comptes élèves ———
@@ -268,13 +304,50 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   });
 
   app.put('/api/gestion/config', admin, async (req, res) => {
-    const b = validate(req.body, { telephoneAide: (v) => (v === '' ? null : rules.phoneCI()(v)), emailAide: rules.text(120, { required: false }) });
+    const b = validate(req.body, {
+      telephoneAide: (v) => (v === '' ? null : rules.phoneCI()(v)),
+      emailAide: rules.text(120, { required: false }),
+      lienPaiement: lienOk,
+      prixFormule: rules.int(0, 5_000_000, { required: false }),
+    });
     const c = await store.update((data) => {
       data.config.telephoneAide = b.telephoneAide ? `225${tel(b.telephoneAide)}` : '';
       data.config.emailAide = b.emailAide ?? '';
+      if (b.lienPaiement !== undefined) data.config.lienPaiement = b.lienPaiement;
+      if (b.prixFormule !== undefined) data.config.prixFormule = b.prixFormule;
+      journal(data, req, 'réglages modifiés', null);
       return data.config;
     });
     res.json(c);
+  });
+
+  // ——— Images des rubriques (administrateur et gestionnaire) ———
+  app.get('/api/gestion/images', catalogue, (_req, res) => {
+    const l = listeImages();
+    res.json(RUBRIQUES.map((r) => ({ ...r, image: l[r.cle] ?? null, majLe: db().images?.[r.cle]?.majLe ?? null })));
+  });
+  app.put('/api/gestion/images/:cle', catalogue, express.raw({ type: Object.keys(TYPES_IMAGE), limit: '2mb' }), async (req, res) => {
+    const cle = req.params.cle;
+    if (!RUBRIQUES.some((r) => r.cle === cle)) return res.status(404).json({ erreur: 'Rubrique inconnue.' });
+    const type = req.get('Content-Type')?.split(';')[0];
+    if (!TYPES_IMAGE[type] || !Buffer.isBuffer(req.body) || req.body.length === 0) return res.status(400).json({ erreur: 'Envoyez une image JPEG, PNG ou WebP.' });
+    if (!signatureOk(req.body, type)) return res.status(400).json({ erreur: 'Ce fichier n\'est pas une image valide.' });
+    await mkdir(store.imagesDir, { recursive: true });
+    for (const ext of Object.values(TYPES_IMAGE)) await unlink(path.join(store.imagesDir, `${cle}.${ext}`)).catch(() => {});
+    await writeFile(path.join(store.imagesDir, `${cle}.${TYPES_IMAGE[type]}`), req.body);
+    await store.update((data) => {
+      data.images ??= {};
+      data.images[cle] = { type, v: Date.now().toString(36), majLe: now() };
+      journal(data, req, `image changée : ${cle}`, null);
+    });
+    res.json({ cle, image: listeImages()[cle] });
+  });
+  app.delete('/api/gestion/images/:cle', catalogue, async (req, res) => {
+    const cle = req.params.cle;
+    if (!RUBRIQUES.some((r) => r.cle === cle)) return res.status(404).json({ erreur: 'Rubrique inconnue.' });
+    for (const ext of Object.values(TYPES_IMAGE)) await unlink(path.join(store.imagesDir, `${cle}.${ext}`)).catch(() => {});
+    await store.update((data) => { if (data.images) delete data.images[cle]; journal(data, req, `image d'origine remise : ${cle}`, null); });
+    res.json({ cle, image: null });
   });
 
   // ——— Équipe (administrateur) ———

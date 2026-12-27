@@ -1,7 +1,7 @@
 // Espace admin de Code : séparé de l'appli élèves, branché sur la même API Node.js.
 // Chaque rôle ne voit que ses pages ; le serveur refuse de toute façon le reste.
 import { useEffect, useState, type ComponentType } from 'react'
-import { Building2, ClipboardList, House, KeyRound, LogOut, Menu, ScrollText, Settings, ShieldCheck, Users, UsersRound } from 'lucide-react'
+import { Building2, ClipboardList, Image as ImageIcon, House, KeyRound, LogOut, Menu, ScrollText, Settings, ShieldCheck, Users, UsersRound } from 'lucide-react'
 import { api, setToken, setOnExpire, PREVIEW, ApiError, ROLES, type Role, type Session } from './api'
 import { useLoad } from './ui'
 import { COMPTES_DEMO } from './preview'
@@ -12,6 +12,7 @@ import Ecoles from './pages/Ecoles'
 import Equipe from './pages/Equipe'
 import Journal from './pages/Journal'
 import Reglages from './pages/Reglages'
+import Images from './pages/Images'
 import Compte from './pages/Compte'
 
 export type PageProps = { session: Session; go: (k: string) => void }
@@ -23,6 +24,7 @@ const PAGES: Page[] = [
   { key: 'demandes', label: 'Demandes', icon: ClipboardList, roles: EQUIPE, el: Demandes, groupe: 'Élèves' },
   { key: 'eleves', label: 'Élèves', icon: Users, roles: EQUIPE, el: Eleves, groupe: 'Élèves' },
   { key: 'ecoles', label: 'Auto-écoles et offres', icon: Building2, roles: EQUIPE, el: Ecoles, groupe: 'Catalogue' },
+  { key: 'images', label: 'Images des rubriques', icon: ImageIcon, roles: ['admin', 'gestionnaire'], el: Images, groupe: 'Catalogue' },
   { key: 'equipe', label: 'Mon équipe', icon: UsersRound, roles: ['admin'], el: Equipe, groupe: 'Administration' },
   { key: 'journal', label: 'Historique des actions', icon: ScrollText, roles: ['admin'], el: Journal, groupe: 'Administration' },
   { key: 'reglages', label: 'Réglages de l\'appli', icon: Settings, roles: ['admin'], el: Reglages, groupe: 'Administration' },
