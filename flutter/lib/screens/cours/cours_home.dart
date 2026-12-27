@@ -9,7 +9,6 @@ import '../../theme.dart';
 import '../../widgets/icon.dart';
 import '../../widgets/ui.dart';
 import 'panneaux.dart';
-import 'promo.dart';
 import 'quiz.dart';
 import 'series.dart';
 import 'stats.dart';
@@ -42,7 +41,6 @@ class CoursHome extends StatelessWidget {
             )
           : null,
       children: [
-        const PromoCarousel(),
         const Section('Quiz et entraînement'),
         RowTile(
           illus: 'ilStopwatch', image: s.image('examen'),

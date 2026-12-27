@@ -48,7 +48,7 @@ const db = {
   demandes: [
     { id: 'd1', eleveId: 'e0', type: 'inscription', autoEcoleId: 'lagune', offreId: 'lagune-b', date: jour(2), creneau: '09:00', message: 'Je suis disponible le matin', statut: 'nouvelle', reponse: '', creeLe: ilYa(2) },
     { id: 'd2', eleveId: 'e2', type: 'lecon', autoEcoleId: 'yop', date: jour(3), creneau: '15:30', message: '', statut: 'nouvelle', reponse: '', creeLe: ilYa(5) },
-    { id: 'd6', eleveId: 'e1', type: 'vehicule', boite: 'automatique', duree: 2, lieu: 'Cocody Angré, devant la pharmacie', autoEcoleId: 'lagune', date: jour(2), creneau: '09:00', message: '', statut: 'nouvelle', reponse: '', creeLe: ilYa(3) },
+    { id: 'd6', eleveId: 'e1', type: 'vehicule', boite: 'automatique', duree: 2, lieu: 'Cocody Angré, devant la pharmacie', depart: { lat: 5.3712, lng: -3.9892 }, arrivee: { lat: 5.3555, lng: -4.0063 }, distanceKm: 3.2, prixTrajet: 2000, autoEcoleId: 'lagune', date: jour(2), creneau: '09:00', message: '', statut: 'confirmee', reponse: '', creeLe: ilYa(3) },
     { id: 'd3', eleveId: 'e3', type: 'inscription', autoEcoleId: 'plateau', offreId: 'plateau-b', date: jour(1), creneau: '10:00', message: '', statut: 'confirmee', reponse: 'Venez avec votre pièce d\'identité.', creeLe: ilYa(30) },
     { id: 'd4', eleveId: 'e1', type: 'lecon', autoEcoleId: 'lagune', date: jour(4), creneau: '17:00', message: 'Créneau du soir si possible', statut: 'nouvelle', reponse: '', creeLe: ilYa(8) },
     { id: 'd5', eleveId: 'e4', type: 'lecon', autoEcoleId: 'lagune', date: jour(-1), creneau: '07:00', message: '', statut: 'annulee', reponse: '', creeLe: ilYa(60) },
@@ -58,7 +58,7 @@ const db = {
     { at: ilYa(20), par: 'u-supp', action: 'demande confirmee', cible: 'd3' },
     { at: ilYa(48), par: 'u-admin', action: 'membre ajouté (support)', cible: 'u-supp' },
   ] as Any[],
-  config: { telephoneAide: '', emailAide: '', lienPaiement: '', prixFormule: 35000 },
+  config: { telephoneAide: '', emailAide: '', lienPaiement: '', prixFormule: 35000, prixPriseEnCharge: 1000, prixKm: 300 } as Any,
   images: {} as Record<string, { url: string; majLe: string }>,
   jetons: {} as Record<string, string>,
 }
@@ -149,6 +149,14 @@ export function previewApi(path: string, method: string, b: B, token: string | n
       d.statut = b?.statut; d.reponse = b?.reponse ?? ''; journal(u.id, `demande ${b?.statut}`, d.id)
       return d
     }
+    case 'PUT /gestion/demandes/:id/position': {
+      const u = role('admin', 'gestionnaire', 'support', 'ecole'); const e = ecoleDe(u)
+      const d = db.demandes.find((x) => x.id === id && (!e || x.autoEcoleId === e)) ?? fail(404, 'Demande introuvable.')
+      if (d.type !== 'vehicule') fail(400, 'Seulement pour une commande de véhicule.')
+      if (d.statut !== 'confirmee') fail(409, 'Confirmez d\'abord la commande.')
+      d.position = { lat: Number(b?.lat), lng: Number(b?.lng), le: new Date().toISOString() }
+      return { ok: true }
+    }
     case 'GET /gestion/eleves': {
       const u = role('admin', 'gestionnaire', 'support', 'ecole'); const e = ecoleDe(u)
       return db.users.filter((x) => x.role === 'eleve' && (!e || x.autoEcoleId === e)).map((x) => ({ ...pub(x), resume: db.progressions[x.id]?.resume ?? null, majLe: db.progressions[x.id]?.majLe ?? null }))
@@ -197,7 +205,7 @@ export function previewApi(path: string, method: string, b: B, token: string | n
       role('admin')
       const lien = String(b?.lienPaiement ?? '')
       if (lien && !/^https:\/\/\S+$/.test(lien)) fail(400, 'Lien de paiement : adresse https:// attendue.')
-      db.config = { telephoneAide: b?.telephoneAide ? `225${String(b.telephoneAide).replace(/\D/g, '').slice(-10)}` : '', emailAide: b?.emailAide ?? '', lienPaiement: lien, prixFormule: Number(b?.prixFormule ?? db.config.prixFormule) }
+      db.config = { telephoneAide: b?.telephoneAide ? `225${String(b.telephoneAide).replace(/\D/g, '').slice(-10)}` : '', emailAide: b?.emailAide ?? '', lienPaiement: lien, prixFormule: Number(b?.prixFormule ?? db.config.prixFormule), prixPriseEnCharge: Number(b?.prixPriseEnCharge ?? db.config.prixPriseEnCharge ?? 1000), prixKm: Number(b?.prixKm ?? db.config.prixKm ?? 300) }
       journal(me!.id, 'réglages modifiés', '')
       return db.config
     }

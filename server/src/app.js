@@ -49,6 +49,19 @@ export const FORMULES = [
 const MOYENS = ['Wave', 'Orange Money', 'MTN MoMo', 'Moov Money', 'Espèces', 'Carte bancaire', 'Autre'];
 const listeCourte = (max, len = 120) => (v) => (v === undefined || (Array.isArray(v) && v.length <= max && v.every((x) => typeof x === 'string' && x.length <= len)) ? null : `liste de ${max} textes au plus`);
 const listeObjets = (max) => (v) => (v === undefined || (Array.isArray(v) && v.length <= max && v.every((x) => x && typeof x === 'object' && !Array.isArray(x) && JSON.stringify(x).length <= 300)) ? null : `liste de ${max} éléments au plus`);
+/** Point GPS envoyé par l'appli : latitude et longitude en degrés. */
+const point = ({ required = true } = {}) => (v) => {
+  if (v === undefined || v === null) return required ? 'requis' : null;
+  return v && typeof v === 'object' && typeof v.lat === 'number' && typeof v.lng === 'number' && Math.abs(v.lat) <= 90 && Math.abs(v.lng) <= 180 ? null : 'point { lat, lng } attendu';
+};
+/** Distance de route estimée : distance à vol d'oiseau × 1,3 (les rues ne vont pas en ligne droite). */
+export const distanceKm = (a, b) => {
+  const r = (x) => (x * Math.PI) / 180;
+  const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
+  return Math.round(2 * 6371 * Math.asin(Math.sqrt(h)) * 1.3 * 10) / 10;
+};
+/** Prix du trajet : prise en charge + prix au kilomètre, arrondi à la centaine de FCFA supérieure. */
+export const prixTrajet = (km, c) => Math.ceil(((c.prixPriseEnCharge ?? 1000) + km * (c.prixKm ?? 300)) / 100) * 100;
 const lienOk = (v) => (v === '' || v === undefined || (typeof v === 'string' && v.length <= 500 && /^https:\/\/[^\s]+$/.test(v)) ? null : 'adresse https://');
 
 /** Ce qu'on renvoie d'un compte : jamais le mot de passe. */
@@ -125,7 +138,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
 
   // ——— Public ———
   app.get('/api/sante', (_req, res) => res.json({ ok: true }));
-  app.get('/api/config', (_req, res) => res.json({ telephoneAide: db().config.telephoneAide ?? '', emailAide: db().config.emailAide ?? '', lienPaiement: db().config.lienPaiement ?? '', prixFormule: db().config.prixFormule ?? 35000, formules: formules() }));
+  app.get('/api/config', (_req, res) => res.json({ telephoneAide: db().config.telephoneAide ?? '', emailAide: db().config.emailAide ?? '', lienPaiement: db().config.lienPaiement ?? '', prixFormule: db().config.prixFormule ?? 35000, formules: formules(), prixPriseEnCharge: db().config.prixPriseEnCharge ?? 1000, prixKm: db().config.prixKm ?? 300 }));
 
   // Images des rubriques : liste des adresses (relatives au serveur) et fichiers.
   const listeImages = () => Object.fromEntries(Object.entries(db().images ?? {}).map(([cle, i]) => [cle, `/api/images/${cle}?v=${i.v}`]));
@@ -241,9 +254,14 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   app.get('/api/moi/demandes', requireRole('eleve'), (req, res) => res.json(db().demandes.filter((d) => d.eleveId === req.user.id).sort((a, b) => b.creeLe.localeCompare(a.creeLe))));
   app.post('/api/moi/demandes', requireRole('eleve'), async (req, res) => {
     const b = validate(req.body, { type: rules.oneOf(['inscription', 'lecon', 'vehicule']), autoEcoleId: rules.text(60), offreId: rules.text(60, { required: false }), date: rules.date(), creneau: rules.time(), message: rules.text(500, { required: false }),
-      boite: rules.oneOf(['manuelle', 'automatique'], { required: false }), duree: rules.int(1, 4, { required: false }), lieu: rules.text(200, { required: false }) });
+      boite: rules.oneOf(['manuelle', 'automatique'], { required: false }), duree: rules.int(1, 4, { required: false }), lieu: rules.text(200, { required: false }),
+      depart: point({ required: false }), arrivee: point({ required: false }) });
     if (b.type === 'vehicule' && (!b.boite || !b.duree)) throw new ValidationError({ ...(b.boite ? {} : { boite: 'requis' }), ...(b.duree ? {} : { duree: 'requis' }) });
-    if (b.type !== 'vehicule') { delete b.boite; delete b.duree; delete b.lieu; }
+    if (b.type !== 'vehicule') { delete b.boite; delete b.duree; delete b.lieu; delete b.depart; delete b.arrivee; }
+    if (b.depart) b.depart = { lat: b.depart.lat, lng: b.depart.lng };
+    if (b.arrivee) b.arrivee = { lat: b.arrivee.lat, lng: b.arrivee.lng };
+    // Le prix du trajet est toujours recalculé ici, à partir des points choisis.
+    if (b.depart && b.arrivee) { b.distanceKm = distanceKm(b.depart, b.arrivee); b.prixTrajet = prixTrajet(b.distanceKm, db().config); }
     const a = db().autoEcoles.find((x) => x.id === b.autoEcoleId && x.actif !== false);
     if (!a) return res.status(404).json({ erreur: 'Auto-école introuvable.' });
     if (b.offreId && !(a.offres ?? []).some((o) => o.id === b.offreId)) return res.status(404).json({ erreur: 'Offre introuvable.' });
@@ -256,6 +274,12 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
       return x;
     });
     res.status(201).json(d);
+  });
+  // Suivi du véhicule en direct : position partagée par le moniteur depuis l'espace admin.
+  app.get('/api/moi/demandes/:id/suivi', requireRole('eleve'), (req, res) => {
+    const d = db().demandes.find((x) => x.id === req.params.id && x.eleveId === req.user.id && x.type === 'vehicule');
+    if (!d) return res.status(404).json({ erreur: 'Commande introuvable.' });
+    res.json({ statut: d.statut, depart: d.depart ?? null, arrivee: d.arrivee ?? null, position: d.position ?? null, reponse: d.reponse ?? '' });
   });
   app.post('/api/moi/demandes/:id/annuler', requireRole('eleve'), async (req, res) => {
     const d = db().demandes.find((x) => x.id === req.params.id && x.eleveId === req.user.id);
@@ -319,6 +343,18 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
       return x;
     });
     res.json(r);
+  });
+
+  app.put('/api/gestion/demandes/:id/position', gestion, async (req, res) => {
+    const b = validate(req.body, { lat: (v) => (typeof v === 'number' && Math.abs(v) <= 90 ? null : 'latitude'), lng: (v) => (typeof v === 'number' && Math.abs(v) <= 180 ? null : 'longitude') });
+    const e = monEcole(req);
+    const d = db().demandes.find((x) => x.id === req.params.id && x.type === 'vehicule' && (!e || x.autoEcoleId === e));
+    if (!d) return res.status(404).json({ erreur: 'Commande de véhicule introuvable.' });
+    if (d.statut !== 'confirmee') return res.status(409).json({ erreur: 'Confirmez d\'abord la commande.' });
+    // Mise à jour en mémoire, enregistrée sur le disque au plus toutes les 30 secondes (le moniteur envoie sa position souvent).
+    d.position = { lat: b.lat, lng: b.lng, le: now(), par: req.user.id };
+    if (!d.positionSauvee || Date.now() - d.positionSauvee > 30000) { d.positionSauvee = Date.now(); await store.update(() => {}); }
+    res.json({ ok: true });
   });
 
   app.get('/api/gestion/eleves', gestion, (req, res) => {
@@ -393,12 +429,16 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
       emailAide: rules.text(120, { required: false }),
       lienPaiement: lienOk,
       prixFormule: rules.int(0, 5_000_000, { required: false }),
+      prixPriseEnCharge: rules.int(0, 1_000_000, { required: false }),
+      prixKm: rules.int(0, 100_000, { required: false }),
     });
     const c = await store.update((data) => {
       data.config.telephoneAide = b.telephoneAide ? `225${tel(b.telephoneAide)}` : '';
       data.config.emailAide = b.emailAide ?? '';
       if (b.lienPaiement !== undefined) data.config.lienPaiement = b.lienPaiement;
       if (b.prixFormule !== undefined) data.config.prixFormule = b.prixFormule;
+      if (b.prixPriseEnCharge !== undefined) data.config.prixPriseEnCharge = b.prixPriseEnCharge;
+      if (b.prixKm !== undefined) data.config.prixKm = b.prixKm;
       journal(data, req, 'réglages modifiés', null);
       return data.config;
     });

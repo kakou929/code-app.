@@ -1,5 +1,8 @@
 // Modèles de données de l'appli. Les contenus (questions, cours, panneaux) viennent de assets/data.
 
+import 'logic/trajet.dart';
+export 'logic/trajet.dart' show Point;
+
 typedef Json = Map<String, dynamic>;
 
 class Question {
@@ -189,22 +192,36 @@ class Demande {
   final TypeDemande type;
   final String? offreId, boite, lieu, statut, reponse;
   final int? duree;
+
+  /// Trajet du véhicule : départ (prise en charge), arrivée, distance et prix calculés par le serveur.
+  final Point? depart, arrivee;
+  final double? distanceKm;
+  final int? prixTrajet;
   const Demande({required this.id, required this.type, required this.autoEcoleId, required this.date, required this.creneau,
-      this.message = '', this.offreId, this.boite, this.duree, this.lieu, this.statut, this.reponse});
+      this.message = '', this.offreId, this.boite, this.duree, this.lieu, this.statut, this.reponse,
+      this.depart, this.arrivee, this.distanceKm, this.prixTrajet});
   factory Demande.fromJson(Json j) => Demande(
         id: j['id'], type: TypeDemande.values.byName(j['type']), autoEcoleId: j['autoEcoleId'], date: j['date'], creneau: j['creneau'],
         message: j['message'] ?? '', offreId: j['offreId'], boite: j['boite'], duree: (j['duree'] as num?)?.round(), lieu: j['lieu'],
-        statut: j['statut'], reponse: j['reponse']);
+        statut: j['statut'], reponse: j['reponse'],
+        depart: j['depart'] is Map ? Point.fromJson(Map<String, dynamic>.from(j['depart'])) : null,
+        arrivee: j['arrivee'] is Map ? Point.fromJson(Map<String, dynamic>.from(j['arrivee'])) : null,
+        distanceKm: (j['distanceKm'] as num?)?.toDouble(), prixTrajet: (j['prixTrajet'] as num?)?.round());
   Json toJson() => {
         'id': id, 'type': type.name, 'autoEcoleId': autoEcoleId, 'date': date, 'creneau': creneau, 'message': message,
         if (offreId != null) 'offreId': offreId, if (boite != null) 'boite': boite, if (duree != null) 'duree': duree,
         if (lieu != null) 'lieu': lieu, if (statut != null) 'statut': statut, if (reponse != null) 'reponse': reponse,
+        if (depart != null) 'depart': depart!.toJson(), if (arrivee != null) 'arrivee': arrivee!.toJson(),
+        if (distanceKm != null) 'distanceKm': distanceKm, if (prixTrajet != null) 'prixTrajet': prixTrajet,
       };
   /// Corps envoyé au serveur pour créer la demande.
   Json versServeur() => {
         'type': type.name, 'autoEcoleId': autoEcoleId, 'date': date, 'creneau': creneau,
         if (offreId != null) 'offreId': offreId, if (message.isNotEmpty) 'message': message,
-        if (type == TypeDemande.vehicule) ...{'boite': boite, 'duree': duree, if ((lieu ?? '').isNotEmpty) 'lieu': lieu},
+        if (type == TypeDemande.vehicule) ...{
+          'boite': boite, 'duree': duree, if ((lieu ?? '').isNotEmpty) 'lieu': lieu,
+          if (depart != null) 'depart': depart!.toJson(), if (arrivee != null) 'arrivee': arrivee!.toJson(),
+        },
       };
   bool get enCours => statut == null || statut == 'nouvelle' || statut == 'confirmee';
 }

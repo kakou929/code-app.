@@ -7,6 +7,9 @@ import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/icon.dart';
 import '../../widgets/ui.dart';
+import '../../logic/trajet.dart';
+import 'suivi.dart';
+import '../../nav.dart';
 
 const _statuts = {
   'nouvelle': ('En attente', BadgeTone.accent),
@@ -82,7 +85,14 @@ class _DemandesState extends State<Demandes> {
                 Text('${a?.nom ?? ''}${o != null ? ' · ${o.titre}' : ''}', style: T.body),
                 Text('${dateFr(d.date)} à ${d.creneau}', style: T.small),
                 if (d.type == TypeDemande.vehicule)
-                  Text('${d.boite == 'automatique' ? 'Boîte automatique' : 'Boîte manuelle'} · ${d.duree} h · ${(d.lieu ?? '').isNotEmpty ? 'Prise en charge : ${d.lieu}' : "À l'auto-école"}', style: T.small),
+                  Text('${d.boite == 'automatique' ? 'Boîte automatique' : 'Boîte manuelle'} · ${d.duree} h${(d.lieu ?? '').isNotEmpty ? ' · Prise en charge : ${d.lieu}' : ''}', style: T.small),
+                if (d.type == TypeDemande.vehicule && d.distanceKm != null)
+                  Text('Trajet ${kmFr(d.distanceKm!)} · ${fcfa(d.prixTrajet ?? 0)}', style: T.small.copyWith(color: K.text, fontWeight: FontWeight.w700)),
+                if (d.type == TypeDemande.vehicule && d.statut == 'confirmee' && s.enLigne && d.depart != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: S.sm),
+                    child: CButton('Suivre le véhicule', icon: 'pin', variant: BtnVariant.accent, height: 42, onPressed: () => ouvrirPleinEcran(context, SuiviScreen(demande: d))),
+                  ),
                 if (d.message.isNotEmpty) Text('« ${d.message} »', style: T.small),
                 if ((d.reponse ?? '').isNotEmpty) Text('Réponse : ${d.reponse}', style: T.small.copyWith(color: K.text)),
                 if (d.statut != 'annulee' && d.statut != 'refusee')

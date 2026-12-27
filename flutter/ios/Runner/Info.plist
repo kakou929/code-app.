@@ -16,6 +16,8 @@
 	<string>6.0</string>
 	<key>CFBundleName</key>
 	<string>Code</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Votre position sert à placer le point où le moniteur vient vous chercher.</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>tel</string>

@@ -6,9 +6,11 @@ import '../theme.dart';
 import '../widgets/icon.dart';
 import 'conduite/conduite_home.dart';
 import 'cours/cours_home.dart';
+import 'offres/offres_home.dart';
 import 'profil/profil_home.dart';
 
 const _onglets = [
+  (Onglet.offres, 'Offres', 'flame'),
   (Onglet.cours, 'Code', 'cours'),
   (Onglet.conduite, 'Conduite', 'conduite'),
   (Onglet.profil, 'Profil', 'profil'),
@@ -18,6 +20,7 @@ class Shell extends StatelessWidget {
   const Shell({super.key});
 
   Widget _racine(Onglet o) => switch (o) {
+        Onglet.offres => const OffresHome(),
         Onglet.cours => const CoursHome(),
         Onglet.conduite => const ConduiteHome(),
         Onglet.profil => const ProfilHome(),
@@ -82,7 +85,7 @@ class _TabBar extends StatelessWidget {
                       customBorder: const StadiumBorder(),
                       onTap: () => c.choisir(o),
                       child: SizedBox(
-                        width: 86,
+                        width: 80,
                         height: 54,
                         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                           AppIcon(icon, size: 22, color: c.onglet == o ? Colors.white : K.muted),

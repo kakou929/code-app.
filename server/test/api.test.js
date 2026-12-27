@@ -238,3 +238,25 @@ test('suivi de l\'élève : temps, panneaux et leçons vus, examens, détail pou
   const r = (await request(app).get('/api/gestion/resume').set('Authorization', `Bearer ${adminTok}`)).body;
   assert.equal(typeof r.tempsMoyenMinutes, 'number');
 });
+
+test('véhicule : trajet sur la carte, prix selon la distance, position du moniteur suivie par l\'élève', async () => {
+  const t = (await request(app).post('/api/auth/inscription').send({ prenom: 'Ama', nom: 'Kra', telephone: '0701020313', motDePasse: 'secret1234' })).body.jeton;
+  const el = { Authorization: `Bearer ${t}` };
+  const c = (await request(app).get('/api/config')).body;
+  assert.deepEqual([c.prixPriseEnCharge, c.prixKm], [1000, 300]);
+  const depart = { lat: 5.3599, lng: -3.9870 }, arrivee = { lat: 5.3200, lng: -4.0170 };
+  const d = await request(app).post('/api/moi/demandes').set(el).send({ type: 'vehicule', autoEcoleId: 'lagune', date: demain(), creneau: '09:00', boite: 'manuelle', duree: 1, depart, arrivee, prixTrajet: 1 });
+  assert.equal(d.status, 201);
+  assert.ok(d.body.distanceKm > 5 && d.body.distanceKm < 10, `distance ${d.body.distanceKm}`);
+  assert.equal(d.body.prixTrajet % 100, 0);
+  assert.ok(d.body.prixTrajet > 1000, 'le prix envoyé par l\'appli est ignoré');
+  assert.equal((await request(app).post('/api/moi/demandes').set(el).send({ type: 'vehicule', autoEcoleId: 'lagune', date: demain(), creneau: '09:00', boite: 'manuelle', duree: 1, depart: { lat: 'x' } })).status, 400);
+  const adm = { Authorization: `Bearer ${adminTok}` };
+  assert.equal((await request(app).put(`/api/gestion/demandes/${d.body.id}/position`).set(adm).send({ lat: 5.35, lng: -3.99 })).status, 409);
+  await request(app).patch(`/api/gestion/demandes/${d.body.id}`).set(adm).send({ statut: 'confirmee' });
+  assert.equal((await request(app).put(`/api/gestion/demandes/${d.body.id}/position`).set(el).send({ lat: 5.35, lng: -3.99 })).status, 403);
+  assert.equal((await request(app).put(`/api/gestion/demandes/${d.body.id}/position`).set(adm).send({ lat: 5.35, lng: -3.99 })).status, 200);
+  const s = (await request(app).get(`/api/moi/demandes/${d.body.id}/suivi`).set(el)).body;
+  assert.deepEqual([s.statut, s.position.lat, s.depart.lat], ['confirmee', 5.35, 5.3599]);
+  assert.equal((await request(app).put('/api/gestion/config').set(adm).send({ telephoneAide: '', prixPriseEnCharge: 1500, prixKm: 400 })).status, 200);
+});

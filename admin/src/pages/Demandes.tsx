@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Check, Phone, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Check, MapPin, Navigation, Phone, X } from 'lucide-react'
 import { api, dateFr, dateHeure, telFr, type Demande } from '../api'
 import { useLoad, useAction, Loading, Err, Msg, Statut, Modal } from '../ui'
 
@@ -26,7 +26,9 @@ export default function Demandes() {
             <div>{d.eleve ? `${d.eleve.prenom} ${d.eleve.nom}` : 'Élève supprimé'} <span className="muted">· <Phone size={13} style={{ verticalAlign: '-2px' }} /> {telFr(d.eleve?.telephone)}</span></div>
             <div className="muted">{d.autoEcole}{d.offre ? ` · ${d.offre}` : ''}</div>
             <div>Souhaité le <b>{dateFr(d.date)}</b> à <b>{d.creneau}</b></div>
-            {d.type === 'vehicule' ? <div>{d.boite === 'automatique' ? 'Boîte automatique' : 'Boîte manuelle'} · {d.duree} h · {d.lieu ? <>Prise en charge : <b>{d.lieu}</b></> : "Départ de l'auto-école"}</div> : null}
+            {d.type === 'vehicule' ? <div>{d.boite === 'automatique' ? 'Boîte automatique' : 'Boîte manuelle'} · {d.duree} h{d.lieu ? <> · Prise en charge : <b>{d.lieu}</b></> : null}</div> : null}
+            {d.type === 'vehicule' && d.depart ? <Trajet d={d} /> : null}
+            {d.type === 'vehicule' && d.statut === 'confirmee' && d.depart ? <PartagePosition d={d} /> : null}
             {d.message ? <div className="muted">« {d.message} »</div> : null}
             {d.reponse ? <div>Réponse envoyée : {d.reponse}</div> : null}
             <div className="muted" style={{ fontSize: 13 }}>Reçue le {dateHeure(d.creeLe)}</div>
@@ -59,5 +61,49 @@ function Repondre({ d, statut, onClose, onDone }: { d: Demande; statut: 'confirm
         <button className="btn" onClick={onClose}>Annuler</button>
       </div>
     </Modal>
+  )
+}
+
+const km = (n: number) => `${n.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km`
+const fcfa = (n: number) => `${n.toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ')} FCFA`
+const carte = (p: { lat: number; lng: number }) => `https://www.openstreetmap.org/?mlat=${p.lat.toFixed(5)}&mlon=${p.lng.toFixed(5)}#map=17/${p.lat.toFixed(5)}/${p.lng.toFixed(5)}`
+
+function Trajet({ d }: { d: Demande }) {
+  return (
+    <div style={{ display: 'grid', gap: 4 }}>
+      <div><MapPin size={14} style={{ verticalAlign: '-2px' }} /> Trajet <b>{km(d.distanceKm ?? 0)}</b> · prix <b>{fcfa(d.prixTrajet ?? 0)}</b></div>
+      <div className="muted" style={{ fontSize: 13 }}>
+        <a href={carte(d.depart!)} target="_blank" rel="noreferrer">Voir le départ sur la carte</a>
+        {d.arrivee ? <> · <a href={carte(d.arrivee)} target="_blank" rel="noreferrer">voir l'arrivée</a></> : null}
+      </div>
+    </div>
+  )
+}
+
+/** Le moniteur partage sa position depuis son téléphone : l'élève suit le véhicule en direct dans l'appli. */
+function PartagePosition({ d }: { d: Demande }) {
+  const [actif, setActif] = useState(false)
+  const [etat, setEtat] = useState('')
+  const dernier = useRef(0)
+  useEffect(() => {
+    if (!actif) return
+    if (!('geolocation' in navigator)) { setEtat("Ce navigateur ne donne pas la position."); setActif(false); return }
+    const id = navigator.geolocation.watchPosition(async (p) => {
+      if (Date.now() - dernier.current < 5000) return
+      dernier.current = Date.now()
+      try {
+        await api(`/gestion/demandes/${d.id}/position`, 'PUT', { lat: p.coords.latitude, lng: p.coords.longitude })
+        setEtat(`Position envoyée à ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}. L'élève voit le véhicule bouger.`)
+      } catch (e) { setEtat(String((e as Error).message ?? e)) }
+    }, (e) => { setEtat(e.code === 1 ? "Position refusée : autorisez la localisation pour ce site." : "Position introuvable pour l'instant."); if (e.code === 1) setActif(false) }, { enableHighAccuracy: true, maximumAge: 3000, timeout: 20000 })
+    return () => navigator.geolocation.clearWatch(id)
+  }, [actif, d.id])
+  return (
+    <div style={{ display: 'grid', gap: 6 }}>
+      <button className={`btn${actif ? ' danger' : ' accent'}`} style={{ justifySelf: 'start' }} onClick={() => { setActif(!actif); setEtat(actif ? 'Partage arrêté.' : 'Recherche de votre position…') }}>
+        <Navigation size={16} /> {actif ? 'Arrêter le partage' : 'Partager ma position (moniteur)'}
+      </button>
+      {etat ? <div className="muted" style={{ fontSize: 13 }}>{etat}</div> : <div className="muted" style={{ fontSize: 13 }}>À ouvrir sur le téléphone du moniteur, au départ du véhicule. Gardez la page ouverte pendant le trajet.</div>}
+    </div>
   )
 }

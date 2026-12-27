@@ -6,6 +6,7 @@ library;
 
 import 'dart:io';
 import 'package:code_eleves/logic/quiz.dart';
+import 'package:code_eleves/logic/trajet.dart';
 import 'package:code_eleves/models.dart';
 import 'package:code_eleves/services/api.dart';
 import 'package:code_eleves/services/storage.dart';
@@ -40,8 +41,19 @@ void main() {
     final admin = await api.call('POST', '/auth/connexion', body: {'telephone': Platform.environment['ADMIN_TELEPHONE'], 'motDePasse': Platform.environment['ADMIN_MOT_DE_PASSE']});
     await api.call('PATCH', '/gestion/demandes/${d.id}', body: {'statut': 'confirmee', 'reponse': 'Véhicule prêt à 9 h.'}, jeton: admin['jeton']);
     await s.rafraichirDemandes();
-    expect(s.conduite.demandes.single.statut, 'confirmee');
-    expect(s.conduite.demandes.single.reponse, 'Véhicule prêt à 9 h.');
+    expect(s.conduite.demandes.firstWhere((x) => x.id == d.id).statut, 'confirmee');
+    expect(s.conduite.demandes.firstWhere((x) => x.id == d.id).reponse, 'Véhicule prêt à 9 h.');
+
+    // Trajet sur la carte : le serveur calcule la distance et le prix, puis le moniteur partage sa position.
+    final t = await s.addDemande(Demande(id: 'y', type: TypeDemande.vehicule, autoEcoleId: s.autoEcoles.first.id, date: demain, creneau: '10:00', boite: 'manuelle', duree: 1,
+        depart: const Point(5.3600, -4.0080), arrivee: const Point(5.3300, -3.9900)));
+    expect(t.distanceKm, greaterThan(3));
+    expect(t.prixTrajet, prixTrajet(t.distanceKm!, priseEnCharge: 1000, parKm: 300));
+    await api.call('PATCH', '/gestion/demandes/${t.id}', body: {'statut': 'confirmee', 'reponse': 'En route.'}, jeton: admin['jeton']);
+    await api.call('PUT', '/gestion/demandes/${t.id}/position', body: {'lat': 5.3700, 'lng': -4.0000}, jeton: admin['jeton']);
+    final suivi = await s.suivreVehicule(t.id);
+    expect(suivi.position, const Point(5.37, -4.0));
+    expect(suivi.statut, 'confirmee');
 
     // La progression part au serveur et revient à la connexion suivante.
     s.answer(s.questions.first, s.questions.first.good);

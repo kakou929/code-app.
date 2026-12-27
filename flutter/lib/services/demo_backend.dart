@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:math';
 import '../content.dart';
 import 'api.dart';
+import '../logic/trajet.dart';
 import '../state/app_state.dart' show formulesParDefaut;
 
 class DemoBackend implements Backend {
@@ -129,6 +130,10 @@ class DemoBackend implements Backend {
         final d = <String, dynamic>{'id': _uid(), 'eleveId': u['id'], 'type': b['type'], 'autoEcoleId': b['autoEcoleId'], 'offreId': b['offreId'],
           'date': b['date'], 'creneau': b['creneau'], 'message': b['message'] ?? '',
           if (vehicule) ...{'boite': b['boite'], 'duree': b['duree'], 'lieu': b['lieu'] ?? ''},
+          if (vehicule && b['depart'] is Map && b['arrivee'] is Map) ...() {
+            final km = distanceKm(Point.fromJson(Map<String, dynamic>.from(b['depart'])), Point.fromJson(Map<String, dynamic>.from(b['arrivee'])));
+            return {'depart': b['depart'], 'arrivee': b['arrivee'], 'distanceKm': km, 'prixTrajet': prixTrajet(km, priseEnCharge: 1000, parKm: 300)};
+          }(),
           'statut': 'nouvelle', 'reponse': '', 'creeLe': _now(), 'majLe': _now()};
         _demandes.add(d);
         // Aperçu seulement : l'auto-école d'exemple « répond » au bout de 20 secondes, pour montrer le suivi.
@@ -136,9 +141,21 @@ class DemoBackend implements Backend {
           if (d['statut'] == 'nouvelle') {
             d['statut'] = 'confirmee';
             d['reponse'] = 'Rendez-vous confirmé (réponse de démonstration).';
+            d['confirmeLe'] = DateTime.now().millisecondsSinceEpoch;
           }
         });
         return Map.of(d);
+      case 'GET /moi/demandes/:id/suivi':
+        final u = need();
+        final d = _demandes.where((x) => x['id'] == seg[3] && x['eleveId'] == u['id']).firstOrNull ?? (throw const ApiError('Commande introuvable.', 404));
+        Map<String, dynamic>? pos;
+        // Aperçu seulement : après la confirmation, le véhicule part à 2,5 km et rejoint le départ en 90 secondes.
+        if (d['statut'] == 'confirmee' && d['depart'] is Map && d['confirmeLe'] is int) {
+          final dep = Point.fromJson(Map<String, dynamic>.from(d['depart']));
+          final t = ((DateTime.now().millisecondsSinceEpoch - (d['confirmeLe'] as int)) / 90000).clamp(0.0, 1.0);
+          pos = {...entre(Point(dep.lat + 0.016, dep.lng + 0.014), dep, t).toJson(), 'le': _now()};
+        }
+        return {'statut': d['statut'], 'depart': d['depart'], 'arrivee': d['arrivee'], 'position': pos, 'reponse': d['reponse']};
       case 'POST /moi/demandes/:id/annuler':
         final u = need();
         final d = _demandes.where((x) => x['id'] == seg[3] && x['eleveId'] == u['id']).firstOrNull;

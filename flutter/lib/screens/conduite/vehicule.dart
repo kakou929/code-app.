@@ -1,4 +1,6 @@
-// Commander un véhicule : une voiture école avec moniteur, pour une durée et un lieu de départ choisis.
+// Commander un véhicule : une voiture école avec moniteur ; départ et arrivée sur la carte, prix selon la distance.
+import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../config.dart';
@@ -8,6 +10,8 @@ import '../../nav.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/ui.dart';
+import '../../widgets/carte.dart';
+import '../../logic/trajet.dart';
 import 'commun.dart';
 import 'demandes.dart';
 
@@ -24,10 +28,37 @@ class _VehiculeScreenState extends State<VehiculeScreen> {
   String? ecoleId, creneau;
   String boite = 'manuelle';
   int duree = 1;
-  bool chezMoi = false;
+  Point? depart, arrivee;
+  bool placerArrivee = false, localisation = false;
+  String infoPosition = '';
   final lieu = TextEditingController(), note = TextEditingController();
   bool envoi = false;
   String erreur = '';
+  final carte = MapController();
+
+  /// Position de l'élève (GPS), avec son accord, pour placer le départ.
+  Future<void> maPosition() async {
+    setState(() { localisation = true; infoPosition = ''; });
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+        setState(() => infoPosition = 'Position refusée : touchez la carte pour placer le départ.');
+        return;
+      }
+      final p = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)));
+      final ici = Point(p.latitude, p.longitude);
+      setState(() {
+        depart = ici;
+        placerArrivee = true;
+      });
+      carte.move(ll(ici), 15);
+    } catch (_) {
+      if (mounted) setState(() => infoPosition = 'Position introuvable : touchez la carte pour placer le départ.');
+    } finally {
+      if (mounted) setState(() => localisation = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -72,14 +103,17 @@ class _VehiculeScreenState extends State<VehiculeScreen> {
       ]);
     }
     final heure = creneau ?? (a.creneaux.isEmpty ? '' : a.creneaux.first);
-    final ou = chezMoi ? lieu.text.trim() : '';
-    final adresseManque = chezMoi && lieu.text.trim().length < 4;
+    final ou = lieu.text.trim();
+    final trajetManque = depart == null || arrivee == null;
+    final km = trajetManque ? null : distanceKm(depart!, arrivee!);
+    final prix = km == null ? null : prixTrajet(km, priseEnCharge: s.prixPriseEnCharge, parKm: s.prixKm);
     final p = s.profil;
     final message = [
       'Bonjour ${a.nom},',
       'je souhaite commander un véhicule avec moniteur pour ma conduite (${boite == 'automatique' ? 'boîte automatique' : 'boîte manuelle'}, $duree h).',
       'Date souhaitée : ${dateFr(jour)} à $heure.',
-      ou.isNotEmpty ? 'Prise en charge : $ou.' : "Départ de l'auto-école.",
+      if (ou.isNotEmpty) 'Prise en charge : $ou.',
+      if (km != null) 'Trajet estimé : ${kmFr(km)}, ${fcfa(prix!)}.',
       if (p != null) 'Nom : ${p.prenom} ${p.nom}. Téléphone : ${p.telephone}.',
       if (note.text.trim().isNotEmpty) 'Message : ${note.text.trim()}',
       "(Envoyé depuis l'appli ${App.nom})",
@@ -91,7 +125,7 @@ class _VehiculeScreenState extends State<VehiculeScreen> {
         erreur = '';
       });
       try {
-        await s.addDemande(Demande(id: s.nouvelId(), type: TypeDemande.vehicule, autoEcoleId: a.id, date: jour, creneau: heure, message: note.text.trim(), boite: boite, duree: duree, lieu: ou));
+        await s.addDemande(Demande(id: s.nouvelId(), type: TypeDemande.vehicule, autoEcoleId: a.id, date: jour, creneau: heure, message: note.text.trim(), boite: boite, duree: duree, lieu: ou, depart: depart, arrivee: arrivee));
         if (!context.mounted) return;
         remplacer(context, DemandeEnvoyee(
           titre: s.enLigne ? 'Commande envoyée' : 'Commande enregistrée',
@@ -149,30 +183,66 @@ class _VehiculeScreenState extends State<VehiculeScreen> {
       const Gap(S.md),
       Wrap(spacing: S.sm, children: [for (final h in [1, 2, 3]) CChip('$h h', active: duree == h, onTap: () => setState(() => duree = h))]),
       const Gap(S.xl),
-      const Text('Lieu de départ', style: T.h3),
+      const Text('Trajet', style: T.h3),
+      const Gap(S.xs),
+      Text(placerArrivee ? "Touchez la carte à l'endroit où vous voulez aller." : 'Touchez la carte là où le moniteur doit venir vous chercher.', style: T.small),
       const Gap(S.md),
-      IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _choix(on: !chezMoi, titre: "À l'auto-école", texte: '${a.adresse}, ${a.commune}', onTap: () => setState(() => chezMoi = false)),
-          const SizedBox(width: S.sm),
-          _choix(on: chezMoi, titre: 'Venir me chercher', texte: "Selon la zone desservie par l'auto-école", onTap: () => setState(() => chezMoi = true)),
-        ]),
+      Row(children: [
+        CChip('Départ${depart == null ? '' : ' ✓'}', active: !placerArrivee, onTap: () => setState(() => placerArrivee = false)),
+        const SizedBox(width: S.sm),
+        CChip('Arrivée${arrivee == null ? '' : ' ✓'}', active: placerArrivee, onTap: () => setState(() => placerArrivee = true)),
+        const Spacer(),
+        TextButton(onPressed: localisation ? null : maPosition, child: Text(localisation ? 'Recherche…' : 'Ma position', style: const TextStyle(color: K.primary, fontWeight: FontWeight.w800))),
+      ]),
+      if (infoPosition.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: S.sm), child: Text(infoPosition, style: T.small)),
+      CarteTrajet(
+        controller: carte,
+        depart: depart,
+        arrivee: arrivee,
+        onTap: (p) => setState(() {
+          if (placerArrivee) {
+            arrivee = p;
+          } else {
+            depart = p;
+            if (arrivee == null) placerArrivee = true;
+          }
+        }),
       ),
-      const Gap(S.lg),
-      if (chezMoi)
-        CField(label: 'Adresse de prise en charge', controller: lieu, placeholder: 'Ex. Cocody Angré, devant la pharmacie', maxLength: 200, onChanged: (_) => setState(() {})),
+      const Gap(S.md),
+      if (km != null)
+        CCard(
+          color: K.primarySoft,
+          border: K.primarySoft,
+          child: Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Prix du trajet', style: T.small),
+              Text(fcfa(prix!), style: const TextStyle(fontFamily: 'Outfit', color: K.primary, fontSize: 26, fontWeight: FontWeight.w800)),
+            ])),
+            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text(kmFr(km), style: T.h3),
+              Text('environ ${minutesEstimees(km)} min', style: T.small),
+            ]),
+          ]),
+        ),
+      if (km != null)
+        Padding(
+          padding: const EdgeInsets.only(top: S.xs, bottom: S.md),
+          child: Text('Prise en charge ${fcfa(s.prixPriseEnCharge)} + ${fcfa(s.prixKm)} par km, selon la distance.', style: T.small),
+        ),
+      const Gap(S.sm),
+      CField(label: 'Précisions sur le lieu de prise en charge (facultatif)', controller: lieu, placeholder: 'Ex. Cocody Angré, devant la pharmacie', maxLength: 200, onChanged: (_) => setState(() {})),
       CField(label: 'Message (facultatif)', controller: note, placeholder: "Ex. je veux m'entraîner aux créneaux", maxLines: 3, maxLength: 500, onChanged: (_) => setState(() {})),
       if (s.enLigne && !s.connecte)
         const CompteRequis(texte: "Créez votre compte ${App.nom} pour commander un véhicule et suivre la réponse de l'auto-école.")
       else
         CButton(s.enLigne ? (envoi ? 'Envoi…' : 'Commander le véhicule') : 'Enregistrer ma commande', variant: BtnVariant.accent, icon: 'check',
-            disabled: envoi || heure.isEmpty || adresseManque, onPressed: commander),
-      if (adresseManque)
-        const Padding(padding: EdgeInsets.only(top: S.sm), child: Text("Indiquez l'adresse où le moniteur doit venir vous chercher.", textAlign: TextAlign.center, style: T.small)),
+            disabled: envoi || heure.isEmpty || trajetManque, onPressed: commander),
+      if (trajetManque)
+        const Padding(padding: EdgeInsets.only(top: S.sm), child: Text('Placez le départ et l\'arrivée sur la carte pour voir le prix.', textAlign: TextAlign.center, style: T.small)),
       if (erreur.isNotEmpty) Padding(padding: const EdgeInsets.only(top: S.md), child: Text(erreur, textAlign: TextAlign.center, style: const TextStyle(color: K.ko))),
       const Padding(
         padding: EdgeInsets.only(top: S.md),
-        child: Text("L'auto-école confirme le véhicule, le prix et le paiement directement avec vous. Rien n'est payé dans l'appli.", textAlign: TextAlign.center, style: T.small),
+        child: Text("L'auto-école confirme le véhicule et le prix. Une fois la commande confirmée, suivez l'arrivée du véhicule sur la carte dans « Mes demandes ».", textAlign: TextAlign.center, style: T.small),
       ),
     ]);
   }

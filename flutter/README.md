@@ -54,11 +54,3 @@ SERVEUR_URL=http://localhost:4000 ADMIN_TELEPHONE=... ADMIN_MOT_DE_PASSE=... flu
 ```
 
 Contenus exportés depuis l'appli Expo par `outils/export.mjs`. Icônes : icones.js.org. Police : Inter.
-
-## Fabriquer l'appli Android et iPhone
-
-Le fichier `.github/workflows/appli-code.yml` (à la racine de code-app) fait fabriquer l'appli par GitHub, gratuitement, à chaque envoi de code :
-- **Android :** un fichier `Code.apk` à télécharger dans l'onglet Actions du dépôt, à installer sur un téléphone Android.
-- **iPhone :** une version non signée, pour vérifier qu'elle se fabrique. L'installer sur un iPhone ou la mettre sur l'App Store demande un compte Apple Developer et des certificats de signature.
-
-Sans variable `API_URL` dans le dépôt, l'appli tourne en mode démo (comptes simulés sur le téléphone).

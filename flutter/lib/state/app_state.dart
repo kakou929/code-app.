@@ -20,6 +20,18 @@ class Session {
   String get role => utilisateur['role'] ?? '';
 }
 
+class SuiviVehicule {
+  final String statut, reponse;
+  final Point? depart, arrivee, position;
+  final String? positionLe;
+  const SuiviVehicule({required this.statut, this.reponse = '', this.depart, this.arrivee, this.position, this.positionLe});
+  factory SuiviVehicule.fromJson(Map<String, dynamic> j) {
+    Point? p(Object? v) => v is Map ? Point.fromJson(Map<String, dynamic>.from(v)) : null;
+    return SuiviVehicule(statut: '${j['statut']}', reponse: '${j['reponse'] ?? ''}', depart: p(j['depart']), arrivee: p(j['arrivee']), position: p(j['position']),
+        positionLe: j['position'] is Map ? '${(j['position'] as Map)['le'] ?? ''}' : null);
+  }
+}
+
 const formulesParDefaut = [
   Formule('code-conduite', 'Code + conduite', 35000, details: ["Préparation complète au code dans l'appli", 'Leçons de conduite avec une auto-école partenaire']),
   Formule('abcde', 'Catégories A, B, C, D et E', 110000, versements: [50000, 30000, 30000], details: ['Toutes les catégories de permis', 'Accès illimité à la formation']),
@@ -45,6 +57,9 @@ class AppState extends ChangeNotifier {
   String telephoneAide = App.telephoneAide;
   String lienPaiement = App.lienPaiement;
   int prixFormule = App.prixFormule;
+
+  /// Tarif du trajet en véhicule (réglé dans l'espace admin).
+  int prixPriseEnCharge = 1000, prixKm = 300;
 
   /// Formules proposées (remplacées par celles du serveur au chargement).
   List<Formule> formules = formulesParDefaut;
@@ -106,6 +121,8 @@ class AppState extends ChangeNotifier {
     final l = '${c['lienPaiement'] ?? ''}';
     lienPaiement = l.isNotEmpty ? l : App.lienPaiement;
     prixFormule = (c['prixFormule'] as num?)?.round() ?? App.prixFormule;
+    prixPriseEnCharge = (c['prixPriseEnCharge'] as num?)?.round() ?? prixPriseEnCharge;
+    prixKm = (c['prixKm'] as num?)?.round() ?? prixKm;
     if (c['formules'] is List && (c['formules'] as List).isNotEmpty) {
       formules = [for (final f in c['formules'] as List) Formule.fromJson(Map<String, dynamic>.from(f))];
     }
@@ -345,6 +362,9 @@ class AppState extends ChangeNotifier {
   }
 
   // ——— Conduite ———
+
+  /// Position du véhicule partagée par le moniteur, pour une commande confirmée.
+  Future<SuiviVehicule> suivreVehicule(String demandeId) async => SuiviVehicule.fromJson(Map<String, dynamic>.from(await _appel('GET', '/moi/demandes/$demandeId/suivi')));
 
   static String _uid() => '${Random().nextInt(1 << 31).toRadixString(36)}${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}';
 

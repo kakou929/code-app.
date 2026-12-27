@@ -7,17 +7,23 @@ import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/ui.dart';
 import '../conduite/auto_ecole.dart';
-import '../conduite/nos_offres.dart';
+import '../conduite/paiement.dart';
 
 class _Slide {
   final String titre, accroche, texte;
   final int? remise;
   final VoidCallback go;
-  const _Slide(this.titre, this.accroche, this.texte, this.go, [this.remise]);
+
+  /// Sticker jaune « Promotion exceptionnelle » (première diapositive).
+  final bool sticker;
+  const _Slide(this.titre, this.accroche, this.texte, this.go, [this.remise, this.sticker = true]);
 }
 
 class PromoCarousel extends StatefulWidget {
-  const PromoCarousel({super.key});
+  const PromoCarousel({super.key, this.onVoirOffres});
+
+  /// Bouton « Voir les offres » de la première diapositive (sinon : onglet Offres).
+  final VoidCallback? onVoirOffres;
   @override
   State<PromoCarousel> createState() => _PromoCarouselState();
 }
@@ -39,11 +45,11 @@ class _PromoCarouselState extends State<PromoCarousel> {
     final photo = st.image('promo');
     final slides = [
       _Slide('Passez à la vitesse supérieure !', 'Découvrez nos offres permis de conduire.',
-          'Profitez des promotions proposées par nos auto-écoles partenaires près de chez vous.', () => shell.allerA(Onglet.conduite, const NosOffres())),
+          'Profitez des promotions proposées par nos auto-écoles partenaires près de chez vous.', widget.onVoirOffres ?? () => shell.allerA(Onglet.offres)),
       for (final a in ecoles)
         for (final o in a.offres.where((o) => o.prixAvant != null))
           _Slide(o.titre, '${fcfa(o.prix)} au lieu de ${fcfa(o.prixAvant!)}', '${a.nom}, ${a.commune}. ${o.heures} heures de conduite.',
-              () => shell.allerA(Onglet.conduite, AutoEcoleScreen(id: a.id)), o.remise),
+              () => shell.allerA(Onglet.offres, AutoEcoleScreen(id: a.id)), o.remise, false),
     ];
     return LayoutBuilder(builder: (context, box) {
       final w = box.maxWidth;
@@ -136,6 +142,12 @@ class _PromoImage extends StatelessWidget {
                 ],
               ]),
             ),
+            if (s.sticker)
+              Positioned(
+                right: 10,
+                top: 42,
+                child: StickerPromo(prix: context.watch<AppState>().prixFormule, onTap: () => ouvrirPleinEcran(context, const ChoixFormule(id: 'code-conduite'))),
+              ),
             Positioned(
               left: 0,
               right: 0,
@@ -160,3 +172,48 @@ class _PromoImage extends StatelessWidget {
 
 /// Pour les tests : nombre de diapositives attendu.
 int nombreDeDiapositives(List<AutoEcole> ecoles) => 1 + ecoles.fold<int>(0, (n, a) => n + a.offres.where((o) => o.prixAvant != null).length);
+
+/// Sticker jaune posé sur la photo : promotion exceptionnelle, il mène au paiement en une fois.
+class StickerPromo extends StatelessWidget {
+  const StickerPromo({super.key, required this.prix, required this.onTap});
+  final int prix;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: 'Promotion exceptionnelle : ${fcfa(prix)}, le code et la conduite. Payer en une fois',
+        excludeSemantics: true,
+        child: Transform.rotate(
+          angle: -0.14,
+          child: Material(
+            color: K.sun,
+            shape: const CircleBorder(side: BorderSide(color: Colors.white, width: 3)),
+            elevation: 6,
+            shadowColor: const Color(0x66000000),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: SizedBox(
+                width: 104,
+                height: 104,
+                child: Padding(
+                  padding: const EdgeInsets.all(9),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    const Text('PROMOTION\nEXCEPTIONNELLE', textAlign: TextAlign.center, style: TextStyle(color: K.ink, fontSize: 8, fontWeight: FontWeight.w900, height: 1.1, letterSpacing: 0.3)),
+                    const SizedBox(height: 2),
+                    FittedBox(child: Text(fcfa(prix).replaceAll('FCFA', 'F'), style: const TextStyle(fontFamily: 'Outfit', color: K.ink, fontSize: 21, fontWeight: FontWeight.w800, height: 1.05))),
+                    const Text('le code et la conduite', textAlign: TextAlign.center, style: TextStyle(color: K.ink, fontSize: 8.5, fontWeight: FontWeight.w700, height: 1.1)),
+                    const SizedBox(height: 3),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+                      decoration: BoxDecoration(color: K.ink, borderRadius: BorderRadius.circular(R.pill)),
+                      child: const Text('Payer', style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800)),
+                    ),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}

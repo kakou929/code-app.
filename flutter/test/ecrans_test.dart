@@ -2,6 +2,9 @@
 // à test/captures (flutter test --update-goldens pour les régénérer). Quiz et résultats changent à chaque tirage.
 import 'dart:io';
 import 'package:code_eleves/main.dart';
+import 'package:code_eleves/nav.dart';
+import 'package:code_eleves/widgets/carte.dart';
+import 'package:code_eleves/screens/cours/promo.dart';
 import 'package:code_eleves/services/demo_backend.dart';
 import 'package:code_eleves/services/storage.dart';
 import 'package:code_eleves/state/app_state.dart';
@@ -38,6 +41,9 @@ Future<AppState> demarrer(WidgetTester tester) async {
   await tester.pumpWidget(CodeApp(state: state));
   await tester.runAsync(() => precacheImage(const AssetImage('assets/images/promo.jpg'), tester.element(find.byType(Scaffold).first)));
   await tester.pump(const Duration(seconds: 1));
+  // La plupart des tests partent de l'onglet Code.
+  shell.choisir(Onglet.cours);
+  await tester.pumpAndSettle();
   return state;
 }
 
@@ -52,14 +58,17 @@ Future<void> toucher(WidgetTester tester, String texte) async {
 Future<void> capture(String nom) => expectLater(find.byType(MaterialApp), matchesGoldenFile('captures/$nom.png'));
 
 void main() {
-  setUpAll(chargerPolices);
+  setUpAll(() async {
+    carteSansTuiles = true;
+    await chargerPolices();
+  });
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testWidgets('accueil Code : encart promotionnel et entraînement', (tester) async {
     await demarrer(tester);
     expect(find.text('Code'), findsWidgets);
     expect(find.text('Cours'), findsNothing);
-    expect(find.text('Passez à la vitesse supérieure !'), findsOneWidget);
+    expect(find.text('Passez à la vitesse supérieure !'), findsNothing, reason: "l'encart promotionnel est dans l'onglet Offres");
     expect(find.text('Examen blanc'), findsOneWidget);
     expect(find.text('Préparez votre examen'), findsNothing);
     await capture('01-cours');
@@ -105,14 +114,20 @@ void main() {
     expect(find.textContaining('Réduisez votre vitesse'), findsOneWidget);
   });
 
-  testWidgets('offres : 35 000 F puis les formules ABCDE, AB et A, paiement en 3 fois', (tester) async {
+  testWidgets('onglet Offres : encart photo, sticker 35 000 F, formules ABCDE, AB et A, paiement en 3 fois', (tester) async {
     await demarrer(tester);
-    await tester.tap(find.text('Voir les offres').first);
+    await toucher(tester, 'Offres');
+    expect(find.text('Passez à la vitesse supérieure !'), findsOneWidget);
+    expect(find.text('PROMOTION\nEXCEPTIONNELLE'), findsOneWidget);
+    expect(find.text('le code et la conduite'), findsOneWidget);
+    await capture('00-offres');
+    await tester.tap(find.byType(StickerPromo));
     await tester.pumpAndSettle();
-    expect(find.text('Nos offres'), findsWidgets);
+    expect(find.text('Choisir ma formule'), findsOneWidget);
     expect(find.text('Code + conduite'), findsOneWidget);
-    expect(find.text(fcfa(35000)), findsOneWidget);
-    await capture('09-nos-offres');
+    expect(find.text('Paiement en une fois'), findsOneWidget);
+    shell.rootKey.currentState!.pop();
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text(fcfa(65000)), 300, scrollable: find.byType(Scrollable).last);
     expect(find.text('Catégories A, B, C, D et E'), findsOneWidget);
     expect(find.text(fcfa(110000)), findsOneWidget);
@@ -191,16 +206,27 @@ void main() {
     expect(find.text('Commander le véhicule'), findsOneWidget);
     await toucher(tester, 'Automatique');
     await toucher(tester, '2 h');
-    await toucher(tester, 'Venir me chercher');
+    // Départ puis arrivée, placés en touchant la carte.
+    await tester.ensureVisible(find.byType(CarteTrajet));
+    await tester.pumpAndSettle();
+    final carte = tester.getRect(find.byType(CarteTrajet));
+    await tester.tapAt(carte.center);
+    await tester.pumpAndSettle();
+    await tester.tapAt(carte.center + const Offset(80, 70));
+    await tester.pumpAndSettle();
+    expect(find.text('Prix du trajet'), findsOneWidget);
+    await capture('06-vehicule');
     await tester.enterText(find.byType(TextField).first, 'Cocody Angré, devant la pharmacie');
     await tester.pumpAndSettle();
-    await capture('06-vehicule');
     await toucher(tester, 'Commander le véhicule');
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
     await tester.pumpAndSettle();
     expect(find.text('Commande envoyée'), findsWidgets);
     final d = s.conduite.demandes.single;
     expect((d.boite, d.duree, d.lieu), ('automatique', 2, 'Cocody Angré, devant la pharmacie'));
+    expect(d.depart, isNotNull);
+    expect(d.arrivee, isNotNull);
+    expect(d.prixTrajet! >= 1000, isTrue);
 
     await toucher(tester, 'Voir mes demandes');
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
@@ -216,6 +242,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Confirmée'), findsOneWidget);
     expect(s.conduite.demandes.single.statut, 'confirmee');
+
+    // Suivi du véhicule en direct sur la carte.
+    await toucher(tester, 'Suivre le véhicule');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('Suivi du véhicule'), findsOneWidget);
+    expect(find.textContaining('environ'), findsWidgets);
+    await capture('13-suivi');
+    shell.rootKey.currentState!.pop();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('profil : progression et numéros d\'urgence', (tester) async {

@@ -19,13 +19,18 @@ class NosOffres extends StatelessWidget {
   const NosOffres({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => CScreen(title: 'Nos offres', back: true, children: contenuOffres(context));
+}
+
+/// Contenu des offres, partagé par l'onglet Offres et la page « Nos offres ».
+/// [cleFormules] : repère pour faire défiler jusqu'aux formules par catégorie.
+List<Widget> contenuOffres(BuildContext context, {bool avecImage = true, Key? cleFormules}) {
     final s = context.watch<AppState>();
-    final img = s.image('offres');
+    final img = avecImage ? s.image('offres') : null;
     final principale = s.formules.where((f) => f.id == 'code-conduite').firstOrNull ?? Formule('code-conduite', App.formule, s.prixFormule);
     final autres = s.formules.where((f) => f.id != principale.id).toList();
     void choisir(Formule f) => ouvrirPleinEcran(context, ChoixFormule(id: f.id));
-    return CScreen(title: 'Nos offres', back: true, children: [
+    return [
       if (img != null) ...[
         ImageRubrique(img, height: 170, radius: R.lg),
         const Gap(S.lg),
@@ -55,7 +60,7 @@ class NosOffres extends StatelessWidget {
           CButton('Choisir cette formule', variant: BtnVariant.accent, onPressed: () => choisir(principale)),
         ]),
       ),
-      const Section('Formules permis par catégorie'),
+      Section('Formules permis par catégorie', key: cleFormules),
       for (final f in autres) _CarteFormule(f: f, onTap: () => choisir(f)),
       const Section('Auto-écoles partenaires'),
       RowTile(
@@ -65,8 +70,7 @@ class NosOffres extends StatelessWidget {
         subtitle: 'Les promotions permis de conduire près de chez vous.',
         onTap: () => ouvrir(context, const Offres()),
       ),
-    ]);
-  }
+    ];
 }
 
 class _Coche extends StatelessWidget {
