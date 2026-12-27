@@ -54,3 +54,12 @@ SERVEUR_URL=http://localhost:4000 ADMIN_TELEPHONE=... ADMIN_MOT_DE_PASSE=... flu
 ```
 
 Contenus exportés depuis l'appli Expo par `outils/export.mjs`. Icônes : icones.js.org. Police : Inter.
+
+## Version iPhone (web)
+
+Sans compte Apple Developer, Code s'ouvre sur iPhone comme une appli web :
+
+1. Ouvrir dans Safari l'adresse GitHub Pages du dépôt (https://kakou929.github.io/code-app./).
+2. Toucher **Partager**, puis **Sur l'écran d'accueil**.
+
+GitHub la refait à chaque envoi de code (tâche « web » du fichier `.github/workflows/appli-code.yml`). Tant que le serveur n'est pas hébergé, elle tourne en mode démo.
