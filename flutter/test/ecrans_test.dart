@@ -131,21 +131,43 @@ void main() {
     expect(lienPaiementOk('https://pay.wave.com/m/exemple'), isTrue);
   });
 
-  testWidgets('accès gratuit : 5 panneaux, puis les autres sont fermés', (tester) async {
+  testWidgets('accès gratuit : 5 panneaux par groupe, puis les autres du groupe sont fermés', (tester) async {
     final s = await demarrer(tester);
-    final ids = [for (final c in s.content.signCategories) for (final x in c.signs) x.id];
-    for (final id in ids.take(5)) {
+    final danger = [for (final x in s.content.signCategories.firstWhere((c) => c.id == 'danger').signs) x.id];
+    final priorite = [for (final x in s.content.signCategories.firstWhere((c) => c.id == 'priorite').signs) x.id];
+    for (final id in danger.take(5)) {
       s.voirPanneau(id);
     }
-    expect(s.peutVoirPanneau(ids[2]), isTrue);
-    expect(s.peutVoirPanneau(ids[7]), isFalse);
+    expect(s.peutVoirPanneau(danger[2]), isTrue);
+    expect(s.peutVoirPanneau(danger[7]), isFalse);
+    expect(s.peutVoirPanneau(priorite.first), isTrue, reason: 'les autres groupes gardent leurs 5 panneaux gratuits');
+    expect(s.panneauxGratuitsRestants('danger'), 0);
+    expect(s.panneauxGratuitsRestants('priorite'), 5);
     await toucher(tester, 'Panneaux de signalisation');
-    expect(find.textContaining('Vous avez vu vos 5 panneaux gratuits'), findsOneWidget);
-    await toucher(tester, 'Priorité');
+    expect(find.textContaining('5 panneaux par groupe'), findsOneWidget);
+    await toucher(tester, 'Danger');
+    expect(find.textContaining('Vous avez vu vos 5 panneaux gratuits de ce groupe'), findsOneWidget);
     await capture('12-panneaux-fermes');
-    await tester.tap(find.text('Route prioritaire').first);
+    final ferme = s.content.signCategories.firstWhere((c) => c.id == 'danger').signs[7].nom;
+    await tester.ensureVisible(find.text(ferme).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(ferme).first);
     await tester.pumpAndSettle();
     expect(find.text('Accès réservé aux élèves inscrits'), findsOneWidget);
+  });
+
+  test('accès gratuit : 5 leçons par chapitre', () async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = Storage();
+    await storage.init();
+    final s = AppState(content: contenu(), storage: storage, backend: DemoBackend());
+    final c = s.content.chapters.firstWhere((c) => c.lessons.length > 1);
+    for (final l in c.lessons.take(5)) {
+      s.voirLecon(l.id);
+    }
+    expect(s.leconsGratuitesRestantes(c.id), (5 - c.lessons.length.clamp(0, 5)).clamp(0, 5));
+    final autre = s.content.chapters.firstWhere((x) => x.id != c.id);
+    expect(s.peutVoirLecon(autre.lessons.first.id), isTrue);
   });
 
   testWidgets('compte puis commande de véhicule, suivie dans Mes demandes', (tester) async {

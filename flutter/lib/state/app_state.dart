@@ -115,10 +115,16 @@ class AppState extends ChangeNotifier {
 
   /// Accès illimité : donné par le serveur dès le premier versement. Sans serveur, rien n'est bloqué.
   bool get accesIllimite => !enLigne || session?.utilisateur['acces'] == true;
-  int get panneauxGratuitsRestants => (App.gratuits - progress.signsSeen.length).clamp(0, App.gratuits);
-  int get leconsGratuitesRestantes => (App.gratuits - progress.lessonsSeen.length).clamp(0, App.gratuits);
-  bool peutVoirPanneau(String id) => accesIllimite || progress.signsSeen.containsKey(id) || progress.signsSeen.length < App.gratuits;
-  bool peutVoirLecon(String id) => accesIllimite || progress.lessonsSeen.containsKey(id) || progress.lessonsSeen.length < App.gratuits;
+  // Avant paiement : 5 panneaux gratuits par groupe de panneaux, 5 leçons gratuites par chapitre.
+  String? _groupeDuPanneau(String id) => content.signCategories.where((c) => c.signs.any((s) => s.id == id)).firstOrNull?.id;
+  int _vusDansGroupe(String? groupe) =>
+      content.signCategories.where((c) => c.id == groupe).expand((c) => c.signs).where((s) => progress.signsSeen.containsKey(s.id)).length;
+  int _lusDansChapitre(String? chapitre) =>
+      content.chapters.where((c) => c.id == chapitre).expand((c) => c.lessons).where((l) => progress.lessonsSeen.containsKey(l.id)).length;
+  int panneauxGratuitsRestants(String groupe) => (App.gratuits - _vusDansGroupe(groupe)).clamp(0, App.gratuits);
+  int leconsGratuitesRestantes(String chapitre) => (App.gratuits - _lusDansChapitre(chapitre)).clamp(0, App.gratuits);
+  bool peutVoirPanneau(String id) => accesIllimite || progress.signsSeen.containsKey(id) || _vusDansGroupe(_groupeDuPanneau(id)) < App.gratuits;
+  bool peutVoirLecon(String id) => accesIllimite || progress.lessonsSeen.containsKey(id) || _lusDansChapitre(content.chapterOf(id)?.id) < App.gratuits;
 
   /// L'élève a ouvert un panneau ou une leçon : noté pour son relevé et pour la limite gratuite.
   void voirPanneau(String id) {

@@ -69,42 +69,38 @@ Sign? iconeDuGroupe(SignCategory c) =>
 
 /// Bandeau de l'accès gratuit : panneaux ou leçons encore ouverts avant le paiement d'une formule.
 class BandeauGratuit extends StatelessWidget {
-  const BandeauGratuit({super.key, required this.restants, required this.quoi});
-  final int restants;
-  final String quoi;
+  /// [restants] : nombre encore gratuit dans ce groupe ou ce chapitre ; absent sur une page qui en liste plusieurs.
+  const BandeauGratuit({super.key, this.restants, required this.quoi, required this.rubrique});
+  final int? restants;
+  final String quoi, rubrique;
   @override
-  Widget build(BuildContext context) => CCard(
-    color: K.primarySoft,
-    border: K.primarySoft,
-    margin: const EdgeInsets.only(bottom: S.lg),
-    child: Row(
-      children: [
+  Widget build(BuildContext context) {
+    final r = restants;
+    final texte = r == null
+        ? 'Accès gratuit : ${App.gratuits} $quoi par $rubrique. Choisissez une formule pour un accès illimité.'
+        : r > 0
+            ? 'Accès gratuit : encore $r $quoi à découvrir sur ${App.gratuits} dans ce $rubrique.'
+            : 'Vous avez vu vos ${App.gratuits} $quoi gratuits de ce $rubrique. Choisissez une formule pour un accès illimité.';
+    return CCard(
+      color: K.primarySoft,
+      border: K.primarySoft,
+      margin: const EdgeInsets.only(bottom: S.lg),
+      child: Row(children: [
         const AppIcon('lock', size: 20, color: K.primary),
         const SizedBox(width: S.md),
-        Expanded(
-          child: Text(
-            restants > 0
-                ? 'Accès gratuit : encore $restants $quoi à découvrir sur ${App.gratuits}. Choisissez une formule pour un accès illimité.'
-                : 'Vous avez vu vos ${App.gratuits} $quoi gratuits. Choisissez une formule pour un accès illimité.',
-            style: T.small.copyWith(color: K.text),
-          ),
-        ),
+        Expanded(child: Text(texte, style: T.small.copyWith(color: K.text))),
         const SizedBox(width: S.sm),
-        CButton(
-          'Débloquer',
-          expand: false,
-          height: 38,
-          onPressed: () => ouvrir(context, const NosOffres()),
-        ),
-      ],
-    ),
-  );
+        CButton('Débloquer', expand: false, height: 38, onPressed: () => ouvrir(context, const NosOffres())),
+      ]),
+    );
+  }
 }
 
 /// Contenu fermé : explique pourquoi et mène aux offres.
 Future<void> montrerContenuFerme(
   BuildContext context,
   String quoi,
+  String rubrique,
 ) => showModalBottomSheet<void>(
   context: context,
   useRootNavigator: true,
@@ -128,7 +124,7 @@ Future<void> montrerContenuFerme(
           ),
           const Gap(S.sm),
           Text(
-            'Vous avez découvert vos ${App.gratuits} $quoi gratuits. Avec une formule, vous avez un accès illimité à tous les panneaux, cours et quiz.',
+            'Vous avez découvert vos ${App.gratuits} $quoi gratuits de ce $rubrique. Avec une formule, vous avez un accès illimité à tous les panneaux, cours et quiz.',
             textAlign: TextAlign.center,
             style: T.body.copyWith(color: K.muted),
           ),
@@ -172,10 +168,7 @@ class Panneaux extends StatelessWidget {
       back: true,
       children: [
         if (!st.accesIllimite)
-          BandeauGratuit(
-            restants: st.panneauxGratuitsRestants,
-            quoi: 'panneaux',
-          ),
+          const BandeauGratuit(quoi: 'panneaux', rubrique: 'groupe'),
         LayoutBuilder(
           builder: (context, box) {
             final largeur = (box.maxWidth - S.md) / 2;
@@ -303,8 +296,9 @@ class GroupePanneaux extends StatelessWidget {
       children: [
         if (!st.accesIllimite)
           BandeauGratuit(
-            restants: st.panneauxGratuitsRestants,
+            restants: st.panneauxGratuitsRestants(c.id),
             quoi: 'panneaux',
+            rubrique: 'groupe',
           ),
         CCard(
           child: Row(
@@ -332,7 +326,7 @@ class GroupePanneaux extends StatelessWidget {
                       child: CCard(
                         onTap: () {
                           if (!ouvert) {
-                            montrerContenuFerme(context, 'panneaux');
+                            montrerContenuFerme(context, 'panneaux', 'groupe');
                             return;
                           }
                           st.voirPanneau(s.id);

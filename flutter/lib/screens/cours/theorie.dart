@@ -20,7 +20,7 @@ class Theorie extends StatelessWidget {
       back: true,
       children: [
         if (!s.accesIllimite)
-          BandeauGratuit(restants: s.leconsGratuitesRestantes, quoi: 'leçons'),
+          const BandeauGratuit(quoi: 'leçons', rubrique: 'chapitre'),
         for (final c in s.content.chapters)
           Builder(
             builder: (context) {
@@ -61,7 +61,7 @@ class ChapitreScreen extends StatelessWidget {
       back: true,
       children: [
         if (!s.accesIllimite)
-          BandeauGratuit(restants: s.leconsGratuitesRestantes, quoi: 'leçons'),
+          BandeauGratuit(restants: s.leconsGratuitesRestantes(c.id), quoi: 'leçons', rubrique: 'chapitre'),
         for (final (i, l) in c.lessons.indexed)
           if (s.peutVoirLecon(l.id) case final ouvert)
             RowTile(
@@ -77,7 +77,7 @@ class ChapitreScreen extends StatelessWidget {
                   : 'Réservé aux élèves inscrits',
               onTap: () {
                 if (!ouvert) {
-                  montrerContenuFerme(context, 'leçons');
+                  montrerContenuFerme(context, 'leçons', 'chapitre');
                   return;
                 }
                 s.voirLecon(l.id);
@@ -125,7 +125,7 @@ class LeconScreen extends StatelessWidget {
             s.markLesson(l.id);
             if (next != null && !s.peutVoirLecon(next.id)) {
               Navigator.of(context).pop();
-              montrerContenuFerme(context, 'leçons');
+              montrerContenuFerme(context, 'leçons', 'chapitre');
             } else if (next != null) {
               s.voirLecon(next.id);
               remplacer(context, LeconScreen(id: next.id));
