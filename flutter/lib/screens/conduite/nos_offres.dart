@@ -1,5 +1,6 @@
 // Page « Nos offres » : la formule Code + conduite, son prix et le bouton de paiement,
 // puis l'accès aux auto-écoles partenaires.
+import '../offres/inscription_promo.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../config.dart';
@@ -41,6 +42,7 @@ List<Widget> contenuOffres(BuildContext context, {bool avecImage = true, Key? cl
           child: RowTile(icon: 'doc', title: 'Ma formule : ${s.commandeEnCours!.formule}', subtitle: 'Paiements, échéancier et reçus', onTap: () => ouvrir(context, const PaiementScreen())),
         ),
       Container(
+        key: cleFormules,
         padding: const EdgeInsets.all(S.xl),
         decoration: BoxDecoration(color: K.primary, borderRadius: BorderRadius.circular(R.lg)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -60,8 +62,16 @@ List<Widget> contenuOffres(BuildContext context, {bool avecImage = true, Key? cl
           CButton('Choisir cette formule', variant: BtnVariant.accent, onPressed: () => choisir(principale)),
         ]),
       ),
-      Section('Formules permis par catégorie', key: cleFormules),
-      for (final f in autres) _CarteFormule(f: f, onTap: () => choisir(f)),
+      Section('Inscription à la promotion ${fcfa(principale.prix)}'),
+      const InscriptionPromo(),
+      const Gap(S.lg),
+      if (autres.isNotEmpty)
+        RowTile(
+          icon: 'doc',
+          title: 'Formule permis par catégorie',
+          subtitle: 'Catégories ${autres.map((f) => f.nom.replaceAll(RegExp(r'^Catégories? '), '')).join(' · ')}',
+          onTap: () => ouvrir(context, const FormulesCategories()),
+        ),
       const Section('Auto-écoles partenaires'),
       RowTile(
         illus: 'ilCar',
@@ -115,4 +125,19 @@ class _CarteFormule extends StatelessWidget {
           CButton('Choisir cette formule', onPressed: onTap),
         ]),
       );
+}
+
+/// Les formules permis par catégorie (A à E, A et B, A), sur une page à part.
+class FormulesCategories extends StatelessWidget {
+  const FormulesCategories({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final autres = s.formules.where((f) => f.id != 'code-conduite').toList();
+    return CScreen(title: 'Formule permis par catégorie', back: true, children: [
+      const Text('Choisissez la formule qui correspond au permis que vous préparez.', style: T.body),
+      const Gap(S.lg),
+      for (final f in autres) _CarteFormule(f: f, onTap: () => ouvrirPleinEcran(context, ChoixFormule(id: f.id))),
+    ]);
+  }
 }

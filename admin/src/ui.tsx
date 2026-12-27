@@ -53,6 +53,7 @@ export function Table<T>({ rows, cols, onRow, empty = 'Aucune donnée.' }: { row
 
 const STATUTS: Record<string, [string, string]> = {
   nouvelle: ['Nouvelle', 'b-yellow'], confirmee: ['Confirmée', 'b-green'], refusee: ['Refusée', 'b-red'], annulee: ['Annulée par l\'élève', 'b-gray'],
+  a_rappeler: ['À rappeler', 'b-yellow'], rappele: ['Rappelé', 'b-blue'], inscrit: ['Inscrit', 'b-green'], annule: ['Annulé', 'b-gray'],
 }
 export const Statut = ({ s }: { s: string }) => { const [l, c] = STATUTS[s] ?? [s, 'b-gray']; return <span className={`badge ${c}`}>{l}</span> }
 

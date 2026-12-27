@@ -166,6 +166,21 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
     res.status(201).json({ jeton: signToken(user, jwtSecret), utilisateur: publicUser(user) });
   });
 
+  // Inscription à la promotion 35 000 F, sans compte : l'équipe rappelle la personne.
+  const limitePromo = rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false, message: { erreur: 'Trop d\'inscriptions depuis ce téléphone. Réessayez plus tard.' } });
+  const STATUTS_PROMO = ['a_rappeler', 'rappele', 'inscrit', 'annule'];
+  app.post('/api/promo/inscriptions', limitePromo, async (req, res) => {
+    const b = validate(req.body, { prenom: rules.text(60), nom: rules.text(60), telephone: rules.phoneCI(), commune: rules.text(80), categorie: rules.oneOf(['A', 'B', 'C'], { required: false }), message: rules.text(500, { required: false }) });
+    const telephone = tel(b.telephone);
+    if ((db().inscriptionsPromo ?? []).some((i) => i.telephone === telephone && i.statut === 'a_rappeler')) return res.status(409).json({ erreur: 'Vous êtes déjà inscrit à la promotion. Nous allons vous rappeler.' });
+    const ins = await store.update((data) => {
+      const i = { id: randomUUID(), prenom: b.prenom, nom: b.nom, telephone, commune: b.commune, categorie: b.categorie ?? 'B', message: b.message ?? '', offre: 'Code + conduite', prix: data.config.prixFormule ?? 35000, statut: 'a_rappeler', creeLe: now() };
+      (data.inscriptionsPromo ??= []).push(i);
+      return i;
+    });
+    res.status(201).json({ id: ins.id, statut: ins.statut, prix: ins.prix });
+  });
+
   app.post('/api/auth/connexion', limiteConnexion, (req, res) => {
     const b = validate(req.body, { telephone: rules.text(30), motDePasse: rules.text(100) });
     const u = db().utilisateurs.find((x) => x.telephone === tel(b.telephone) && x.actif !== false);
@@ -293,6 +308,24 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   // support (demandes et élèves), ecole (ses demandes, ses élèves et sa fiche seulement).
   const gestion = requireRole('admin', 'gestionnaire', 'support', 'ecole');
   const catalogue = requireRole('admin', 'gestionnaire');
+  const equipe = requireRole('admin', 'gestionnaire', 'support');
+
+  app.get('/api/gestion/inscriptions-promo', equipe, (_req, res) => {
+    res.json([...(db().inscriptionsPromo ?? [])].sort((a, b) => b.creeLe.localeCompare(a.creeLe)));
+  });
+
+  app.patch('/api/gestion/inscriptions-promo/:id', equipe, async (req, res) => {
+    const b = validate(req.body, { statut: rules.oneOf(STATUTS_PROMO), note: rules.text(500, { required: false }) });
+    const r = await store.update((data) => {
+      const i = (data.inscriptionsPromo ?? []).find((x) => x.id === req.params.id);
+      if (!i) return null;
+      i.statut = b.statut; if (b.note !== undefined) i.note = b.note; i.majLe = now();
+      journal(data, req, `inscription promo : ${b.statut}`, i.id);
+      return i;
+    });
+    if (!r) return res.status(404).json({ erreur: 'Inscription introuvable.' });
+    res.json(r);
+  });
   const admin = requireRole('admin');
   // Tant que le mot de passe provisoire n'est pas changé, l'équipe n'accède qu'à son compte.
   app.use('/api/gestion', (req, res, next) => (moi(req)?.aChanger ? res.status(403).json({ erreur: 'Changez d\'abord votre mot de passe provisoire.', code: 'MOT_DE_PASSE_A_CHANGER' }) : next()));
@@ -327,6 +360,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
       encaisse: e ? null : db().commandes.reduce((s, c) => s + commandeVue(c).paye, 0),
       autoEcoles: e ? 1 : db().autoEcoles.filter((a) => a.actif !== false).length,
       equipe: e ? null : db().utilisateurs.filter((u) => u.role !== 'eleve' && u.actif !== false).length,
+      promoARappeler: e ? null : (db().inscriptionsPromo ?? []).filter((i) => i.statut === 'a_rappeler').length,
       ...series(eleves, e ? null : db().commandes, resumes),
       dernieresDemandes: dem.sort((a, b) => b.creeLe.localeCompare(a.creeLe)).slice(0, 5).map((d) => ({ id: d.id, type: d.type, statut: d.statut, date: d.date, creneau: d.creneau, autoEcole: db().autoEcoles.find((a) => a.id === d.autoEcoleId)?.nom ?? '', eleve: (() => { const u = db().utilisateurs.find((x) => x.id === d.eleveId); return u ? `${u.prenom} ${u.nom}` : ''; })() })),
     });

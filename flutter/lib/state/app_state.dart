@@ -188,6 +188,17 @@ class AppState extends ChangeNotifier {
     return c;
   }
 
+  /// Inscription à la promotion Code + conduite, sans compte : l'équipe rappelle la personne.
+  Future<void> inscrirePromo({required String prenom, required String nom, required String telephone, required String commune, String message = ''}) async {
+    if (backend == null) throw const ApiError("L'inscription a besoin d'Internet et du serveur de Code.", 0);
+    await _appel('POST', '/promo/inscriptions', {'prenom': prenom, 'nom': nom, 'telephone': telephone, 'commune': commune, if (message.isNotEmpty) 'message': message});
+    promoInscrite = true;
+    notifyListeners();
+  }
+
+  /// Vrai après une inscription à la promotion envoyée depuis ce téléphone.
+  bool promoInscrite = false;
+
   /// Relit les formules payées, les reçus et l'accès (après la validation d'un paiement par l'auto-école).
   Future<void> rafraichirPaiements() async {
     if (session == null) return;

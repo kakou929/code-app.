@@ -1,7 +1,7 @@
 // Espace admin de Code : séparé de l'appli élèves, branché sur la même API Node.js.
 // Chaque rôle ne voit que ses pages ; le serveur refuse de toute façon le reste.
 import { useEffect, useState, type ComponentType } from 'react'
-import { Building2, ClipboardList, Image as ImageIcon, Wallet, House, KeyRound, LogOut, Menu, ScrollText, Settings, ShieldCheck, Users, UsersRound } from 'lucide-react'
+import { Building2, ClipboardList, Megaphone, Image as ImageIcon, Wallet, House, KeyRound, LogOut, Menu, ScrollText, Settings, ShieldCheck, Users, UsersRound } from 'lucide-react'
 import { api, setToken, setOnExpire, PREVIEW, ApiError, ROLES, type Role, type Session } from './api'
 import { useLoad } from './ui'
 import { COMPTES_DEMO } from './preview'
@@ -14,6 +14,7 @@ import Journal from './pages/Journal'
 import Reglages from './pages/Reglages'
 import Images from './pages/Images'
 import Paiements from './pages/Paiements'
+import Promo from './pages/Promo'
 import Compte from './pages/Compte'
 
 export type PageProps = { session: Session; go: (k: string) => void }
@@ -23,6 +24,7 @@ const EQUIPE: Role[] = ['admin', 'gestionnaire', 'support', 'ecole']
 const PAGES: Page[] = [
   { key: 'tableau', label: 'Tableau de bord', icon: House, roles: EQUIPE, el: Tableau },
   { key: 'demandes', label: 'Demandes', icon: ClipboardList, roles: EQUIPE, el: Demandes, groupe: 'Élèves' },
+  { key: 'promo', label: 'Inscriptions promo', icon: Megaphone, roles: ['admin', 'gestionnaire', 'support'], el: Promo, groupe: 'Élèves' },
   { key: 'eleves', label: 'Élèves', icon: Users, roles: EQUIPE, el: Eleves, groupe: 'Élèves' },
   { key: 'paiements', label: 'Paiements et reçus', icon: Wallet, roles: ['admin', 'gestionnaire'], el: Paiements, groupe: 'Élèves' },
   { key: 'ecoles', label: 'Auto-écoles et offres', icon: Building2, roles: EQUIPE, el: Ecoles, groupe: 'Catalogue' },

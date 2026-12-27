@@ -260,3 +260,20 @@ test('véhicule : trajet sur la carte, prix selon la distance, position du monit
   assert.deepEqual([s.statut, s.position.lat, s.depart.lat], ['confirmee', 5.35, 5.3599]);
   assert.equal((await request(app).put('/api/gestion/config').set(adm).send({ telephoneAide: '', prixPriseEnCharge: 1500, prixKm: 400 })).status, 200);
 });
+
+test('inscription à la promotion 35 000 F : sans compte, doublon refusé, suivie par l\'équipe', async () => {
+  const r = await request(app).post('/api/promo/inscriptions').send({ prenom: 'Fatou', nom: 'Bamba', telephone: '07 11 22 33 44', commune: 'Yopougon' });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.prix, 35000);
+  assert.equal((await request(app).post('/api/promo/inscriptions').send({ prenom: 'Fatou', nom: 'Bamba', telephone: '0711223344', commune: 'Yopougon' })).status, 409);
+  assert.equal((await request(app).post('/api/promo/inscriptions').send({ prenom: 'X', nom: 'Y', telephone: '12', commune: 'Z' })).status, 400);
+  assert.equal((await request(app).get('/api/gestion/inscriptions-promo').set('Authorization', `Bearer ${ecoleTok}`)).status, 403);
+  const liste = await request(app).get('/api/gestion/inscriptions-promo').set('Authorization', `Bearer ${adminTok}`);
+  assert.equal(liste.status, 200);
+  const i = liste.body.find((x) => x.prenom === 'Fatou');
+  assert.equal(i.statut, 'a_rappeler');
+  assert.equal(i.commune, 'Yopougon');
+  const p = await request(app).patch(`/api/gestion/inscriptions-promo/${i.id}`).set('Authorization', `Bearer ${adminTok}`).send({ statut: 'rappele', note: 'Rappelée, vient lundi.' });
+  assert.equal(p.status, 200);
+  assert.equal(p.body.statut, 'rappele');
+});

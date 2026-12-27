@@ -124,4 +124,16 @@ void main() {
     expect(fiche['acces'], isTrue);
     await s.supprimerCompte();
   }, skip: skip, timeout: const Timeout(Duration(seconds: 60)));
+
+  test('inscription à la promotion 35 000 F vue dans l\'espace admin', () async {
+    final api = HttpBackend(url);
+    final s = AppState(content: contenu(), storage: Storage(), backend: api);
+    await s.charger();
+    final tel = '05${DateTime.now().millisecondsSinceEpoch % 100000000}'.padRight(10, '0');
+    await s.inscrirePromo(prenom: 'Fatou', nom: 'Bamba', telephone: tel, commune: 'Yopougon');
+    expect(s.promoInscrite, isTrue);
+    final admin = await api.call('POST', '/auth/connexion', body: {'telephone': Platform.environment['ADMIN_TELEPHONE'], 'motDePasse': Platform.environment['ADMIN_MOT_DE_PASSE']});
+    final liste = await api.call('GET', '/gestion/inscriptions-promo', jeton: admin['jeton']) as List;
+    expect(liste.any((i) => i['telephone'].toString().endsWith(tel.substring(1)) && i['commune'] == 'Yopougon' && i['statut'] == 'a_rappeler'), isTrue);
+  }, skip: skip, timeout: const Timeout(Duration(seconds: 30)));
 }

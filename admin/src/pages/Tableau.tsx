@@ -1,4 +1,4 @@
-import { ClipboardList, GraduationCap, Building2, UsersRound, Trophy, Clock, Wallet } from 'lucide-react'
+import { ClipboardList, GraduationCap, Building2, UsersRound, Trophy, Clock, Wallet, Megaphone } from 'lucide-react'
 import { dateFr, duree, fcfa, type Resume } from '../api'
 import { useLoad, Loading, Err, Stat, Table, Statut } from '../ui'
 import type { PageProps } from '../App'
@@ -20,6 +20,7 @@ export default function Tableau({ session, go }: PageProps) {
       </div>
       <div className="stats">
         <Stat icon={<Clock size={18} />} label="Temps moyen dans l'appli" value={duree(data.tempsMoyenMinutes)} hint={`${data.examensPasses ?? 0} examen${(data.examensPasses ?? 0) > 1 ? 's' : ''} blanc${(data.examensPasses ?? 0) > 1 ? 's' : ''} passés`} />
+        {data.promoARappeler != null ? <Stat icon={<Megaphone size={18} />} label="Promo 35 000 F à rappeler" value={data.promoARappeler} hint="Inscriptions reçues depuis l'appli" /> : null}
         {data.encaisse != null ? <Stat icon={<Wallet size={18} />} label="Encaissé" value={fcfa(data.encaisse)} hint={`${data.paiementsEnAttente ?? 0} formule${(data.paiementsEnAttente ?? 0) > 1 ? 's' : ''} en attente de paiement`} /> : null}
       </div>
       <div className="grid2">

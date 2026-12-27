@@ -13,6 +13,7 @@ class DemoBackend implements Backend {
   final _progressions = <String, dynamic>{};
   final _jetons = <String, String>{};
   final _commandes = <Map<String, dynamic>>[];
+  final _promo = <String>{};
   int _recus = 0;
 
   static const _formules = {
@@ -53,6 +54,13 @@ class DemoBackend implements Backend {
     final seg = path.split('/');
     final key = '$method ${seg.length > 3 && seg[1] == 'moi' && seg[2] == 'demandes' ? '/moi/demandes/:id/${seg[4]}' : path}';
     switch (key) {
+      case 'POST /promo/inscriptions':
+        final t = '${b['telephone'] ?? ''}'.replaceAll(RegExp(r'\D'), '');
+        if ('${b['prenom'] ?? ''}'.trim().isEmpty || '${b['nom'] ?? ''}'.trim().isEmpty || '${b['commune'] ?? ''}'.trim().isEmpty) throw const ApiError('Prénom, nom et commune sont obligatoires.', 400);
+        if (t.length != 10) throw const ApiError('Numéro attendu sur 10 chiffres, par exemple 07 00 00 00 00.', 400);
+        if (_promo.contains(t)) throw const ApiError('Vous êtes déjà inscrit à la promotion. Nous allons vous rappeler.', 409);
+        _promo.add(t);
+        return {'id': 'p${_promo.length}', 'statut': 'a_rappeler', 'prix': 35000};
       case 'GET /config':
         return {'telephoneAide': '', 'emailAide': '', 'lienPaiement': '', 'prixFormule': 35000, 'formules': [
           for (final e in _formules.entries) {'id': e.key, 'nom': e.value.$1, 'prix': e.value.$2, 'versements': e.value.$3, 'details': [for (final f in formulesParDefaut) if (f.id == e.key) ...f.details]},

@@ -38,6 +38,11 @@ const db = {
     examensListe: Array.from({ length: Math.round(p / 20) }, (_, k) => ({ le: ilYa(24 * (k + 1) + i), score: Math.min(40, Math.round(p * 0.4) - k), total: 40, secondes: 1500 + k * 60 })),
     themes: [{ nom: 'Signalisation', vues: Math.round(p / 3), reussite: p }, { nom: 'Priorités', vues: Math.round(p / 4), reussite: Math.max(0, p - 10) }, { nom: 'Vitesse et distances', vues: Math.round(p / 5), reussite: Math.max(0, p - 5) }],
   } }])) as Record<string, Any>,
+  inscriptionsPromo: [
+    { id: 'ip1', prenom: 'Fatou', nom: 'Bamba', telephone: '2250711223344', commune: 'Yopougon', categorie: 'B', message: 'Disponible le samedi.', offre: 'Code + conduite', prix: 35000, statut: 'a_rappeler', creeLe: ilYa(2) },
+    { id: 'ip2', prenom: 'Koffi', nom: 'N\'Guessan', telephone: '2250566778899', commune: 'Abobo', categorie: 'B', message: '', offre: 'Code + conduite', prix: 35000, statut: 'a_rappeler', creeLe: ilYa(20) },
+    { id: 'ip3', prenom: 'Aya', nom: 'Kouassi', telephone: '2250102030405', commune: 'Cocody Riviera', categorie: 'B', message: '', offre: 'Code + conduite', prix: 35000, statut: 'rappele', note: 'Vient lundi à l\'agence.', creeLe: ilYa(30) },
+  ] as Any[],
   commandes: [
     { id: 'c1', eleveId: 'e0', eleveNom: 'Awa Koné', eleveTelephone: '0700000010', formuleId: 'abcde', formule: 'Catégories A, B, C, D et E', total: 110000, mode: '3x', echeancier: [50000, 30000, 30000], versements: [{ recu: 'CODE-2026-00001', montant: 50000, moyen: 'Wave', reference: 'Démonstration', le: ilYa(72) }], creeLe: ilYa(80) },
     { id: 'c2', eleveId: 'e3', eleveNom: 'Ibrahim Diallo', eleveTelephone: '0700000013', formuleId: 'ab', formule: 'Catégories A et B', total: 85000, mode: '1x', echeancier: [85000], versements: [{ recu: 'CODE-2026-00002', montant: 85000, moyen: 'Orange Money', reference: '', le: ilYa(40) }], creeLe: ilYa(41) },
@@ -132,6 +137,7 @@ export function previewApi(path: string, method: string, b: B, token: string | n
         autoEcoles: e ? 1 : db.ecoles.filter((a) => a.actif !== false).length, equipe: e ? null : db.users.filter((x) => x.role !== 'eleve' && x.actif !== false).length,
         tempsMoyenMinutes: rs.length ? Math.round(rs.reduce((s, r) => s + (r.tempsMinutes ?? 0), 0) / rs.length) : null, examensPasses: rs.reduce((s, r) => s + (r.examens ?? 0), 0),
         paiementsEnAttente: e ? null : db.commandes.filter((c) => vue(c).statut === 'en_attente').length, encaisse: e ? null : db.commandes.reduce((s, c) => s + vue(c).paye, 0),
+        promoARappeler: e ? null : db.inscriptionsPromo.filter((i: Any) => i.statut === 'a_rappeler').length,
         ...(() => {
           const jours = Array.from({ length: 14 }, (_, i) => new Date(Date.now() - (13 - i) * 86400000).toISOString().slice(0, 10))
           const vs = e ? null : db.commandes.flatMap((c: Any) => c.versements ?? [])
@@ -177,6 +183,13 @@ export function previewApi(path: string, method: string, b: B, token: string | n
       if (!x) fail(404, 'Élève introuvable.')
       return { ...pub(x!), autoEcole: db.ecoles.find((a) => a.id === x!.autoEcoleId)?.nom ?? null, resume: db.progressions[x!.id]?.resume ?? null, majLe: db.progressions[x!.id]?.majLe ?? null,
         demandes: db.demandes.filter((d) => d.eleveId === x!.id).length, commandes: e ? [] : db.commandes.filter((c) => c.eleveId === x!.id).map(vue) }
+    }
+    case 'GET /gestion/inscriptions-promo': role('admin', 'gestionnaire', 'support'); return [...db.inscriptionsPromo].sort((a, c) => c.creeLe.localeCompare(a.creeLe))
+    case 'PATCH /gestion/inscriptions-promo/:id': {
+      const u = role('admin', 'gestionnaire', 'support')
+      const i = db.inscriptionsPromo.find((x) => x.id === id) ?? fail(404, 'Inscription introuvable.')
+      i.statut = b?.statut; if (b?.note !== undefined) i.note = b.note; i.majLe = new Date().toISOString(); journal(u.id, `inscription promo : ${b?.statut}`, i.id)
+      return i
     }
     case 'GET /gestion/paiements': role('admin', 'gestionnaire'); return [...db.commandes].sort((a, b) => b.creeLe.localeCompare(a.creeLe)).map(vue)
     case 'POST /gestion/paiements/:id/versements': {
