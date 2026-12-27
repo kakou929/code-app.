@@ -249,7 +249,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Suivi du véhicule'), findsOneWidget);
     expect(find.textContaining('environ'), findsWidgets);
-    await capture('13-suivi');
     shell.rootKey.currentState!.pop();
     await tester.pumpAndSettle();
   });
