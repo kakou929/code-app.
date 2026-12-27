@@ -20,6 +20,9 @@ export const COMPTES_DEMO = [
   { id: 'u-ecole', role: 'ecole', prenom: 'Koffi', nom: 'Démo', telephone: '0100000004', autoEcoleId: 'lagune' },
 ]
 
+const PANNEAUX = ['Stop', 'Cédez le passage', 'Sens interdit', 'Virage à droite', 'Virage à gauche', 'Passage pour piétons', 'Feux tricolores', 'Route prioritaire', 'Limitation à 50 km/h', 'Stationnement interdit', 'Giratoire', 'Travaux', 'Chaussée glissante', 'Parking', 'Hôpital', 'Dos-d\'âne, ralentisseur', 'Interdiction de dépasser', 'Obligation de tourner à droite', 'Fin de toutes les interdictions', 'Enfants', 'Animaux', 'Rétrécissement', 'Impasse', 'Klaxon interdit', 'Demi-tour interdit', 'Limitation à 30 km/h', 'Fin de route prioritaire', 'Contournement', 'Sens unique', 'Arrêt interdit', 'Circulation interdite']
+const LECONS = ['Le permis à points', 'La priorité à droite', 'Les intersections', 'Les ronds-points', 'La vitesse en ville', 'Les distances de sécurité', 'L\'alcool au volant', 'Le dépassement', 'La signalisation horizontale', 'Les feux du véhicule', 'Les usagers vulnérables', 'Le constat amiable']
+
 const db = {
   users: [
     ...COMPTES_DEMO.map((u, i) => ({ autoEcoleId: null, ...u, mdp: 'demo', actif: true, aChanger: false, creeLe: ilYa(500 - i * 50), derniereConnexion: i < 3 ? ilYa(i * 5 + 1) : null })),
@@ -28,7 +31,19 @@ const db = {
       autoEcoleId: ['lagune', 'lagune', 'yop', 'plateau', 'lagune', null][i], dateExamen: i % 2 ? jour(20 + i * 5) : null, creeLe: ilYa(24 * (i + 1)), actif: true,
     })),
   ] as Any[],
-  progressions: Object.fromEntries([62, 88, 35, 71, 92, 12].map((p, i) => [`e${i}`, { majLe: ilYa(i + 2), resume: { preparation: p, vues: 20 + p, reussies: Math.round(p * 0.8), examens: Math.round(p / 20), dernierExamen: p > 30 ? Math.round(p * 0.4) : undefined, lecons: Math.round(p / 8), heuresConduite: Math.round(p / 6) } }])) as Record<string, Any>,
+  progressions: Object.fromEntries([62, 88, 35, 71, 92, 12].map((p, i) => [`e${i}`, { majLe: ilYa(i + 2), resume: {
+    preparation: p, vues: 20 + p, reussies: Math.round(p * 0.8), examens: Math.round(p / 20), dernierExamen: p > 30 ? Math.round(p * 0.4) : undefined, lecons: Math.round(p / 8), heuresConduite: Math.round(p / 6),
+    tempsMinutes: p * 7 + 15,
+    panneauxVus: PANNEAUX.slice(0, Math.max(2, Math.round(p / 3))), leconsVues: LECONS.slice(0, Math.max(1, Math.round(p / 8))),
+    examensListe: Array.from({ length: Math.round(p / 20) }, (_, k) => ({ le: ilYa(24 * (k + 1) + i), score: Math.min(40, Math.round(p * 0.4) - k), total: 40, secondes: 1500 + k * 60 })),
+    themes: [{ nom: 'Signalisation', vues: Math.round(p / 3), reussite: p }, { nom: 'Priorités', vues: Math.round(p / 4), reussite: Math.max(0, p - 10) }, { nom: 'Vitesse et distances', vues: Math.round(p / 5), reussite: Math.max(0, p - 5) }],
+  } }])) as Record<string, Any>,
+  commandes: [
+    { id: 'c1', eleveId: 'e0', eleveNom: 'Awa Koné', eleveTelephone: '0700000010', formuleId: 'abcde', formule: 'Catégories A, B, C, D et E', total: 110000, mode: '3x', echeancier: [50000, 30000, 30000], versements: [{ recu: 'CODE-2026-00001', montant: 50000, moyen: 'Wave', reference: 'Démonstration', le: ilYa(72) }], creeLe: ilYa(80) },
+    { id: 'c2', eleveId: 'e3', eleveNom: 'Ibrahim Diallo', eleveTelephone: '0700000013', formuleId: 'ab', formule: 'Catégories A et B', total: 85000, mode: '1x', echeancier: [85000], versements: [{ recu: 'CODE-2026-00002', montant: 85000, moyen: 'Orange Money', reference: '', le: ilYa(40) }], creeLe: ilYa(41) },
+    { id: 'c3', eleveId: 'e2', eleveNom: 'Grâce Yao', eleveTelephone: '0700000012', formuleId: 'a', formule: 'Catégorie A', total: 65000, mode: '1x', echeancier: [65000], versements: [], creeLe: ilYa(3) },
+  ] as Any[],
+  recus: 2,
   ecoles: structuredClone(ecoles) as Any[],
   demandes: [
     { id: 'd1', eleveId: 'e0', type: 'inscription', autoEcoleId: 'lagune', offreId: 'lagune-b', date: jour(2), creneau: '09:00', message: 'Je suis disponible le matin', statut: 'nouvelle', reponse: '', creeLe: ilYa(2) },
@@ -64,7 +79,12 @@ export const RUBRIQUES = [
   { cle: 'heures', nom: 'Mes heures de conduite', ou: 'Onglet Conduite' },
 ]
 
-const pub = (u: Any) => ({ id: u.id, role: u.role, prenom: u.prenom, nom: u.nom, telephone: u.telephone, categorie: u.categorie ?? 'B', autoEcoleId: u.autoEcoleId ?? null, dateExamen: u.dateExamen ?? null, creeLe: u.creeLe, aChanger: !!u.aChanger })
+const pub = (u: Any) => ({ id: u.id, role: u.role, prenom: u.prenom, nom: u.nom, telephone: u.telephone, categorie: u.categorie ?? 'B', autoEcoleId: u.autoEcoleId ?? null, dateExamen: u.dateExamen ?? null, creeLe: u.creeLe, aChanger: !!u.aChanger, acces: u.role === 'eleve' ? db.commandes.some((c) => c.eleveId === u.id && c.versements.length > 0) : undefined })
+const vue = (c: Any) => {
+  const paye = c.versements.reduce((s: number, v: Any) => s + v.montant, 0)
+  const prochain = paye >= c.total ? 0 : Math.min(c.echeancier[c.versements.length] ?? c.total - paye, c.total - paye)
+  return { ...c, paye, reste: c.total - paye, prochain, statut: paye >= c.total ? 'payee' : paye > 0 ? 'en_cours' : 'en_attente' }
+}
 const membre = (u: Any) => ({ ...pub(u), actif: u.actif !== false, derniereConnexion: u.derniereConnexion ?? null, autoEcole: db.ecoles.find((a) => a.id === u.autoEcoleId)?.nom ?? null })
 const journal = (par: string, action: string, cible: string) => db.journal.push({ at: now(), par, action, cible })
 
@@ -110,6 +130,8 @@ export function previewApi(path: string, method: string, b: B, token: string | n
         demandesNouvelles: parStatut.nouvelle, demandes: dem.length, parStatut, eleves: el.length, inscritsSemaine: el.filter((x) => x.creeLe >= semaine).length,
         preparationMoyenne: rs.length ? Math.round(rs.reduce((s, r) => s + r.preparation, 0) / rs.length) : null, prets: rs.filter((r) => r.preparation >= 85).length,
         autoEcoles: e ? 1 : db.ecoles.filter((a) => a.actif !== false).length, equipe: e ? null : db.users.filter((x) => x.role !== 'eleve' && x.actif !== false).length,
+        tempsMoyenMinutes: rs.length ? Math.round(rs.reduce((s, r) => s + (r.tempsMinutes ?? 0), 0) / rs.length) : null, examensPasses: rs.reduce((s, r) => s + (r.examens ?? 0), 0),
+        paiementsEnAttente: e ? null : db.commandes.filter((c) => vue(c).statut === 'en_attente').length, encaisse: e ? null : db.commandes.reduce((s, c) => s + vue(c).paye, 0),
         dernieresDemandes: [...dem].sort((a, c) => c.creeLe.localeCompare(a.creeLe)).slice(0, 5).map((d) => ({ id: d.id, type: d.type, statut: d.statut, date: d.date, creneau: d.creneau, autoEcole: db.ecoles.find((a) => a.id === d.autoEcoleId)?.nom ?? '', eleve: (() => { const x = db.users.find((y) => y.id === d.eleveId); return x ? `${x.prenom} ${x.nom}` : '' })() })),
       }
     }
@@ -130,6 +152,27 @@ export function previewApi(path: string, method: string, b: B, token: string | n
     case 'GET /gestion/eleves': {
       const u = role('admin', 'gestionnaire', 'support', 'ecole'); const e = ecoleDe(u)
       return db.users.filter((x) => x.role === 'eleve' && (!e || x.autoEcoleId === e)).map((x) => ({ ...pub(x), resume: db.progressions[x.id]?.resume ?? null, majLe: db.progressions[x.id]?.majLe ?? null }))
+    }
+    case 'GET /gestion/eleves/:id': {
+      const u = role('admin', 'gestionnaire', 'support', 'ecole'); const e = ecoleDe(u)
+      const x = db.users.find((y) => y.id === id && y.role === 'eleve' && (!e || y.autoEcoleId === e))
+      if (!x) fail(404, 'Élève introuvable.')
+      return { ...pub(x!), autoEcole: db.ecoles.find((a) => a.id === x!.autoEcoleId)?.nom ?? null, resume: db.progressions[x!.id]?.resume ?? null, majLe: db.progressions[x!.id]?.majLe ?? null,
+        demandes: db.demandes.filter((d) => d.eleveId === x!.id).length, commandes: e ? [] : db.commandes.filter((c) => c.eleveId === x!.id).map(vue) }
+    }
+    case 'GET /gestion/paiements': role('admin', 'gestionnaire'); return [...db.commandes].sort((a, b) => b.creeLe.localeCompare(a.creeLe)).map(vue)
+    case 'POST /gestion/paiements/:id/versements': {
+      role('admin', 'gestionnaire')
+      const c = db.commandes.find((x) => x.id === id)
+      if (!c) fail(404, 'Commande introuvable.')
+      const m = Number(b?.montant)
+      if (!Number.isInteger(m) || m < 1) fail(400, 'Montant : nombre entier attendu.')
+      if (m > vue(c!).reste) fail(400, `Montant : ${vue(c!).reste} FCFA au plus (reste à payer)`)
+      db.recus++
+      const v = { recu: `CODE-${new Date().getFullYear()}-${String(db.recus).padStart(5, '0')}`, montant: m, moyen: b?.moyen ?? 'Wave', reference: b?.reference ?? '', le: now() }
+      c!.versements.push(v)
+      journal(me!.id, `versement ${v.recu} (${m} FCFA)`, c!.eleveId)
+      return { commande: vue(c!), versement: v }
     }
     case 'GET /gestion/auto-ecoles': { const u = role('admin', 'gestionnaire', 'support', 'ecole'); const e = ecoleDe(u); return db.ecoles.filter((a) => !e || a.id === e) }
     case 'POST /gestion/auto-ecoles': {

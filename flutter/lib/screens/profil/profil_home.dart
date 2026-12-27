@@ -10,6 +10,9 @@ import '../../widgets/ui.dart';
 import 'compte.dart';
 import 'conditions.dart';
 import 'edit_profil.dart';
+import 'releve.dart';
+import '../conduite/nos_offres.dart';
+import '../conduite/paiement.dart';
 
 class ProfilHome extends StatefulWidget {
   const ProfilHome({super.key});
@@ -63,7 +66,19 @@ class _ProfilHomeState extends State<ProfilHome> {
           const Gap(S.sm),
           CButton('Conditions et confidentialité', variant: BtnVariant.ghost, onPressed: () => ouvrir(context, const Conditions())),
         ],
+        if (s.enLigne && s.connecte) ...[
+          const Section('Ma formule'),
+          RowTile(
+            illus: 'ilMegaphone',
+            title: s.commandeEnCours?.formule ?? 'Choisir une formule',
+            subtitle: s.commandeEnCours == null
+                ? 'Accès illimité à la formation, paiement en 1 ou 3 fois'
+                : s.commandeEnCours!.reste > 0 ? 'Reste à payer : ${fcfa(s.commandeEnCours!.reste)} · reçus' : 'Payée · voir mes reçus',
+            onTap: () => ouvrir(context, s.commandeEnCours == null ? const NosOffres() : const PaiementScreen()),
+          ),
+        ],
         const Section('Ma progression'),
+        RowTile(illus: 'ilChart', title: 'Mon relevé', subtitle: 'Résultats, temps passé, panneaux et leçons vus', onTap: () => ouvrir(context, const ReleveScreen())),
         CCard(
           padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: S.sm),
           child: Column(children: [

@@ -78,4 +78,38 @@ void main() {
     expect((r.statusCode, r.headers.contentType?.mimeType), (200, 'image/png'));
     c.close();
   }, skip: skip, timeout: const Timeout(Duration(seconds: 60)));
+
+  test('formule en 3 fois, versement enregistré par l\'admin, reçu, accès illimité et relevé', () async {
+    final api = HttpBackend(url);
+    final s = AppState(content: contenu(), storage: Storage(), backend: api);
+    await s.charger();
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    expect(s.formules.map((f) => f.prix), [35000, 110000, 85000, 65000]);
+    final tel = '05${DateTime.now().millisecondsSinceEpoch % 100000000}'.padRight(10, '0');
+    await s.inscription(prenom: 'Koffi', nom: 'Yao', telephone: tel, motDePasse: 'essai1234', categorie: 'B');
+    expect(s.accesIllimite, isFalse);
+    final ids = [for (final c in s.content.signCategories) for (final x in c.signs) x.id];
+    for (final id in ids.take(5)) {
+      s.voirPanneau(id);
+    }
+    expect(s.peutVoirPanneau(ids[6]), isFalse);
+    final c = await s.choisirFormule('abcde', '3x');
+    expect((c.prochain, c.reste), (50000, 110000));
+
+    final admin = await api.call('POST', '/auth/connexion', body: {'telephone': Platform.environment['ADMIN_TELEPHONE'], 'motDePasse': Platform.environment['ADMIN_MOT_DE_PASSE']});
+    await api.call('POST', '/gestion/paiements/${c.id}/versements', body: {'montant': 50000, 'moyen': 'Wave', 'reference': 'TEST'}, jeton: admin['jeton']);
+    await s.rafraichirPaiements();
+    expect(s.accesIllimite, isTrue);
+    expect(s.peutVoirPanneau(ids[6]), isTrue);
+    expect(s.commandeEnCours!.versements.single.recu, startsWith('CODE-'));
+    expect((s.commandeEnCours!.reste, s.commandeEnCours!.prochain), (60000, 30000));
+
+    // Le relevé part au serveur et l'admin le voit.
+    await Future<void>.delayed(const Duration(seconds: 4));
+    final me = await api.call('GET', '/moi', jeton: s.session!.jeton);
+    final fiche = await api.call('GET', '/gestion/eleves/${me['id']}', jeton: admin['jeton']);
+    expect((fiche['resume']['panneauxVus'] as List).length, 5);
+    expect(fiche['acces'], isTrue);
+    await s.supprimerCompte();
+  }, skip: skip, timeout: const Timeout(Duration(seconds: 60)));
 }

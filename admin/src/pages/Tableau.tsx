@@ -1,5 +1,5 @@
-import { ClipboardList, GraduationCap, Building2, UsersRound, Trophy } from 'lucide-react'
-import { dateFr, type Resume } from '../api'
+import { ClipboardList, GraduationCap, Building2, UsersRound, Trophy, Clock, Wallet } from 'lucide-react'
+import { dateFr, duree, fcfa, type Resume } from '../api'
 import { useLoad, Loading, Err, Stat, Table, Statut } from '../ui'
 import type { PageProps } from '../App'
 
@@ -17,6 +17,10 @@ export default function Tableau({ session, go }: PageProps) {
         <Stat icon={<GraduationCap size={18} />} label="Élèves" value={data.eleves} hint={`${data.inscritsSemaine} inscrit${data.inscritsSemaine > 1 ? 's' : ''} cette semaine`} />
         <Stat icon={<Trophy size={18} />} label="Préparation moyenne" value={data.preparationMoyenne == null ? '—' : `${data.preparationMoyenne}/100`} hint={`${data.prets} élève${data.prets > 1 ? 's' : ''} prêt${data.prets > 1 ? 's' : ''} pour l'examen`} />
         {data.equipe != null ? <Stat icon={<UsersRound size={18} />} label="Équipe active" value={data.equipe} hint={`${data.autoEcoles} auto-école${data.autoEcoles > 1 ? 's' : ''} visibles`} /> : <Stat icon={<Building2 size={18} />} label="Votre auto-école" value="1" hint="Vos élèves et vos demandes" />}
+      </div>
+      <div className="stats">
+        <Stat icon={<Clock size={18} />} label="Temps moyen dans l'appli" value={duree(data.tempsMoyenMinutes)} hint={`${data.examensPasses ?? 0} examen${(data.examensPasses ?? 0) > 1 ? 's' : ''} blanc${(data.examensPasses ?? 0) > 1 ? 's' : ''} passés`} />
+        {data.encaisse != null ? <Stat icon={<Wallet size={18} />} label="Encaissé" value={fcfa(data.encaisse)} hint={`${data.paiementsEnAttente ?? 0} formule${(data.paiementsEnAttente ?? 0) > 1 ? 's' : ''} en attente de paiement`} /> : null}
       </div>
       <div className="grid2">
         <div className="card">

@@ -39,12 +39,23 @@ const TYPES_IMAGE = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'we
 const signatureOk = (buf, type) => (type === 'image/jpeg' && buf[0] === 0xff && buf[1] === 0xd8)
   || (type === 'image/png' && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])))
   || (type === 'image/webp' && buf.subarray(0, 4).toString() === 'RIFF' && buf.subarray(8, 12).toString() === 'WEBP');
+/** Formules proposées dans l'appli. versements : paiement en plusieurs fois possible (premier versement d'abord). */
+export const FORMULES = [
+  { id: 'code-conduite', nom: 'Code + conduite', prix: 35000, details: ['Préparation complète au code dans l\'appli', 'Leçons de conduite avec une auto-école partenaire'] },
+  { id: 'abcde', nom: 'Catégories A, B, C, D et E', prix: 110000, versements: [50000, 30000, 30000], details: ['Toutes les catégories de permis', 'Accès illimité à la formation'] },
+  { id: 'ab', nom: 'Catégories A et B', prix: 85000, details: ['Permis moto et voiture', 'Accès illimité à la formation'] },
+  { id: 'a', nom: 'Catégorie A', prix: 65000, details: ['Permis moto', 'Accès illimité à la formation'] },
+];
+const MOYENS = ['Wave', 'Orange Money', 'MTN MoMo', 'Moov Money', 'Espèces', 'Carte bancaire', 'Autre'];
+const listeCourte = (max, len = 120) => (v) => (v === undefined || (Array.isArray(v) && v.length <= max && v.every((x) => typeof x === 'string' && x.length <= len)) ? null : `liste de ${max} textes au plus`);
+const listeObjets = (max) => (v) => (v === undefined || (Array.isArray(v) && v.length <= max && v.every((x) => x && typeof x === 'object' && !Array.isArray(x) && JSON.stringify(x).length <= 300)) ? null : `liste de ${max} éléments au plus`);
 const lienOk = (v) => (v === '' || v === undefined || (typeof v === 'string' && v.length <= 500 && /^https:\/\/[^\s]+$/.test(v)) ? null : 'adresse https://');
 
 /** Ce qu'on renvoie d'un compte : jamais le mot de passe. */
 export const publicUser = (u) => u && ({
   id: u.id, role: u.role, prenom: u.prenom, nom: u.nom, telephone: u.telephone, categorie: u.categorie ?? 'B',
   autoEcoleId: u.autoEcoleId ?? null, dateExamen: u.dateExamen ?? null, creeLe: u.creeLe, aChanger: !!u.aChanger,
+  acces: u.role === 'eleve' ? !!u.acces : undefined,
 });
 
 /** Mot de passe provisoire lisible : 3 groupes de 4 caractères sans lettres ambiguës. */
@@ -96,6 +107,13 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
 
   const limiteConnexion = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { erreur: 'Trop d\'essais. Réessayez dans quelques minutes.' } });
   const db = () => store.data;
+  /** Formules : la première suit le prix réglé dans l'espace admin. */
+  const formules = () => FORMULES.map((f) => (f.id === 'code-conduite' ? { ...f, prix: db().config.prixFormule ?? f.prix } : f));
+  const commandeVue = (c) => {
+    const paye = c.versements.reduce((s, v) => s + v.montant, 0);
+    const prochain = c.echeancier.find((_, i) => i >= c.versements.length) ?? Math.max(0, c.total - paye);
+    return { ...c, paye, reste: Math.max(0, c.total - paye), prochain: paye >= c.total ? 0 : Math.min(prochain, c.total - paye), statut: paye >= c.total ? 'payee' : paye > 0 ? 'en_cours' : 'en_attente' };
+  };
   const moi = (req) => db().utilisateurs.find((u) => u.id === req.user?.id && u.actif !== false);
   const journal = (data, req, action, cible) => { data.journal.push({ at: now(), par: req.user?.id ?? null, action, cible }); data.journal = data.journal.slice(-2000); };
 
@@ -107,7 +125,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
 
   // ——— Public ———
   app.get('/api/sante', (_req, res) => res.json({ ok: true }));
-  app.get('/api/config', (_req, res) => res.json({ telephoneAide: db().config.telephoneAide ?? '', emailAide: db().config.emailAide ?? '', lienPaiement: db().config.lienPaiement ?? '', prixFormule: db().config.prixFormule ?? 35000 }));
+  app.get('/api/config', (_req, res) => res.json({ telephoneAide: db().config.telephoneAide ?? '', emailAide: db().config.emailAide ?? '', lienPaiement: db().config.lienPaiement ?? '', prixFormule: db().config.prixFormule ?? 35000, formules: formules() }));
 
   // Images des rubriques : liste des adresses (relatives au serveur) et fichiers.
   const listeImages = () => Object.fromEntries(Object.entries(db().images ?? {}).map(([cle, i]) => [cle, `/api/images/${cle}?v=${i.v}`]));
@@ -170,11 +188,35 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   });
 
   /** Suppression du compte élève et de ses données (droit à l'effacement). */
+  // ——— Formules et paiements (élève) ———
+  app.post('/api/moi/commandes', requireRole('eleve'), async (req, res) => {
+    const b = validate(req.body, { formuleId: rules.oneOf(FORMULES.map((f) => f.id)), mode: rules.oneOf(['1x', '3x']) });
+    const f = formules().find((x) => x.id === b.formuleId);
+    if (b.mode === '3x' && !f.versements) throw new ValidationError({ mode: 'paiement en 3 fois non proposé pour cette formule' });
+    const u = moi(req);
+    if (db().commandes.some((x) => x.eleveId === u.id && x.versements.length > 0 && commandeVue(x).reste > 0)) return res.status(409).json({ erreur: 'Vous avez déjà une formule en cours de paiement.' });
+    const c = await store.update((data) => {
+      // Une commande sans versement est remplacée par la nouvelle.
+      data.commandes = data.commandes.filter((x) => !(x.eleveId === u.id && x.versements.length === 0));
+      const n = { id: randomUUID(), eleveId: u.id, eleveNom: `${u.prenom} ${u.nom}`, eleveTelephone: u.telephone, formuleId: f.id, formule: f.nom, total: f.prix,
+        mode: b.mode, echeancier: b.mode === '3x' ? f.versements : [f.prix], versements: [], creeLe: now() };
+      data.commandes.push(n);
+      return n;
+    });
+    res.status(201).json(commandeVue(c));
+  });
+  app.get('/api/moi/paiements', requireRole('eleve'), (req, res) => res.json({
+    acces: !!moi(req)?.acces,
+    commandes: db().commandes.filter((c) => c.eleveId === req.user.id).sort((a, b) => b.creeLe.localeCompare(a.creeLe)).map(commandeVue),
+  }));
+
   app.delete('/api/moi', requireRole('eleve'), async (req, res) => {
     await store.update((data) => {
       data.utilisateurs = data.utilisateurs.filter((u) => u.id !== req.user.id);
       data.demandes = data.demandes.filter((d) => d.eleveId !== req.user.id);
       delete data.progressions[req.user.id];
+      // Les reçus déjà émis sont gardés (comptabilité), sans lien vers le compte supprimé.
+      data.commandes = data.commandes.filter((c) => !(c.eleveId === req.user.id && c.versements.length === 0)).map((c) => (c.eleveId === req.user.id ? { ...c, eleveId: null } : c));
     });
     res.status(204).end();
   });
@@ -187,6 +229,9 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
     const r = validate(resume ?? {}, {
       preparation: rules.int(0, 100), vues: rules.int(0, 100000), reussies: rules.int(0, 100000), examens: rules.int(0, 100000),
       dernierExamen: rules.int(0, 100, { required: false }), lecons: rules.int(0, 1000), heuresConduite: (v) => (typeof v === 'number' && v >= 0 && v < 10000 ? null : 'nombre'),
+      tempsMinutes: rules.int(0, 10_000_000, { required: false }),
+      panneauxVus: listeCourte(300), leconsVues: listeCourte(300),
+      examensListe: listeObjets(200), themes: listeObjets(60),
     });
     const p = await store.update((data) => (data.progressions[req.user.id] = { etat, resume: r, majLe: now() }));
     res.json({ majLe: p.majLe });
@@ -241,6 +286,10 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
       inscritsSemaine: eleves.filter((u) => u.creeLe >= semaine).length,
       preparationMoyenne: resumes.length ? Math.round(resumes.reduce((s, r) => s + r.preparation, 0) / resumes.length) : null,
       prets: resumes.filter((r) => r.preparation >= 85).length,
+      tempsMoyenMinutes: resumes.length ? Math.round(resumes.reduce((s, r) => s + (r.tempsMinutes ?? 0), 0) / resumes.length) : null,
+      examensPasses: resumes.reduce((s, r) => s + (r.examens ?? 0), 0),
+      paiementsEnAttente: e ? null : db().commandes.filter((c) => commandeVue(c).statut === 'en_attente').length,
+      encaisse: e ? null : db().commandes.reduce((s, c) => s + commandeVue(c).paye, 0),
       autoEcoles: e ? 1 : db().autoEcoles.filter((a) => a.actif !== false).length,
       equipe: e ? null : db().utilisateurs.filter((u) => u.role !== 'eleve' && u.actif !== false).length,
       dernieresDemandes: dem.sort((a, b) => b.creeLe.localeCompare(a.creeLe)).slice(0, 5).map((d) => ({ id: d.id, type: d.type, statut: d.statut, date: d.date, creneau: d.creneau, autoEcole: db().autoEcoles.find((a) => a.id === d.autoEcoleId)?.nom ?? '', eleve: (() => { const u = db().utilisateurs.find((x) => x.id === d.eleveId); return u ? `${u.prenom} ${u.nom}` : ''; })() })),
@@ -275,6 +324,41 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   app.get('/api/gestion/eleves', gestion, (req, res) => {
     const e = monEcole(req);
     res.json(db().utilisateurs.filter((u) => u.role === 'eleve' && (!e || u.autoEcoleId === e)).map((u) => ({ ...publicUser(u), resume: db().progressions[u.id]?.resume ?? null, majLe: db().progressions[u.id]?.majLe ?? null })));
+  });
+
+  app.get('/api/gestion/eleves/:id', gestion, (req, res) => {
+    const e = monEcole(req);
+    const u = db().utilisateurs.find((x) => x.id === req.params.id && x.role === 'eleve' && (!e || x.autoEcoleId === e));
+    if (!u) return res.status(404).json({ erreur: 'Élève introuvable.' });
+    const p = db().progressions[u.id];
+    res.json({
+      ...publicUser(u), autoEcole: db().autoEcoles.find((a) => a.id === u.autoEcoleId)?.nom ?? null,
+      resume: p?.resume ?? null, majLe: p?.majLe ?? null,
+      demandes: db().demandes.filter((d) => d.eleveId === u.id).length,
+      commandes: e ? [] : db().commandes.filter((c) => c.eleveId === u.id).map(commandeVue),
+    });
+  });
+
+  // ——— Paiements (administrateur et gestionnaire) ———
+  const caisse = requireRole('admin', 'gestionnaire');
+  app.get('/api/gestion/paiements', caisse, (_req, res) => res.json(db().commandes.slice().sort((a, b) => b.creeLe.localeCompare(a.creeLe)).map(commandeVue)));
+  app.post('/api/gestion/paiements/:id/versements', caisse, async (req, res) => {
+    const b = validate(req.body, { montant: rules.int(1, 5_000_000), moyen: rules.oneOf(MOYENS), reference: rules.text(80, { required: false }) });
+    const c0 = db().commandes.find((c) => c.id === req.params.id);
+    if (!c0) return res.status(404).json({ erreur: 'Commande introuvable.' });
+    if (b.montant > commandeVue(c0).reste) throw new ValidationError({ montant: `${commandeVue(c0).reste} FCFA au plus (reste à payer)` });
+    const r = await store.update((data) => {
+      const c = data.commandes.find((x) => x.id === req.params.id);
+      data.compteurRecus = (data.compteurRecus ?? 0) + 1;
+      const v = { recu: `CODE-${new Date().getFullYear()}-${String(data.compteurRecus).padStart(5, '0')}`, montant: b.montant, moyen: b.moyen, reference: b.reference ?? '', le: now(), par: req.user.id };
+      c.versements.push(v);
+      // Accès illimité à la formation dès le premier versement.
+      const u = data.utilisateurs.find((x) => x.id === c.eleveId);
+      if (u) u.acces = true;
+      journal(data, req, `versement ${v.recu} (${v.montant} FCFA)`, c.eleveId);
+      return { commande: commandeVue(c), versement: v };
+    });
+    res.status(201).json(r);
   });
 
   app.get('/api/gestion/auto-ecoles', gestion, (req, res) => { const e = monEcole(req); res.json(db().autoEcoles.filter((a) => !e || a.id === e)); });

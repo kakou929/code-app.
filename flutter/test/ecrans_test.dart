@@ -105,18 +105,47 @@ void main() {
     expect(find.textContaining('Réduisez votre vitesse'), findsOneWidget);
   });
 
-  testWidgets('offres : formule Code + conduite à 35 000 F, paiement en attente du lien', (tester) async {
+  testWidgets('offres : 35 000 F puis les formules ABCDE, AB et A, paiement en 3 fois', (tester) async {
     await demarrer(tester);
     await tester.tap(find.text('Voir les offres').first);
     await tester.pumpAndSettle();
     expect(find.text('Nos offres'), findsWidgets);
     expect(find.text('Code + conduite'), findsOneWidget);
     expect(find.text(fcfa(35000)), findsOneWidget);
-    expect(find.text('Le paiement en ligne sera bientôt disponible.'), findsOneWidget);
     await capture('09-nos-offres');
+    await tester.scrollUntilVisible(find.text(fcfa(65000)), 300, scrollable: find.byType(Scrollable).last);
+    expect(find.text('Catégories A, B, C, D et E'), findsOneWidget);
+    expect(find.text(fcfa(110000)), findsOneWidget);
+    expect(find.text(fcfa(85000)), findsOneWidget);
+    expect(find.textContaining('ou ${fcfa(50000)}, puis 2 × ${fcfa(30000)}'), findsOneWidget);
+    await capture('10-formules');
+    await Scrollable.ensureVisible(tester.element(find.text('Choisir cette formule').at(1)), alignment: 0.5);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choisir cette formule').at(1));
+    await tester.pumpAndSettle();
+    expect(find.text('Paiement en 3 fois'), findsOneWidget);
+    expect(find.text('Créez votre compte Code pour choisir votre formule et recevoir vos reçus.'), findsOneWidget);
+    await capture('11-choix-paiement');
     expect(lienPaiementOk(''), isFalse);
     expect(lienPaiementOk('http://exemple.ci'), isFalse);
     expect(lienPaiementOk('https://pay.wave.com/m/exemple'), isTrue);
+  });
+
+  testWidgets('accès gratuit : 5 panneaux, puis les autres sont fermés', (tester) async {
+    final s = await demarrer(tester);
+    final ids = [for (final c in s.content.signCategories) for (final x in c.signs) x.id];
+    for (final id in ids.take(5)) {
+      s.voirPanneau(id);
+    }
+    expect(s.peutVoirPanneau(ids[2]), isTrue);
+    expect(s.peutVoirPanneau(ids[7]), isFalse);
+    await toucher(tester, 'Panneaux de signalisation');
+    expect(find.textContaining('Vous avez vu vos 5 panneaux gratuits'), findsOneWidget);
+    await toucher(tester, 'Priorité');
+    await capture('12-panneaux-fermes');
+    await tester.tap(find.text('Route prioritaire').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Accès réservé aux élèves inscrits'), findsOneWidget);
   });
 
   testWidgets('compte puis commande de véhicule, suivie dans Mes demandes', (tester) async {

@@ -29,6 +29,9 @@ class App {
   /// Laisser vide tant qu'il n'est pas choisi : le bouton Payer reste grisé.
   /// Avec un serveur, le lien saisi dans l'espace admin remplace celui-ci.
   static const lienPaiement = '';
+
+  /// Panneaux et leçons gratuits avant le paiement d'une formule.
+  static const gratuits = 5;
 }
 
 /// Format de l'examen théorique utilisé dans l'appli (à confirmer auprès de la DGTTC).

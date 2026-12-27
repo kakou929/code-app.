@@ -19,13 +19,43 @@ Future<void> main() async {
   runApp(CodeApp(state: state));
 }
 
-class CodeApp extends StatelessWidget {
+class CodeApp extends StatefulWidget {
   const CodeApp({super.key, required this.state});
   final AppState state;
+  @override
+  State<CodeApp> createState() => _CodeAppState();
+}
+
+/// Compte le temps passé dans l'appli : le chrono tourne seulement quand l'appli est au premier plan.
+class _CodeAppState extends State<CodeApp> with WidgetsBindingObserver {
+  AppState get state => widget.state;
+
+  @override
+  void initState() {
+    super.initState();
+    shell = ShellController();
+    WidgetsBinding.instance.addObserver(this);
+    state.reprendreChrono();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed) {
+      state.reprendreChrono();
+      state.rafraichirPaiements().catchError((_) {});
+    } else {
+      state.suspendreChrono();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    shell = ShellController();
     return MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: state),

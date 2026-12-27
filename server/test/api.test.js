@@ -199,3 +199,42 @@ test('réglages : lien de paiement en https et prix de la formule', async () => 
   const c = (await request(app).get('/api/config')).body;
   assert.deepEqual([c.lienPaiement, c.prixFormule], ['https://pay.exemple.ci/code', 35000]);
 });
+
+test('formules et paiement en 3 fois : versements, reçus, accès illimité', async () => {
+  const t = (await request(app).post('/api/auth/inscription').send({ prenom: 'Fatou', nom: 'Bamba', telephone: '0701020311', motDePasse: 'secret1234' })).body.jeton;
+  const el = { Authorization: `Bearer ${t}` };
+  const adm = { Authorization: `Bearer ${adminTok}` };
+  const f = (await request(app).get('/api/config')).body.formules;
+  assert.deepEqual(f.map((x) => [x.id, x.prix]), [['code-conduite', 35000], ['abcde', 110000], ['ab', 85000], ['a', 65000]]);
+  assert.equal((await request(app).post('/api/moi/commandes').set(el).send({ formuleId: 'a', mode: '3x' })).status, 400);
+  const c = await request(app).post('/api/moi/commandes').set(el).send({ formuleId: 'abcde', mode: '3x' });
+  assert.equal(c.status, 201);
+  assert.deepEqual([c.body.echeancier, c.body.prochain, c.body.statut], [[50000, 30000, 30000], 50000, 'en_attente']);
+  assert.equal((await request(app).get('/api/moi').set(el)).body.acces, false);
+  assert.equal((await request(app).post(`/api/gestion/paiements/${c.body.id}/versements`).set('Authorization', `Bearer ${ecoleTok}`).send({ montant: 50000, moyen: 'Wave' })).status, 403);
+  assert.equal((await request(app).post(`/api/gestion/paiements/${c.body.id}/versements`).set(adm).send({ montant: 200000, moyen: 'Wave' })).status, 400);
+  const v = await request(app).post(`/api/gestion/paiements/${c.body.id}/versements`).set(adm).send({ montant: 50000, moyen: 'Wave', reference: 'TX123' });
+  assert.equal(v.status, 201);
+  assert.match(v.body.versement.recu, /^CODE-\d{4}-\d{5}$/);
+  assert.deepEqual([v.body.commande.reste, v.body.commande.prochain, v.body.commande.statut], [60000, 30000, 'en_cours']);
+  assert.equal((await request(app).get('/api/moi').set(el)).body.acces, true);
+  assert.equal((await request(app).post('/api/moi/commandes').set(el).send({ formuleId: 'a', mode: '1x' })).status, 409);
+  const p = (await request(app).get('/api/moi/paiements').set(el)).body;
+  assert.equal(p.commandes[0].versements[0].reference, 'TX123');
+  assert.equal((await request(app).get('/api/gestion/paiements').set(adm)).body.length >= 1, true);
+});
+
+test('suivi de l\'élève : temps, panneaux et leçons vus, examens, détail pour l\'admin', async () => {
+  const t = (await request(app).post('/api/auth/inscription').send({ prenom: 'Yao', nom: 'Kouassi', telephone: '0701020312', motDePasse: 'secret1234' })).body.jeton;
+  const el = { Authorization: `Bearer ${t}` };
+  const resume = { preparation: 40, vues: 30, reussies: 20, examens: 1, dernierExamen: 31, lecons: 2, heuresConduite: 0, tempsMinutes: 95,
+    panneauxVus: ['Stop', 'Cédez le passage'], leconsVues: ['La priorité à droite'], examensListe: [{ le: '2026-12-27T10:00:00Z', score: 31, total: 40, secondes: 1500 }], themes: [{ nom: 'Signalisation', vues: 10, reussite: 70 }] };
+  assert.equal((await request(app).put('/api/moi/progression').set(el).send({ etat: { a: 1 }, resume })).status, 200);
+  assert.equal((await request(app).put('/api/moi/progression').set(el).send({ etat: { a: 1 }, resume: { ...resume, panneauxVus: 'x' } })).status, 400);
+  const me = (await request(app).get('/api/moi').set(el)).body;
+  const d = await request(app).get(`/api/gestion/eleves/${me.id}`).set('Authorization', `Bearer ${adminTok}`);
+  assert.equal(d.status, 200);
+  assert.deepEqual([d.body.resume.tempsMinutes, d.body.resume.panneauxVus.length, d.body.resume.examensListe[0].score], [95, 2, 31]);
+  const r = (await request(app).get('/api/gestion/resume').set('Authorization', `Bearer ${adminTok}`)).body;
+  assert.equal(typeof r.tempsMoyenMinutes, 'number');
+});

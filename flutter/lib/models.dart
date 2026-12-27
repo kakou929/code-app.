@@ -131,7 +131,14 @@ class Progress {
   final List<ExamResult> exams;
   final Set<String> lessonsDone;
   final List<String> days;
-  const Progress({this.answers = const {}, this.mastered = const {}, this.exams = const [], this.lessonsDone = const {}, this.days = const []});
+
+  /// Panneaux et leçons ouverts par l'élève (identifiant → date de la première ouverture, en ms).
+  final Map<String, int> signsSeen, lessonsSeen;
+
+  /// Temps passé dans l'appli, en secondes.
+  final int secondes;
+  const Progress({this.answers = const {}, this.mastered = const {}, this.exams = const [], this.lessonsDone = const {}, this.days = const [],
+      this.signsSeen = const {}, this.lessonsSeen = const {}, this.secondes = 0});
 
   factory Progress.fromJson(Json? j) {
     if (j == null) return const Progress();
@@ -141,6 +148,9 @@ class Progress {
       exams: [for (final e in (j['exams'] as List? ?? const [])) ExamResult.fromJson(Map<String, dynamic>.from(e))],
       lessonsDone: {...((j['lessonsDone'] as Map?) ?? {}).keys.cast<String>()},
       days: List<String>.from(j['days'] ?? const []),
+      signsSeen: {for (final e in ((j['signsSeen'] as Map?) ?? {}).entries) e.key as String: (e.value as num).round()},
+      lessonsSeen: {for (final e in ((j['lessonsSeen'] as Map?) ?? {}).entries) e.key as String: (e.value as num).round()},
+      secondes: (j['secondes'] as num?)?.round() ?? 0,
     );
   }
   Json toJson() => {
@@ -149,10 +159,16 @@ class Progress {
         'exams': [for (final e in exams) e.toJson()],
         'lessonsDone': {for (final id in lessonsDone) id: true},
         'days': days,
+        'signsSeen': signsSeen,
+        'lessonsSeen': lessonsSeen,
+        'secondes': secondes,
       };
-  Progress copyWith({Map<String, Answer>? answers, Set<String>? mastered, List<ExamResult>? exams, Set<String>? lessonsDone, List<String>? days}) => Progress(
+  Progress copyWith({Map<String, Answer>? answers, Set<String>? mastered, List<ExamResult>? exams, Set<String>? lessonsDone, List<String>? days,
+          Map<String, int>? signsSeen, Map<String, int>? lessonsSeen, int? secondes}) =>
+      Progress(
         answers: answers ?? this.answers, mastered: mastered ?? this.mastered, exams: exams ?? this.exams,
-        lessonsDone: lessonsDone ?? this.lessonsDone, days: days ?? this.days);
+        lessonsDone: lessonsDone ?? this.lessonsDone, days: days ?? this.days,
+        signsSeen: signsSeen ?? this.signsSeen, lessonsSeen: lessonsSeen ?? this.lessonsSeen, secondes: secondes ?? this.secondes);
 }
 
 class Profil {
@@ -224,4 +240,39 @@ class Conduite {
       demandes: demandes ?? this.demandes, seances: seances ?? this.seances, competences: competences ?? this.competences,
       objectifHeures: objectifHeures ?? this.objectifHeures);
   double get heures => seances.fold<int>(0, (s, x) => s + x.minutes) / 60;
+}
+
+/// Formule proposée à l'élève (prix en FCFA). [versements] : paiement en plusieurs fois.
+class Formule {
+  final String id, nom;
+  final int prix;
+  final List<int> versements;
+  final List<String> details;
+  const Formule(this.id, this.nom, this.prix, {this.versements = const [], this.details = const []});
+  bool get enPlusieursFois => versements.length > 1;
+  factory Formule.fromJson(Json j) => Formule(j['id'], j['nom'], (j['prix'] as num).round(),
+      versements: [for (final v in (j['versements'] as List? ?? const [])) (v as num).round()], details: List<String>.from(j['details'] ?? const []));
+}
+
+/// Un versement enregistré par l'auto-école, avec son numéro de reçu.
+class Versement {
+  final String recu, moyen, reference, le;
+  final int montant;
+  const Versement({required this.recu, required this.montant, required this.moyen, this.reference = '', required this.le});
+  factory Versement.fromJson(Json j) => Versement(recu: j['recu'], montant: (j['montant'] as num).round(), moyen: j['moyen'] ?? '', reference: j['reference'] ?? '', le: j['le']);
+}
+
+/// Formule choisie par l'élève et son échéancier.
+class Commande {
+  final String id, formuleId, formule, mode, statut, creeLe;
+  final int total, paye, reste, prochain;
+  final List<int> echeancier;
+  final List<Versement> versements;
+  const Commande({required this.id, required this.formuleId, required this.formule, required this.mode, required this.statut, required this.creeLe,
+      required this.total, required this.paye, required this.reste, required this.prochain, required this.echeancier, required this.versements});
+  factory Commande.fromJson(Json j) => Commande(
+        id: j['id'], formuleId: j['formuleId'], formule: j['formule'], mode: j['mode'], statut: j['statut'], creeLe: j['creeLe'],
+        total: (j['total'] as num).round(), paye: (j['paye'] as num).round(), reste: (j['reste'] as num).round(), prochain: (j['prochain'] as num).round(),
+        echeancier: [for (final v in j['echeancier'] as List) (v as num).round()],
+        versements: [for (final v in (j['versements'] as List? ?? const [])) Versement.fromJson(Map<String, dynamic>.from(v))]);
 }

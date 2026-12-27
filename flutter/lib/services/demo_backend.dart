@@ -4,12 +4,31 @@ import 'dart:async';
 import 'dart:math';
 import '../content.dart';
 import 'api.dart';
+import '../state/app_state.dart' show formulesParDefaut;
 
 class DemoBackend implements Backend {
   final _users = <Map<String, dynamic>>[];
   final _demandes = <Map<String, dynamic>>[];
   final _progressions = <String, dynamic>{};
   final _jetons = <String, String>{};
+  final _commandes = <Map<String, dynamic>>[];
+  int _recus = 0;
+
+  static const _formules = {
+    'code-conduite': ('Code + conduite', 35000, <int>[]),
+    'abcde': ('Catégories A, B, C, D et E', 110000, [50000, 30000, 30000]),
+    'ab': ('Catégories A et B', 85000, <int>[]),
+    'a': ('Catégorie A', 65000, <int>[]),
+  };
+
+  Map<String, dynamic> _vue(Map<String, dynamic> c) {
+    final v = c['versements'] as List;
+    final paye = v.fold<int>(0, (s, x) => s + (x['montant'] as int));
+    final ech = c['echeancier'] as List<int>;
+    final total = c['total'] as int;
+    final prochain = paye >= total ? 0 : (v.length < ech.length ? ech[v.length] : total - paye);
+    return {...c, 'paye': paye, 'reste': total - paye, 'prochain': prochain, 'statut': paye >= total ? 'payee' : paye > 0 ? 'en_cours' : 'en_attente'};
+  }
   final _rnd = Random();
 
   String _uid() => List.generate(16, (_) => 'abcdefghijklmnopqrstuvwxyz0123456789'[_rnd.nextInt(36)]).join();
@@ -34,7 +53,9 @@ class DemoBackend implements Backend {
     final key = '$method ${seg.length > 3 && seg[1] == 'moi' && seg[2] == 'demandes' ? '/moi/demandes/:id/${seg[4]}' : path}';
     switch (key) {
       case 'GET /config':
-        return {'telephoneAide': '', 'emailAide': '', 'lienPaiement': '', 'prixFormule': 35000};
+        return {'telephoneAide': '', 'emailAide': '', 'lienPaiement': '', 'prixFormule': 35000, 'formules': [
+          for (final e in _formules.entries) {'id': e.key, 'nom': e.value.$1, 'prix': e.value.$2, 'versements': e.value.$3, 'details': [for (final f in formulesParDefaut) if (f.id == e.key) ...f.details]},
+        ]};
       case 'GET /images':
         return <String, dynamic>{};
       case 'GET /auto-ecoles':
@@ -46,7 +67,7 @@ class DemoBackend implements Backend {
         if ('${b['motDePasse'] ?? ''}'.length < 8) throw const ApiError('Mot de passe : 8 caractères au moins', 400);
         if (_users.any((u) => u['telephone'] == t)) throw const ApiError('Un compte existe déjà avec ce numéro. Connectez-vous.', 409);
         final u = {'id': _uid(), 'role': 'eleve', 'prenom': '${b['prenom']}'.trim(), 'nom': '${b['nom']}'.trim(), 'telephone': t,
-          'categorie': b['categorie'] ?? 'B', 'autoEcoleId': null, 'dateExamen': null, 'creeLe': _now(), 'mdp': b['motDePasse']};
+          'categorie': b['categorie'] ?? 'B', 'autoEcoleId': null, 'dateExamen': null, 'creeLe': _now(), 'acces': false, 'mdp': b['motDePasse']};
         _users.add(u);
         final j = _uid();
         _jetons[j] = u['id'] as String;
@@ -71,6 +92,27 @@ class DemoBackend implements Backend {
         _demandes.removeWhere((d) => d['eleveId'] == u['id']);
         _progressions.remove(u['id']);
         return null;
+      case 'POST /moi/commandes':
+        final u = need();
+        final f = _formules[b['formuleId']] ?? (throw const ApiError('Formule inconnue.', 400));
+        if (b['mode'] == '3x' && f.$3.isEmpty) throw const ApiError('Paiement en 3 fois non proposé pour cette formule.', 400);
+        _commandes.removeWhere((c) => c['eleveId'] == u['id'] && (c['versements'] as List).isEmpty);
+        final c = <String, dynamic>{'id': _uid(), 'eleveId': u['id'], 'formuleId': b['formuleId'], 'formule': f.$1, 'total': f.$2, 'mode': b['mode'],
+          'echeancier': b['mode'] == '3x' ? f.$3 : [f.$2], 'versements': <Map<String, dynamic>>[], 'creeLe': _now()};
+        _commandes.add(c);
+        return _vue(c);
+      case 'GET /moi/paiements':
+        final u = need();
+        // Aperçu seulement : 20 secondes après le choix, l'auto-école « valide » le premier versement, pour montrer le reçu.
+        for (final c in _commandes.where((c) => c['eleveId'] == u['id'] && (c['versements'] as List).isEmpty)) {
+          if (DateTime.now().toUtc().difference(DateTime.parse(c['creeLe'])).inSeconds >= 20) {
+            _recus++;
+            (c['versements'] as List).add({'recu': 'CODE-${DateTime.now().year}-${_recus.toString().padLeft(5, '0')}', 'montant': (c['echeancier'] as List<int>).first,
+              'moyen': 'Wave', 'reference': 'Démonstration', 'le': _now()});
+            u['acces'] = true;
+          }
+        }
+        return {'acces': u['acces'] == true, 'commandes': [for (final c in _commandes.where((c) => c['eleveId'] == u['id']).toList().reversed) _vue(c)]};
       case 'GET /moi/progression':
         return _progressions[need()['id']];
       case 'PUT /moi/progression':

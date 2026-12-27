@@ -20,6 +20,13 @@ class Session {
   String get role => utilisateur['role'] ?? '';
 }
 
+const formulesParDefaut = [
+  Formule('code-conduite', 'Code + conduite', 35000, details: ["Préparation complète au code dans l'appli", 'Leçons de conduite avec une auto-école partenaire']),
+  Formule('abcde', 'Catégories A, B, C, D et E', 110000, versements: [50000, 30000, 30000], details: ['Toutes les catégories de permis', 'Accès illimité à la formation']),
+  Formule('ab', 'Catégories A et B', 85000, details: ['Permis moto et voiture', 'Accès illimité à la formation']),
+  Formule('a', 'Catégorie A', 65000, details: ['Permis moto', 'Accès illimité à la formation']),
+];
+
 const _cle = 'code.v1', _cleSession = 'code.session', _cleEcoles = 'code.ecoles', _cleImages = 'code.images', _cleConfig = 'code.config';
 
 class AppState extends ChangeNotifier {
@@ -38,6 +45,15 @@ class AppState extends ChangeNotifier {
   String telephoneAide = App.telephoneAide;
   String lienPaiement = App.lienPaiement;
   int prixFormule = App.prixFormule;
+
+  /// Formules proposées (remplacées par celles du serveur au chargement).
+  List<Formule> formules = formulesParDefaut;
+
+  /// Formules et versements de l'élève connecté.
+  List<Commande> commandes = [];
+
+  /// Temps passé dans l'appli depuis la dernière mise au propre de [Progress.secondes].
+  final Stopwatch _chrono = Stopwatch();
 
   /// Images des rubriques choisies dans l'espace admin (clé de rubrique → adresse complète).
   Map<String, String> images = {};
@@ -90,6 +106,75 @@ class AppState extends ChangeNotifier {
     final l = '${c['lienPaiement'] ?? ''}';
     lienPaiement = l.isNotEmpty ? l : App.lienPaiement;
     prixFormule = (c['prixFormule'] as num?)?.round() ?? App.prixFormule;
+    if (c['formules'] is List && (c['formules'] as List).isNotEmpty) {
+      formules = [for (final f in c['formules'] as List) Formule.fromJson(Map<String, dynamic>.from(f))];
+    }
+  }
+
+  // ——— Accès à la formation ———
+
+  /// Accès illimité : donné par le serveur dès le premier versement. Sans serveur, rien n'est bloqué.
+  bool get accesIllimite => !enLigne || session?.utilisateur['acces'] == true;
+  int get panneauxGratuitsRestants => (App.gratuits - progress.signsSeen.length).clamp(0, App.gratuits);
+  int get leconsGratuitesRestantes => (App.gratuits - progress.lessonsSeen.length).clamp(0, App.gratuits);
+  bool peutVoirPanneau(String id) => accesIllimite || progress.signsSeen.containsKey(id) || progress.signsSeen.length < App.gratuits;
+  bool peutVoirLecon(String id) => accesIllimite || progress.lessonsSeen.containsKey(id) || progress.lessonsSeen.length < App.gratuits;
+
+  /// L'élève a ouvert un panneau ou une leçon : noté pour son relevé et pour la limite gratuite.
+  void voirPanneau(String id) {
+    if (progress.signsSeen.containsKey(id)) return;
+    _changer(() => progress = progress.copyWith(signsSeen: {...progress.signsSeen, id: DateTime.now().millisecondsSinceEpoch}));
+  }
+
+  void voirLecon(String id) {
+    if (progress.lessonsSeen.containsKey(id)) return;
+    _changer(() => progress = progress.copyWith(lessonsSeen: {...progress.lessonsSeen, id: DateTime.now().millisecondsSinceEpoch}));
+  }
+
+  // ——— Temps passé dans l'appli ———
+
+  /// Appelés quand l'appli passe au premier plan ou en arrière-plan.
+  void reprendreChrono() => _chrono.start();
+  void suspendreChrono() {
+    _chrono.stop();
+    _rangerChrono(sauver: true);
+  }
+
+  int get secondesDansAppli => progress.secondes + _chrono.elapsed.inSeconds;
+
+  void _rangerChrono({bool sauver = false}) {
+    final s = _chrono.elapsed.inSeconds;
+    if (s <= 0) return;
+    _chrono.reset();
+    progress = progress.copyWith(secondes: progress.secondes + s);
+    if (sauver) {
+      majLe = DateTime.now().millisecondsSinceEpoch;
+      _sauver();
+      _planifierSynchro();
+    }
+  }
+
+  // ——— Formules et paiements ———
+
+  Commande? get commandeEnCours => commandes.where((c) => c.statut != 'payee').firstOrNull ?? commandes.firstOrNull;
+
+  Future<Commande> choisirFormule(String formuleId, String mode) async {
+    final c = Commande.fromJson(Map<String, dynamic>.from(await _appel('POST', '/moi/commandes', {'formuleId': formuleId, 'mode': mode})));
+    commandes = [c, ...commandes.where((x) => x.id != c.id && x.versements.isNotEmpty)];
+    notifyListeners();
+    return c;
+  }
+
+  /// Relit les formules payées, les reçus et l'accès (après la validation d'un paiement par l'auto-école).
+  Future<void> rafraichirPaiements() async {
+    if (session == null) return;
+    final r = Map<String, dynamic>.from(await _appel('GET', '/moi/paiements'));
+    commandes = [for (final c in r['commandes'] as List) Commande.fromJson(Map<String, dynamic>.from(c))];
+    if (r['acces'] != session!.utilisateur['acces']) {
+      session = Session(session!.jeton, {...session!.utilisateur, 'acces': r['acces'] == true});
+      await storage.ecrire(_cleSession, session!.toJson());
+    }
+    notifyListeners();
   }
 
   void _appliquerImages(Map<String, dynamic>? m) {
@@ -133,14 +218,39 @@ class AppState extends ChangeNotifier {
         if (dernier != null) 'dernierExamen': dernier.score,
         'lecons': progress.lessonsDone.length,
         'heuresConduite': (conduite.heures * 10).round() / 10,
+        ...releve(),
       };
       final etat = {'progress': progress.toJson(), 'conduite': conduite.toJson(avecDemandes: false), 'majLe': majLe};
       _appel('PUT', '/moi/progression', {'etat': etat, 'resume': resume}).catchError((_) => null);
     });
   }
 
+  /// Détail pour le relevé de l'élève et le tableau de bord de l'auto-école.
+  Map<String, dynamic> releve() {
+    _rangerChrono();
+    final noms = {for (final c in content.signCategories) for (final s in c.signs) s.id: s.nom};
+    final titres = {for (final l in content.lessons) l.id: l.titre};
+    final vus = progress.signsSeen.entries.toList()..sort((a, b) => a.value.compareTo(b.value));
+    final lus = progress.lessonsSeen.entries.toList()..sort((a, b) => a.value.compareTo(b.value));
+    return {
+      'tempsMinutes': (progress.secondes / 60).round(),
+      'panneauxVus': [for (final e in vus.take(300)) noms[e.key] ?? e.key],
+      'leconsVues': [for (final e in lus.take(300)) titres[e.key] ?? e.key],
+      'examensListe': [
+        for (final e in progress.exams.reversed.take(200))
+          {'le': DateTime.fromMillisecondsSinceEpoch(e.at).toUtc().toIso8601String(), 'score': e.score, 'total': e.total, 'secondes': e.secondes},
+      ],
+      'themes': [
+        for (final t in content.themes.take(60))
+          if (themeStats(questions, progress, t.id) case final st)
+            {'nom': t.titre, 'vues': st.done, 'reussite': st.done == 0 ? 0 : (100 * st.mastered / st.done).round()},
+      ],
+    };
+  }
+
   void _fermerSession() {
     session = null;
+    commandes = [];
     storage.ecrire(_cleSession, null);
     profil = null;
     conduite = conduite.copyWith(demandes: []);
@@ -179,6 +289,7 @@ class AppState extends ChangeNotifier {
     conduite = conduite.copyWith(demandes: [for (final d in demandes) Demande.fromJson(Map<String, dynamic>.from(d))]);
     _sauver();
     notifyListeners();
+    unawaited(rafraichirPaiements().catchError((_) {}));
   }
 
   // ——— Entraînement ———

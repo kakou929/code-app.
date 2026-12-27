@@ -9,7 +9,9 @@ for (const f of readdirSync(assets)) {
   if (f.endsWith('.js')) {
     const re = new RegExp(`<script[^>]*src="[^"]*${f.replace('.', '\\.')}"[^>]*></script>`);
     html = html.replace(re, '');
-    html = html.replace('</body>', () => `<script type="module">${content.replace(/<\/script/gi, '<\\/script')}</script>\n</body>`);
+    // « </script » et « <!-- » couperaient la balise script : on les écrit autrement, sans changer le code.
+    const sur = content.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\x21--');
+    html = html.replace('</body>', () => `<script type="module">${sur}</script>\n</body>`);
   } else if (f.endsWith('.css')) {
     const re = new RegExp(`<link[^>]*href="[^"]*${f.replace('.', '\\.')}"[^>]*>`);
     html = html.replace(re, () => `<style>${content}</style>`);
