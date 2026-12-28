@@ -10,6 +10,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      app_store:
+        description: "Fabriquer la version App Store signée et l'envoyer sur TestFlight (clés Apple nécessaires)"
+        type: boolean
+        default: false
 
 jobs:
   apk:
@@ -115,3 +120,49 @@ jobs:
           path: flutter/build/web
       - id: deploiement
         uses: actions/deploy-pages@v4
+
+  # Version App Store / TestFlight d'Ovolant. Ne tourne que si on la lance à la main
+  # (onglet Actions > Appli Code > Run workflow > cocher « app_store »).
+  # Secrets et variable à ajouter d'abord : voir app-store/ETAPES.md.
+  app-store:
+    if: github.event_name == 'workflow_dispatch' && inputs.app_store
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.4
+          cache: true
+      - run: flutter pub get
+      - name: Vérifier l'adresse du serveur
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          if [ -z "$API_URL" ]; then echo "::error::Variable GitHub API_URL vide : l'App Store demande l'appli branchée sur le vrai serveur (voir app-store/ETAPES.md)"; exit 1; fi
+      - name: Préparer la signature Apple
+        env:
+          CERTIFICAT_P12_BASE64: ${{ secrets.CERTIFICAT_P12_BASE64 }}
+          CERTIFICAT_MDP: ${{ secrets.CERTIFICAT_MDP }}
+          PROFIL_BASE64: ${{ secrets.PROFIL_BASE64 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: bash ios/ci/preparer_signature.sh
+      - name: Fabriquer l'IPA signée
+        run: flutter build ipa --release --build-number=${{ github.run_number }} --export-options-plist=ios/ExportOptions.plist --dart-define=API_URL=${{ vars.API_URL }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ovolant-ipa
+          path: flutter/build/ios/ipa/*.ipa
+      - name: Envoyer sur App Store Connect (TestFlight)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_PRIVATE_KEY" ]; then echo "::error::Clé App Store Connect manquante (ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY)"; exit 1; fi
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s' "$ASC_PRIVATE_KEY" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+          xcrun altool --upload-app -t ios -f build/ios/ipa/*.ipa --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"

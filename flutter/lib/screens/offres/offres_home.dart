@@ -78,7 +78,7 @@ class GrandeAnnonce extends StatelessWidget {
     final photo = st.image('promo');
     final mq = MediaQuery.of(context);
     final haut = mq.padding.top;
-    final hauteur = (mq.size.height * 0.9).clamp(600.0, 960.0);
+    final hauteur = mq.size.height.clamp(620.0, 1000.0);
     final w = mq.size.width;
     final taille = (w * 0.165).clamp(44.0, 84.0);
     final prix = fcfa(st.prixFormule).replaceAll('FCFA', 'F');
@@ -147,7 +147,7 @@ class GrandeAnnonce extends StatelessWidget {
           Positioned(
             left: S.lg + 4,
             right: S.lg + 4,
-            bottom: S.xl,
+            bottom: mq.padding.bottom + kTabBarSpace - S.sm,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
