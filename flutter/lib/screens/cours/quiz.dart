@@ -141,6 +141,10 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 
   void _next() {
+    if (i + 1 >= list.length && !done) {
+      app.saveSerie(SerieResult(at: DateTime.now().millisecondsSinceEpoch, nom: titre, type: widget.mode == QuizMode.theme ? 'serie' : widget.mode.name,
+          score: score, total: list.length, secondes: DateTime.now().difference(start).inSeconds));
+    }
     setState(() {
       if (i + 1 >= list.length) {
         done = true;
@@ -220,6 +224,13 @@ class _QuizScreenState extends State<QuizScreen> {
           const Gap(S.lg),
           CCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (q.image != null) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(R.md),
+                  child: AspectRatio(aspectRatio: 16 / 9, child: Image.network(q.image!, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink())),
+                ),
+                const Gap(S.lg),
+              ],
               if (sign != null) ...[
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: S.sm),

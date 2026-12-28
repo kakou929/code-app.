@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, ImageUp, Plus, Trash2, X } from 'lucide-react'
 import { api, envoyerImage, urlImage } from '../api'
-import { useLoad, Loading, Err, Msg, Modal, Confirm } from '../ui'
+import { useLoad, Loading, Err, Msg, Modal, Confirm, PageHead } from '../ui'
 import { reduire } from './Images'
 
 type Bloc = { t: 'p' | 'list' | 'tip' | 'warn' | 'signs'; text?: string; items?: string[]; ids?: string[] }
@@ -66,8 +66,7 @@ export default function Cours() {
 
   return (
     <>
-      <div className="row between" style={{ alignItems: 'center' }}><h1>Cours théoriques</h1><button className="btn" onClick={ajouter}><Plus size={16} /> Nouveau cours</button></div>
-      <p className="muted" style={{ marginTop: -12 }}>{data.personnalises ? 'Vos cours remplacent ceux livrés avec l\'appli.' : 'Ce sont les cours livrés avec l\'appli. Dès votre premier enregistrement, l\'appli affichera votre version.'}</p>
+      <PageHead trail={['Cours théoriques', 'Liste']} title="Cours théoriques" sub={data.personnalises ? 'Vos cours remplacent ceux livrés avec l\'appli.' : 'Ce sont les cours livrés avec l\'appli. Dès votre premier enregistrement, l\'appli affichera votre version.'}><button className="btn primary" onClick={ajouter}><Plus size={18} /> Créer</button></PageHead>
       {barre}
       <div className="table-wrap" style={{ marginTop: 14 }}>
         <table>
@@ -93,7 +92,7 @@ export default function Cours() {
   )
 }
 
-function ImageEditable({ cle, image, enregistre, onChange }: { cle: string; image?: string | null; enregistre: boolean; onChange: (u: string | null) => void }) {
+export function ImageEditable({ cle, image, enregistre, onChange }: { cle: string; image?: string | null; enregistre: boolean; onChange: (u: string | null) => void }) {
   const input = useRef<HTMLInputElement>(null)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)

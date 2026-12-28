@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api, telFr, ROLES, type Role } from '../api'
-import { useAction, Msg } from '../ui'
+import { useAction, Msg, PageHead } from '../ui'
 import type { PageProps } from '../App'
 
 export default function Compte({ session }: PageProps) {
@@ -10,7 +10,7 @@ export default function Compte({ session }: PageProps) {
   const a = useAction()
   return (
     <>
-      <h1>Mon compte</h1>
+      <PageHead trail={['Mon compte']} title="Mon compte" />
       <div className="grid2">
         <div className="card">
           <h2>{u.prenom} {u.nom}</h2>

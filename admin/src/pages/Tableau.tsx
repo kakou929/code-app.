@@ -1,6 +1,6 @@
-import { ClipboardList, GraduationCap, Building2, UsersRound, Trophy, Clock, Wallet, Megaphone } from 'lucide-react'
+import { Award, ClipboardList, GraduationCap, Building2, MessageSquareText, UsersRound, Trophy, Clock, Wallet, Megaphone } from 'lucide-react'
 import { dateFr, duree, fcfa, type Resume } from '../api'
-import { useLoad, Loading, Err, Stat, Table, Statut } from '../ui'
+import { useLoad, Loading, Err, Stat, Table, Statut, PageHead } from '../ui'
 import type { PageProps } from '../App'
 
 export default function Tableau({ session, go }: PageProps) {
@@ -10,8 +10,7 @@ export default function Tableau({ session, go }: PageProps) {
   const total = Math.max(1, data.demandes)
   return (
     <>
-      <h1>{data.demandesNouvelles ? `${data.demandesNouvelles} demande${data.demandesNouvelles > 1 ? 's' : ''} à traiter` : 'Aucune demande en attente'}</h1>
-      <p className="muted" style={{ marginTop: -12 }}>Bonjour {session.utilisateur.prenom}.</p>
+      <PageHead title="Tableau de bord" sub={`Bonjour ${session.utilisateur.prenom}. ${data.demandesNouvelles ? `${data.demandesNouvelles} demande${data.demandesNouvelles > 1 ? 's' : ''} à traiter.` : 'Aucune demande en attente.'}`} />
       <div className="stats">
         <Stat icon={<ClipboardList size={18} />} label="Nouvelles demandes" value={data.demandesNouvelles} hint={`${data.demandes} au total`} />
         <Stat icon={<GraduationCap size={18} />} label="Élèves" value={data.eleves} hint={`${data.inscritsSemaine} inscrit${data.inscritsSemaine > 1 ? 's' : ''} cette semaine`} />
@@ -22,6 +21,8 @@ export default function Tableau({ session, go }: PageProps) {
         <Stat icon={<Clock size={18} />} label="Temps moyen dans l'appli" value={duree(data.tempsMoyenMinutes)} hint={`${data.examensPasses ?? 0} examen${(data.examensPasses ?? 0) > 1 ? 's' : ''} blanc${(data.examensPasses ?? 0) > 1 ? 's' : ''} passés`} />
         {data.promoARappeler != null ? <Stat icon={<Megaphone size={18} />} label="Promo 35 000 F à rappeler" value={data.promoARappeler} hint="Inscriptions reçues depuis l'appli" /> : null}
         {data.encaisse != null ? <Stat icon={<Wallet size={18} />} label="Encaissé" value={fcfa(data.encaisse)} hint={`${data.paiementsEnAttente ?? 0} formule${(data.paiementsEnAttente ?? 0) > 1 ? 's' : ''} en attente de paiement`} /> : null}
+        <Stat icon={<MessageSquareText size={18} />} label="Messages à lire" value={data.messagesNonLus ?? 0} hint="Écrits par les élèves dans l'appli" />
+        <Stat icon={<Award size={18} />} label="Attestations délivrées" value={data.attestations ?? 0} hint="Formations terminées" />
       </div>
       <div className="grid2">
         {data.inscriptionsParJour ? <Barres titre="Inscriptions, 14 derniers jours" points={data.inscriptionsParJour.map((p) => ({ label: jourCourt(p.jour), tip: jourLong(p.jour), valeur: p.n }))} format={(n) => `${n} élève${n > 1 ? 's' : ''}`} /> : null}
@@ -38,7 +39,7 @@ export default function Tableau({ session, go }: PageProps) {
         </div>
         <div className="card">
           <div className="row between"><h2>Dernières demandes</h2><button className="btn" onClick={() => go('demandes')}>Tout voir</button></div>
-          <Table rows={data.dernieresDemandes} empty="Aucune demande." onRow={() => go('demandes')} cols={[
+          <Table simple rows={data.dernieresDemandes} empty="Aucune demande." onRow={() => go('demandes')} cols={[
             { h: 'Élève', c: (d) => d.eleve || '—' },
             { h: 'Auto-école', c: (d) => d.autoEcole },
             { h: 'Souhaité', c: (d) => `${dateFr(d.date)} ${d.creneau}` },

@@ -13,6 +13,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { readUser, requireRole, signToken, verifyPassword, hashPassword, ROLES_EQUIPE } from './auth.js';
 import { validate, rules, ValidationError } from './validate.js';
+import { installerExtras } from './extras.js';
 
 const now = () => new Date().toISOString();
 const tel = (v) => {
@@ -127,6 +128,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
 
   const limiteConnexion = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { erreur: 'Trop d\'essais. Réessayez dans quelques minutes.' } });
   const db = () => store.data;
+  let extras = null;
   /** Formules : la première suit le prix réglé dans l'espace admin. */
   const formules = () => FORMULES.map((f) => (f.id === 'code-conduite' ? { ...f, prix: db().config.prixFormule ?? f.prix } : f));
   const commandeVue = (c) => {
@@ -153,7 +155,8 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   const tousLesCours = () => db().cours ?? coursDefaut();
   const cleImageOk = (cle) => RUBRIQUES.some((r) => r.cle === cle)
     || (/^cours-[a-z0-9-]{1,60}$/.test(cle) && tousLesCours().some((c) => `cours-${c.id}` === cle))
-    || (/^lecon-[a-z0-9-]{1,60}$/.test(cle) && tousLesCours().some((c) => c.lessons.some((l) => `lecon-${l.id}` === cle)));
+    || (/^lecon-[a-z0-9-]{1,60}$/.test(cle) && tousLesCours().some((c) => c.lessons.some((l) => `lecon-${l.id}` === cle)))
+    || !!extras?.cleImage(cle);
   const parOrdre = (a, b) => (a.ordre ?? 0) - (b.ordre ?? 0);
   const coursPublics = () => {
     const img = listeImages();
@@ -315,6 +318,10 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
       data.utilisateurs = data.utilisateurs.filter((u) => u.id !== req.user.id);
       data.demandes = data.demandes.filter((d) => d.eleveId !== req.user.id);
       delete data.progressions[req.user.id];
+      data.messages = (data.messages ?? []).filter((m) => m.eleveId !== req.user.id);
+      data.attestations = (data.attestations ?? []).filter((x) => x.eleveId !== req.user.id);
+      data.notifications = (data.notifications ?? []).filter((n) => n.eleveId !== req.user.id);
+      for (const n of data.notifications) if (n.lues) delete n.lues[req.user.id];
       // Les reçus déjà émis sont gardés (comptabilité), sans lien vers le compte supprimé.
       data.commandes = data.commandes.filter((c) => !(c.eleveId === req.user.id && c.versements.length === 0)).map((c) => (c.eleveId === req.user.id ? { ...c, eleveId: null } : c));
     });
@@ -331,14 +338,14 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
       dernierExamen: rules.int(0, 100, { required: false }), lecons: rules.int(0, 1000), heuresConduite: (v) => (typeof v === 'number' && v >= 0 && v < 10000 ? null : 'nombre'),
       tempsMinutes: rules.int(0, 10_000_000, { required: false }),
       panneauxVus: listeCourte(300), leconsVues: listeCourte(300),
-      examensListe: listeObjets(200), themes: listeObjets(60),
+      examensListe: listeObjets(200), seriesListe: listeObjets(200), themes: listeObjets(60),
     });
     const p = await store.update((data) => (data.progressions[req.user.id] = { etat, resume: r, majLe: now() }));
     res.json({ majLe: p.majLe });
   });
 
   // Demandes d'inscription, de leçon ou de véhicule (voiture école avec moniteur).
-  app.get('/api/moi/demandes', requireRole('eleve'), (req, res) => res.json(db().demandes.filter((d) => d.eleveId === req.user.id).sort((a, b) => b.creeLe.localeCompare(a.creeLe))));
+  app.get('/api/moi/demandes', requireRole('eleve'), (req, res) => res.json(db().demandes.filter((d) => d.eleveId === req.user.id).sort((a, b) => b.creeLe.localeCompare(a.creeLe)).map(({ position, ...d }) => ({ ...d, ...extras.detailsPourEleve(d) }))));
   app.post('/api/moi/demandes', requireRole('eleve'), async (req, res) => {
     const b = validate(req.body, { type: rules.oneOf(['inscription', 'lecon', 'vehicule']), autoEcoleId: rules.text(60), offreId: rules.text(60, { required: false }), date: rules.date(), creneau: rules.time(), message: rules.text(500, { required: false }),
       boite: rules.oneOf(['manuelle', 'automatique'], { required: false }), duree: rules.int(1, 4, { required: false }), lieu: rules.text(200, { required: false }),
@@ -402,6 +409,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   // Tant que le mot de passe provisoire n'est pas changé, l'équipe n'accède qu'à son compte.
   app.use('/api/gestion', (req, res, next) => (moi(req)?.aChanger ? res.status(403).json({ erreur: 'Changez d\'abord votre mot de passe provisoire.', code: 'MOT_DE_PASSE_A_CHANGER' }) : next()));
   const monEcole = (req) => (req.user.role === 'ecole' ? moi(req).autoEcoleId : null);
+  extras = installerExtras(app, { store, db, now, journal, moi, monEcole, listeImages: () => listeImages() });
 
   /** Courbes du tableau de bord : 14 derniers jours et répartition de la préparation. */
   function series(eleves, commandes, resumes) {
@@ -433,6 +441,8 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
       autoEcoles: e ? 1 : db().autoEcoles.filter((a) => a.actif !== false).length,
       equipe: e ? null : db().utilisateurs.filter((u) => u.role !== 'eleve' && u.actif !== false).length,
       promoARappeler: e ? null : (db().inscriptionsPromo ?? []).filter((i) => i.statut === 'a_rappeler').length,
+      messagesNonLus: (() => { const ids = new Set(eleves.map((u) => u.id)); return (db().messages ?? []).filter((m) => m.de === 'eleve' && !m.lu && ids.has(m.eleveId)).length; })(),
+      attestations: (db().attestations ?? []).filter((x) => eleves.some((u) => u.id === x.eleveId)).length,
       ...series(eleves, e ? null : db().commandes, resumes),
       dernieresDemandes: dem.sort((a, b) => b.creeLe.localeCompare(a.creeLe)).slice(0, 5).map((d) => ({ id: d.id, type: d.type, statut: d.statut, date: d.date, creneau: d.creneau, autoEcole: db().autoEcoles.find((a) => a.id === d.autoEcoleId)?.nom ?? '', eleve: (() => { const u = db().utilisateurs.find((x) => x.id === d.eleveId); return u ? `${u.prenom} ${u.nom}` : ''; })() })),
     });
@@ -444,19 +454,21 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
     res.json(db().demandes.filter((d) => !e || d.autoEcoleId === e).sort((a, b) => b.creeLe.localeCompare(a.creeLe)).map((d) => {
       const u = users.get(d.eleveId);
       const a = db().autoEcoles.find((x) => x.id === d.autoEcoleId);
-      return { ...d, eleve: u ? { prenom: u.prenom, nom: u.nom, telephone: u.telephone } : null, autoEcole: a?.nom ?? '', offre: a?.offres?.find((o) => o.id === d.offreId)?.titre ?? '' };
+      return { ...d, eleve: u ? { prenom: u.prenom, nom: u.nom, telephone: u.telephone } : null, autoEcole: a?.nom ?? '', offre: a?.offres?.find((o) => o.id === d.offreId)?.titre ?? '', ...extras.detailsPourEleve(d) };
     }));
   });
 
   app.patch('/api/gestion/demandes/:id', gestion, async (req, res) => {
-    const b = validate(req.body, { statut: rules.oneOf(['confirmee', 'refusee', 'nouvelle']), reponse: rules.text(300, { required: false }) });
+    const b = validate(req.body, { statut: rules.oneOf(['confirmee', 'refusee', 'nouvelle']), reponse: rules.text(300, { required: false }), moniteurId: rules.text(60, { required: false }), vehiculeId: rules.text(60, { required: false }) });
     const e = monEcole(req);
     const d = db().demandes.find((x) => x.id === req.params.id && (!e || x.autoEcoleId === e));
     if (!d) return res.status(404).json({ erreur: 'Demande introuvable.' });
     if (d.statut === 'annulee') return res.status(409).json({ erreur: 'L\'élève a annulé cette demande.' });
+    const aff = extras.affectation(d, { moniteurId: 'moniteurId' in req.body ? req.body.moniteurId : undefined, vehiculeId: 'vehiculeId' in req.body ? req.body.vehiculeId : undefined });
     const r = await store.update((data) => {
       const x = data.demandes.find((y) => y.id === d.id);
       x.statut = b.statut; x.reponse = b.reponse ?? ''; x.majLe = now();
+      Object.assign(x, aff);
       journal(data, req, `demande ${b.statut}`, d.id);
       return x;
     });

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Phone, MessageCircle } from 'lucide-react'
 import { api, dateHeure, fcfa, telFr, type InscriptionPromo } from '../api'
-import { useLoad, useAction, Loading, Err, Msg, Statut, Modal } from '../ui'
+import { useLoad, useAction, Loading, Err, Msg, Statut, Modal, PageHead } from '../ui'
 
 const FILTRES = [['a_rappeler', 'À rappeler'], ['rappele', 'Rappelés'], ['inscrit', 'Inscrits'], ['annule', 'Annulés'], ['', 'Toutes']] as const
 const ACTIONS: { statut: InscriptionPromo['statut']; label: string; cls: string }[] = [
@@ -20,8 +20,7 @@ export default function Promo() {
   const list = data.filter((i) => !filtre || i.statut === filtre)
   return (
     <>
-      <h1>Inscriptions à la promotion</h1>
-      <p className="muted" style={{ marginTop: -12 }}>Personnes inscrites depuis l'onglet Offres de l'appli. Appelez-les pour confirmer leur place et le paiement.</p>
+      <PageHead trail={['Inscriptions', 'Liste']} title="Inscriptions à la promotion" sub="Personnes inscrites depuis l'onglet Offres de l'appli. Appelez-les pour confirmer leur place et le paiement." />
       <div className="chips">
         {FILTRES.map(([k, l]) => <button key={k} className={`chip${filtre === k ? ' on' : ''}`} onClick={() => setFiltre(k)}>{l} ({data.filter((i) => !k || i.statut === k).length})</button>)}
       </div>

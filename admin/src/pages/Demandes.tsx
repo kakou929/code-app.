@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, MapPin, Navigation, Phone, X } from 'lucide-react'
-import { api, dateFr, dateHeure, telFr, type Demande } from '../api'
-import { useLoad, useAction, Loading, Err, Msg, Statut, Modal } from '../ui'
+import { api, dateFr, dateHeure, telFr, type Demande, type Moniteur, type Vehicule } from '../api'
+import { useLoad, useAction, Loading, Err, Msg, Statut, Modal, PageHead } from '../ui'
 
 const FILTRES = [['nouvelle', 'À traiter'], ['confirmee', 'Confirmées'], ['refusee', 'Refusées'], ['annulee', 'Annulées'], ['', 'Toutes']] as const
 
@@ -14,7 +14,7 @@ export default function Demandes() {
   const list = data.filter((d) => !filtre || d.statut === filtre)
   return (
     <>
-      <h1>Demandes des élèves</h1>
+      <PageHead trail={['Réservations et demandes', 'Liste']} title="Réservations et demandes" sub="Inscriptions, leçons et commandes de véhicule envoyées depuis l'appli." />
       <div className="chips">
         {FILTRES.map(([k, l]) => <button key={k} className={`chip${filtre === k ? ' on' : ''}`} onClick={() => setFiltre(k)}>{l} ({data.filter((d) => !k || d.statut === k).length})</button>)}
       </div>
@@ -29,6 +29,7 @@ export default function Demandes() {
             {d.type === 'vehicule' ? <div>{d.boite === 'automatique' ? 'Boîte automatique' : 'Boîte manuelle'} · {d.duree} h{d.lieu ? <> · Prise en charge : <b>{d.lieu}</b></> : null}</div> : null}
             {d.type === 'vehicule' && d.depart ? <Trajet d={d} /> : null}
             {d.type === 'vehicule' && d.statut === 'confirmee' && d.depart ? <PartagePosition d={d} /> : null}
+            {d.moniteur || d.vehicule ? <div>{d.moniteur ? <>Moniteur : <b>{d.moniteur.prenom} {d.moniteur.nom}</b></> : null}{d.moniteur && d.vehicule ? ' · ' : ''}{d.vehicule ? <>Véhicule : <b>{d.vehicule.marque} {d.vehicule.modele}</b> ({d.vehicule.immatriculation})</> : null}</div> : null}
             {d.message ? <div className="muted">« {d.message} »</div> : null}
             {d.reponse ? <div>Réponse envoyée : {d.reponse}</div> : null}
             <div className="muted" style={{ fontSize: 13 }}>Reçue le {dateHeure(d.creeLe)}</div>
@@ -49,13 +50,24 @@ export default function Demandes() {
 function Repondre({ d, statut, onClose, onDone }: { d: Demande; statut: 'confirmee' | 'refusee'; onClose: () => void; onDone: () => void }) {
   const [reponse, setReponse] = useState(statut === 'confirmee' ? `Rendez-vous confirmé le ${dateFr(d.date)} à ${d.creneau}.` : '')
   const a = useAction()
+  const mons = useLoad<Moniteur[]>(statut === 'confirmee' && d.type !== 'inscription' ? '/gestion/moniteurs' : null)
+  const vehs = useLoad<Vehicule[]>(statut === 'confirmee' && d.type === 'vehicule' ? '/gestion/vehicules' : null)
+  const [moniteurId, setMoniteur] = useState(d.moniteurId ?? '')
+  const [vehiculeId, setVehicule] = useState(d.vehiculeId ?? '')
+  const ecole = (x: { autoEcoleId: string; actif: boolean }) => x.actif && x.autoEcoleId === d.autoEcoleId
   return (
     <Modal title={statut === 'confirmee' ? 'Confirmer la demande' : 'Refuser la demande'} onClose={onClose}>
       <p className="muted">L'élève verra votre réponse dans l'appli, dans « Mes demandes ».</p>
       <label>Réponse à l'élève<textarea id="reponse" rows={3} value={reponse} onChange={(e) => setReponse(e.target.value)} placeholder={statut === 'refusee' ? 'Ex. ce créneau est complet, proposez-en un autre.' : ''} /></label>
+      {mons.data || vehs.data ? (
+        <div className="form" style={{ marginTop: 12 }}>
+          {mons.data ? <label>Moniteur<select value={moniteurId} onChange={(e) => setMoniteur(e.target.value)}><option value="">À choisir plus tard</option>{mons.data.filter(ecole).map((m) => <option key={m.id} value={m.id}>{m.prenom} {m.nom}</option>)}</select></label> : null}
+          {vehs.data ? <label>Véhicule<select value={vehiculeId} onChange={(e) => setVehicule(e.target.value)}><option value="">À choisir plus tard</option>{vehs.data.filter(ecole).filter((v) => !d.boite || v.boite === d.boite).map((v) => <option key={v.id} value={v.id}>{v.marque} {v.modele} · {v.immatriculation}</option>)}</select></label> : null}
+        </div>
+      ) : null}
       <Msg msg={a.msg} />
       <div className="row" style={{ marginTop: 14 }}>
-        <button className={`btn ${statut === 'confirmee' ? 'accent' : 'danger'}`} disabled={a.busy} onClick={async () => { if (await a.run(() => api(`/gestion/demandes/${d.id}`, 'PATCH', { statut, reponse }))) onDone() }}>
+        <button className={`btn ${statut === 'confirmee' ? 'accent' : 'danger'}`} disabled={a.busy} onClick={async () => { if (await a.run(() => api(`/gestion/demandes/${d.id}`, 'PATCH', { statut, reponse, ...(moniteurId ? { moniteurId } : {}), ...(vehiculeId ? { vehiculeId } : {}) }))) onDone() }}>
           {statut === 'confirmee' ? 'Confirmer' : 'Refuser'}
         </button>
         <button className="btn" onClick={onClose}>Annuler</button>

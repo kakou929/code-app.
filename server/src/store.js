@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SEED_DIR = path.join(here, '..', 'data');
 
-export const emptyDb = () => ({ utilisateurs: [], autoEcoles: [], demandes: [], progressions: {}, config: { telephoneAide: '', emailAide: '', lienPaiement: '', prixFormule: 35000, formules: null }, images: {}, commandes: [], inscriptionsPromo: [], compteurRecus: 0, journal: [] });
+export const emptyDb = () => ({ utilisateurs: [], autoEcoles: [], demandes: [], progressions: {}, config: { telephoneAide: '', emailAide: '', lienPaiement: '', prixFormule: 35000, formules: null }, images: {}, commandes: [], inscriptionsPromo: [], compteurRecus: 0, journal: [], notifications: [], messages: [], attestations: [], compteurAttestations: 0, moniteurs: [], vehicules: [] });
 
 export async function createStore({ file, demo = false, dataDir = process.env.DATA_DIR } = {}) {
   const dbFile = file ?? path.join(dataDir ?? path.join(here, '..', 'donnees'), 'db.json');
@@ -17,6 +17,7 @@ export async function createStore({ file, demo = false, dataDir = process.env.DA
   else {
     data = emptyDb();
     if (demo) data.autoEcoles = JSON.parse(await readFile(path.join(SEED_DIR, 'demo-auto-ecoles.json'), 'utf8'));
+    if (demo) Object.assign(data, JSON.parse(await readFile(path.join(SEED_DIR, 'demo-parc.json'), 'utf8')));
   }
 
   let queue = Promise.resolve();

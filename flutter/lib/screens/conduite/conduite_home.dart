@@ -9,6 +9,7 @@ import '../../theme.dart';
 import '../../widgets/icon.dart';
 import '../../widgets/ui.dart';
 import 'commun.dart';
+import '../profil/echanges.dart';
 import 'demandes.dart';
 import 'heures.dart';
 import 'livret.dart';
@@ -80,6 +81,10 @@ class ConduiteHome extends StatelessWidget {
           ]),
           const Gap(S.lg),
           Contact(tel: s.telephoneAide, message: "Bonjour, j'ai une question sur l'appli ${App.nom}."),
+          if (s.enLigne && s.connecte) ...[
+            const Gap(S.sm),
+            CButton("Écrire à l'équipe dans l'appli", variant: BtnVariant.ghost, icon: 'chevronRight', onPressed: () => ouvrirPleinEcran(context, const MessagesScreen())),
+          ],
         ]),
       ),
     ]);

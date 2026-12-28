@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, telFr } from '../api'
-import { useAction, Msg } from '../ui'
+import { useAction, Msg, PageHead } from '../ui'
 
 type Config = { telephoneAide: string; emailAide: string; lienPaiement: string; prixFormule: number; prixPriseEnCharge?: number; prixKm?: number }
 
@@ -17,7 +17,7 @@ export default function Reglages() {
   }, [])
   return (
     <>
-      <h1>Réglages de l'appli</h1>
+      <PageHead trail={['Réglages', 'Appli']} title="Réglages et tarifs" sub="Numéro d'aide, lien de paiement, prix de la promotion et des trajets." />
       <div className="card" style={{ display: 'grid', gap: 14, maxWidth: 560 }}>
         <label>Numéro du service d'aide<input id="telAide" inputMode="tel" value={tel} onChange={(e) => setTel(e.target.value)} placeholder="07 00 00 00 00" /></label>
         <p className="muted" style={{ margin: 0 }}>Il active les boutons Appeler et WhatsApp dans l'appli élèves. Laissez vide pour les griser.</p>

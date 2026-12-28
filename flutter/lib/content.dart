@@ -4,8 +4,9 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'models.dart';
 
 class Content {
-  final List<Question> questions;
-  final List<ThemeQ> themes;
+  /// Questions et séries : celles livrées avec l'appli, remplacées par celles de l'espace admin quand le serveur répond.
+  List<Question> questions;
+  List<ThemeQ> themes;
   /// Chapitres de cours : ceux livrés avec l'appli, remplacés par ceux de l'espace admin quand le serveur répond.
   List<Chapter> chapters;
   final List<SignCategory> signCategories;

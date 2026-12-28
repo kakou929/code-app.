@@ -9,5 +9,6 @@ export default defineConfig({
   plugins: [react()],
   base: './',
   resolve: { alias: { html2canvas: vide, dompurify: vide, canvg: vide } },
-  build: { rollupOptions: { output: { inlineDynamicImports: true } } },
+  // La police Inter (environ 130 Ko) est intégrée au CSS : l'aperçu tient en un seul fichier.
+  build: { assetsInlineLimit: 200_000, rollupOptions: { output: { inlineDynamicImports: true } } },
 })

@@ -1,24 +1,21 @@
 import { useState } from 'react'
-import { FileDown, Search } from 'lucide-react'
+import { FileDown } from 'lucide-react'
 import { dateFr, dateHeure, duree, fcfa, telFr, type Eleve, type AutoEcole, type FicheEleve } from '../api'
-import { useLoad, Loading, Err, Table, Modal } from '../ui'
+import { useLoad, Loading, Err, Table, Modal, PageHead } from '../ui'
 import { releve } from '../pdf'
 
 export default function Eleves() {
   const { data, error, reload } = useLoad<Eleve[]>('/gestion/eleves')
   const ecoles = useLoad<AutoEcole[]>('/gestion/auto-ecoles')
-  const [q, setQ] = useState('')
   const [fiche, setFiche] = useState<Eleve | null>(null)
   if (error) return <Err e={error} retry={reload} />
   if (!data) return <Loading />
   const nomEcole = (id: string | null) => ecoles.data?.find((a) => a.id === id)?.nom ?? '—'
-  const list = data.filter((e) => `${e.prenom} ${e.nom} ${e.telephone}`.toLowerCase().includes(q.toLowerCase()))
   return (
     <>
-      <div className="row between"><h1>{data.length} élève{data.length > 1 ? 's' : ''}</h1>
-        <div className="search" style={{ width: 280, maxWidth: '100%' }}><Search size={18} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un élève" aria-label="Rechercher un élève" /></div>
-      </div>
-      <Table rows={list} onRow={setFiche} empty="Les élèves inscrits dans l'appli apparaîtront ici." cols={[
+      <PageHead trail={['Élèves', 'Liste']} title="Élèves" sub={`${data.length} élève${data.length > 1 ? 's' : ''} inscrit${data.length > 1 ? 's' : ''} dans l'appli`} />
+      <Table rows={data} onRow={setFiche} search={(e) => `${e.prenom} ${e.nom} ${e.telephone}`}
+        filtres={[{ label: 'Auto-école', options: (ecoles.data ?? []).map((a) => [a.id, a.nom]), test: (e, v) => e.autoEcoleId === v }, { label: 'Accès', options: [['illimite', 'Illimité'], ['gratuit', 'Gratuit']], test: (e, v) => !!e.acces === (v === 'illimite') }, { label: 'Prêt pour l\'examen', options: [['oui', 'Oui (85 et plus)'], ['non', 'Pas encore']], test: (e, v) => ((e.resume?.preparation ?? 0) >= 85) === (v === 'oui') }]} empty="Les élèves inscrits dans l'appli apparaîtront ici." cols={[
         { h: 'Élève', c: (e) => <b>{e.prenom} {e.nom}</b> },
         { h: 'Téléphone', c: (e) => telFr(e.telephone) },
         { h: 'Auto-école', c: (e) => nomEcole(e.autoEcoleId) },
@@ -55,7 +52,7 @@ function FicheEleveModal({ id, onClose }: { id: string; onClose: () => void }) {
               {e.resume.examensListe?.length ? (
                 <>
                   <h3 style={{ margin: '16px 0 8px' }}>Examens blancs</h3>
-                  <Table rows={e.resume.examensListe.slice(0, 10)} cols={[
+                  <Table simple rows={e.resume.examensListe.slice(0, 10)} cols={[
                     { h: 'Date', c: (x) => dateHeure(x.le) },
                     { h: 'Durée', c: (x) => `${Math.floor(x.secondes / 60)} min` },
                     { h: 'Note', c: (x) => <b style={{ color: x.score >= 35 ? 'var(--green)' : 'var(--red)' }}>{x.score}/{x.total}</b> },

@@ -14,6 +14,8 @@ class DemoBackend implements Backend {
   final _jetons = <String, String>{};
   final _commandes = <Map<String, dynamic>>[];
   final _promo = <String>{};
+  final _messages = <String, List<Map<String, dynamic>>>{};
+  final _notifsLues = <String>{};
   int _recus = 0;
 
   static const _formules = {
@@ -152,6 +154,8 @@ class DemoBackend implements Backend {
           if (d['statut'] == 'nouvelle') {
             d['statut'] = 'confirmee';
             d['reponse'] = 'Rendez-vous confirmé (réponse de démonstration).';
+            d['moniteur'] = {'prenom': 'Moniteur', 'nom': 'Exemple 1'};
+            if (vehicule) d['vehicule'] = {'marque': 'Toyota', 'modele': 'Yaris', 'immatriculation': 'EXEMPLE-01'};
             d['confirmeLe'] = DateTime.now().millisecondsSinceEpoch;
           }
         });
@@ -167,6 +171,37 @@ class DemoBackend implements Backend {
           pos = {...entre(Point(dep.lat + 0.016, dep.lng + 0.014), dep, t).toJson(), 'le': _now()};
         }
         return {'statut': d['statut'], 'depart': d['depart'], 'arrivee': d['arrivee'], 'position': pos, 'reponse': d['reponse']};
+      case 'GET /contenu/questions':
+        // Aperçu : on garde les questions livrées avec l'appli.
+        return {'questions': [], 'series': []};
+      case 'GET /moi/notifications':
+        final u = need();
+        return [
+          {'id': 'bienvenue', 'titre': 'Bienvenue sur Ovolant', 'message': "Commencez par la carte « Teste ton niveau », puis faites un examen blanc. (Notification de démonstration.)", 'type': 'general', 'creeLe': u['creeLe'] ?? _now(), 'lu': _notifsLues.contains(u['id'])},
+        ];
+      case 'POST /moi/notifications/lues':
+        _notifsLues.add(need()['id']);
+        return {'ok': true};
+      case 'GET /moi/messages':
+        return [for (final m in _messages[need()['id']] ?? const <Map<String, dynamic>>[]) Map.of(m)];
+      case 'POST /moi/messages':
+        final u = need();
+        final t = '${b['texte'] ?? ''}'.trim();
+        if (t.isEmpty) throw const ApiError('Message : requis', 400);
+        final l = _messages.putIfAbsent(u['id'], () => []);
+        final m = {'id': _uid(), 'de': 'eleve', 'texte': t, 'creeLe': _now(), 'lu': false};
+        l.add(m);
+        // Aperçu seulement : l'équipe « répond » au bout de 8 secondes.
+        Timer(const Duration(seconds: 8), () => l.add({'id': _uid(), 'de': 'equipe', 'parNom': "Équipe Ovolant", 'texte': "Merci pour votre message, nous vous répondons très vite. (Réponse de démonstration.)", 'creeLe': _now(), 'lu': false}));
+        return Map.of(m);
+      case 'POST /moi/messages/lus':
+        for (final m in _messages[need()['id']] ?? const <Map<String, dynamic>>[]) {
+          if (m['de'] == 'equipe') m['lu'] = true;
+        }
+        return {'ok': true};
+      case 'GET /moi/attestations':
+        need();
+        return [];
       case 'POST /moi/demandes/:id/annuler':
         final u = need();
         final d = _demandes.where((x) => x['id'] == seg[3] && x['eleveId'] == u['id']).firstOrNull;

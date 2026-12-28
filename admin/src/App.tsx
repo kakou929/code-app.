@@ -1,10 +1,11 @@
 // Espace admin d'Ovolant : séparé de l'appli élèves, branché sur la même API Node.js.
 // Chaque rôle ne voit que ses pages ; le serveur refuse de toute façon le reste.
-import { useEffect, useState, type ComponentType } from 'react'
-import { BookOpen, Building2, ClipboardList, Megaphone, Image as ImageIcon, Wallet, House, KeyRound, LogOut, Menu, ScrollText, Settings, ShieldCheck, Users, UsersRound } from 'lucide-react'
+import { useEffect, useRef, useState, type ComponentType } from 'react'
+import { Bell, BookOpen, Building2, CalendarClock, Car, ChevronUp, CircleQuestionMark, GraduationCap, House, Image as ImageIcon, KeyRound, Library, ListChecks, LogOut, Megaphone, Menu, MessageSquareText, ScrollText, Search, Settings, UserRound, Users, UsersRound, Wallet } from 'lucide-react'
 import { api, setToken, setOnExpire, PREVIEW, ApiError, ROLES, type Role, type Session } from './api'
 import { useLoad } from './ui'
 import { COMPTES_DEMO } from './preview'
+import logo from './assets/logo.png'
 import Tableau from './pages/Tableau'
 import Demandes from './pages/Demandes'
 import Eleves from './pages/Eleves'
@@ -17,23 +18,40 @@ import Paiements from './pages/Paiements'
 import Promo from './pages/Promo'
 import Cours from './pages/Cours'
 import Compte from './pages/Compte'
+import Series from './pages/Series'
+import Questions from './pages/Questions'
+import Tentatives from './pages/Tentatives'
+import Notifications from './pages/Notifications'
+import Messages from './pages/Messages'
+import Attestations from './pages/Attestations'
+import { Moniteurs, Vehicules } from './pages/Parc'
 
 export type PageProps = { session: Session; go: (k: string) => void }
 type Page = { key: string; label: string; icon: ComponentType<{ size?: number }>; roles: Role[]; el: ComponentType<PageProps>; groupe?: string }
 
 const EQUIPE: Role[] = ['admin', 'gestionnaire', 'support', 'ecole']
+const PILOTES: Role[] = ['admin', 'gestionnaire', 'support']
+const CATALOGUE: Role[] = ['admin', 'gestionnaire']
 const PAGES: Page[] = [
   { key: 'tableau', label: 'Tableau de bord', icon: House, roles: EQUIPE, el: Tableau },
-  { key: 'demandes', label: 'Demandes', icon: ClipboardList, roles: EQUIPE, el: Demandes, groupe: 'Élèves' },
-  { key: 'promo', label: 'Inscriptions promo', icon: Megaphone, roles: ['admin', 'gestionnaire', 'support'], el: Promo, groupe: 'Élèves' },
-  { key: 'eleves', label: 'Élèves', icon: Users, roles: EQUIPE, el: Eleves, groupe: 'Élèves' },
-  { key: 'paiements', label: 'Paiements et reçus', icon: Wallet, roles: ['admin', 'gestionnaire'], el: Paiements, groupe: 'Élèves' },
-  { key: 'ecoles', label: 'Auto-écoles et offres', icon: Building2, roles: EQUIPE, el: Ecoles, groupe: 'Catalogue' },
-  { key: 'cours', label: 'Cours théoriques', icon: BookOpen, roles: ['admin', 'gestionnaire'], el: Cours, groupe: 'Catalogue' },
-  { key: 'images', label: 'Images des rubriques', icon: ImageIcon, roles: ['admin', 'gestionnaire'], el: Images, groupe: 'Catalogue' },
+  { key: 'eleves', label: 'Élèves', icon: Users, roles: EQUIPE, el: Eleves, groupe: 'Utilisateurs' },
+  { key: 'promo', label: 'Inscriptions', icon: Megaphone, roles: PILOTES, el: Promo, groupe: 'Utilisateurs' },
+  { key: 'attestations', label: 'Attestations de formation', icon: GraduationCap, roles: EQUIPE, el: Attestations, groupe: 'Utilisateurs' },
+  { key: 'notifications', label: 'Notifications', icon: Bell, roles: PILOTES, el: Notifications, groupe: 'Utilisateurs' },
+  { key: 'messages', label: 'Messages', icon: MessageSquareText, roles: EQUIPE, el: Messages, groupe: 'Utilisateurs' },
+  { key: 'series', label: 'Séries', icon: BookOpen, roles: CATALOGUE, el: Series, groupe: 'Code de la route' },
+  { key: 'questions', label: 'Questions', icon: CircleQuestionMark, roles: CATALOGUE, el: Questions, groupe: 'Code de la route' },
+  { key: 'cours', label: 'Cours théoriques', icon: Library, roles: CATALOGUE, el: Cours, groupe: 'Code de la route' },
+  { key: 'tentatives', label: 'Tentatives de quiz', icon: ListChecks, roles: EQUIPE, el: Tentatives, groupe: 'Code de la route' },
+  { key: 'images', label: 'Images des rubriques', icon: ImageIcon, roles: CATALOGUE, el: Images, groupe: 'Code de la route' },
+  { key: 'ecoles', label: 'Auto-écoles et offres', icon: Building2, roles: EQUIPE, el: Ecoles, groupe: 'Conduite' },
+  { key: 'moniteurs', label: 'Moniteurs', icon: UserRound, roles: EQUIPE, el: Moniteurs, groupe: 'Conduite' },
+  { key: 'vehicules', label: 'Véhicules', icon: Car, roles: EQUIPE, el: Vehicules, groupe: 'Conduite' },
+  { key: 'demandes', label: 'Réservations et demandes', icon: CalendarClock, roles: EQUIPE, el: Demandes, groupe: 'Conduite' },
+  { key: 'paiements', label: 'Paiements et reçus', icon: Wallet, roles: CATALOGUE, el: Paiements, groupe: 'Paiements' },
   { key: 'equipe', label: 'Mon équipe', icon: UsersRound, roles: ['admin'], el: Equipe, groupe: 'Administration' },
   { key: 'journal', label: 'Historique des actions', icon: ScrollText, roles: ['admin'], el: Journal, groupe: 'Administration' },
-  { key: 'reglages', label: 'Réglages de l\'appli', icon: Settings, roles: ['admin'], el: Reglages, groupe: 'Administration' },
+  { key: 'reglages', label: 'Réglages et tarifs', icon: Settings, roles: ['admin'], el: Reglages, groupe: 'Administration' },
   { key: 'compte', label: 'Mon compte', icon: KeyRound, roles: EQUIPE, el: Compte, groupe: 'Administration' },
 ]
 const KEY = 'code.admin.session'
@@ -55,13 +73,19 @@ export default function App() {
   return <Shell session={session} onLogout={sortir} />
 }
 
+const Marque = () => <div className="brand"><div className="logo"><img src={logo} alt="" /></div><div><b>Ovolant</b><small>Espace admin</small></div></div>
+
 function Shell({ session, onLogout }: { session: Session; onLogout: () => void }) {
   const role = session.utilisateur.role
   const pages = PAGES.filter((p) => p.roles.includes(role))
   const fromHash = () => (pages.some((p) => p.key === location.hash.slice(1)) ? location.hash.slice(1) : 'tableau')
   const [page, setPage] = useState(fromHash)
   const [open, setOpen] = useState(false)
-  const resume = useLoad<{ demandesNouvelles: number }>('/gestion/resume')
+  const [fermes, setFermes] = useState<Set<string>>(new Set())
+  const [menu, setMenu] = useState(false)
+  const [q, setQ] = useState('')
+  const resume = useLoad<{ demandesNouvelles: number; messagesNonLus?: number; promoARappeler?: number | null }>('/gestion/resume')
+  const menuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const m = () => resume.reload()
@@ -73,9 +97,17 @@ function Shell({ session, onLogout }: { session: Session; onLogout: () => void }
     addEventListener('hashchange', h)
     return () => removeEventListener('hashchange', h)
   })
+  useEffect(() => {
+    if (!menu) return
+    const f = (e: MouseEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenu(false) }
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false)
+    addEventListener('mousedown', f); addEventListener('keydown', k)
+    return () => { removeEventListener('mousedown', f); removeEventListener('keydown', k) }
+  }, [menu])
   const go = (k: string) => {
-    setPage(k); setOpen(false)
+    setPage(k); setOpen(false); setMenu(false); setQ('')
     try { history.replaceState(null, '', `#${k}`) } catch { /* ignoré */ }
+    scrollTo(0, 0)
     resume.reload()
   }
   const current = pages.find((p) => p.key === page) ?? pages[0]
@@ -83,31 +115,58 @@ function Shell({ session, onLogout }: { session: Session; onLogout: () => void }
   const initiales = `${u.prenom[0] ?? ''}${u.nom[0] ?? ''}`.toUpperCase()
   const groupes = [...new Set(pages.map((p) => p.groupe ?? ''))]
   const El = current.el
+  const compteur = (k: string) => (k === 'demandes' ? resume.data?.demandesNouvelles : k === 'messages' ? resume.data?.messagesNonLus : k === 'promo' ? resume.data?.promoARappeler : 0) || 0
+  const trouves = q.trim() ? pages.filter((p) => `${p.label} ${p.groupe ?? ''}`.toLowerCase().includes(q.trim().toLowerCase())) : []
   return (
     <div className="layout">
+      <header className="topbar">
+        <button className="btn burger" onClick={() => setOpen(!open)} aria-label="Ouvrir le menu"><Menu size={20} /></button>
+        <Marque />
+        {PREVIEW ? <span className="demo">Aperçu · données de démonstration</span> : null}
+        <div className="spacer" />
+        <div className="search" style={{ position: 'relative' }}>
+          <Search size={18} />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher" aria-label="Rechercher une page"
+            onKeyDown={(e) => { if (e.key === 'Enter' && trouves[0]) go(trouves[0].key) }} />
+          {trouves.length ? (
+            <div className="card menu-compte" style={{ right: 0, top: 52, width: '100%' }}>
+              {trouves.slice(0, 8).map((p) => <button key={p.key} className="btn" onClick={() => go(p.key)}><p.icon size={16} /> {p.label}</button>)}
+            </div>
+          ) : null}
+        </div>
+        <div ref={menuRef} style={{ position: 'relative' }}>
+          <button className="avatar" onClick={() => setMenu(!menu)} aria-label={`Compte de ${u.prenom} ${u.nom}`} aria-expanded={menu}>{initiales}</button>
+          {menu ? (
+            <div className="card menu-compte" style={{ right: 0, top: 52 }}>
+              <div className="who"><b>{u.prenom} {u.nom}</b><div className="muted" style={{ fontSize: 13 }}>{ROLES[role as Exclude<Role, 'eleve'>]?.nom ?? role}</div></div>
+              <button className="btn" onClick={() => go('compte')}><KeyRound size={16} /> Mon compte</button>
+              <button className="btn" onClick={onLogout}><LogOut size={16} /> Déconnexion</button>
+            </div>
+          ) : null}
+        </div>
+      </header>
       <nav className={`side${open ? ' open' : ''}`} aria-label="Menu principal">
-        <div className="brand"><div className="logo" aria-hidden="true">O</div><div><b>Ovolant</b><small>Espace admin</small></div></div>
-        {groupes.map((g) => (
-          <div key={g}>
-            {g ? <div className="group">{g}</div> : null}
-            {pages.filter((p) => (p.groupe ?? '') === g).map((p) => (
-              <button key={p.key} className={`nav${p.key === current.key ? ' on' : ''}`} onClick={() => go(p.key)} aria-current={p.key === current.key ? 'page' : undefined}>
-                <p.icon size={20} />{p.label}
-                {p.key === 'demandes' && resume.data?.demandesNouvelles ? <span className="count">{resume.data.demandesNouvelles}</span> : null}
-              </button>
-            ))}
-          </div>
-        ))}
+        {groupes.map((g) => {
+          const ferme = fermes.has(g)
+          return (
+            <div key={g}>
+              {g ? (
+                <button className={`group${ferme ? ' ferme' : ''}`} aria-expanded={!ferme} onClick={() => setFermes((f) => { const n = new Set(f); if (n.has(g)) n.delete(g); else n.add(g); return n })}>
+                  {g}<ChevronUp size={18} />
+                </button>
+              ) : null}
+              {!ferme ? pages.filter((p) => (p.groupe ?? '') === g).map((p) => (
+                <button key={p.key} className={`nav${p.key === current.key ? ' on' : ''}`} onClick={() => go(p.key)} aria-current={p.key === current.key ? 'page' : undefined}>
+                  <p.icon size={22} />{p.label}
+                  {compteur(p.key) ? <span className="count">{compteur(p.key)}</span> : null}
+                </button>
+              )) : null}
+            </div>
+          )
+        })}
       </nav>
       {open ? <div className="drawer-bg" style={{ zIndex: 14 }} onClick={() => setOpen(false)} /> : null}
       <main className="main">
-        <div className="top">
-          <button className="btn burger" onClick={() => setOpen(!open)} aria-label="Ouvrir le menu"><Menu size={20} /></button>
-          {PREVIEW ? <span className="demo">Aperçu · données de démonstration</span> : null}
-          <span className="muted"><ShieldCheck size={16} style={{ verticalAlign: '-3px' }} /> {ROLES[role as Exclude<Role, 'eleve'>]?.nom ?? role}</span>
-          <div className="avatar" title={`${u.prenom} ${u.nom}`}>{initiales}</div>
-          <button className="btn" onClick={onLogout}><LogOut size={18} /> Déconnexion</button>
-        </div>
         <El session={session} go={go} />
       </main>
     </div>
@@ -130,7 +189,7 @@ function Connexion({ onOk }: { onOk: (s: Session) => void }) {
   return (
     <div className="login">
       <form className="card" onSubmit={(e) => { e.preventDefault(); entrer(telephone, motDePasse) }}>
-        <div className="brand" style={{ padding: 0 }}><div className="logo" aria-hidden="true">O</div><div><b>Ovolant</b><small>Espace admin de l'équipe</small></div></div>
+        <Marque />
         <label>Téléphone<input id="telephone" inputMode="tel" autoComplete="username" value={telephone} onChange={(e) => setTelephone(e.target.value)} placeholder="07 00 00 00 00" /></label>
         <label>Mot de passe<input id="motDePasse" type="password" autoComplete="current-password" value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} /></label>
         {err ? <div className="msg err">{err}</div> : null}

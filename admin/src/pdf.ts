@@ -143,3 +143,26 @@ export async function recu(c: Commande, v: Versement) {
   doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(...GRIS).text('Reçu émis depuis l\'espace admin Ovolant. Accès illimité à la formation dès le premier versement.', 12, y + 9, { maxWidth: 124 })
   await enregistrer(doc, `recu-${v.recu}.pdf`)
 }
+
+/** Attestation de formation, format paysage, à remettre à l'élève. */
+export async function attestation(a: { numero: string; eleve: string; categorie: string; heures: number; lecons: number; mention: string; delivreLe: string; autoEcole?: string | null; parNom: string }) {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' })
+  doc.setDrawColor(...BLEU).setLineWidth(1.2).rect(10, 10, 277, 190)
+  doc.setLineWidth(0.3).rect(14, 14, 269, 182)
+  doc.setTextColor(...BLEU).setFont('helvetica', 'bold').setFontSize(22).text('Ovolant', 148.5, 34, { align: 'center' })
+  doc.setTextColor(...GRIS).setFont('helvetica', 'normal').setFontSize(10).text('Le code et la conduite, au même endroit', 148.5, 41, { align: 'center' })
+  doc.setTextColor(...ENCRE).setFont('helvetica', 'bold').setFontSize(30).text('Attestation de formation', 148.5, 66, { align: 'center' })
+  doc.setFont('helvetica', 'normal').setFontSize(13).text('Nous attestons que', 148.5, 84, { align: 'center' })
+  doc.setFont('helvetica', 'bold').setFontSize(26).text(a.eleve, 148.5, 100, { align: 'center' })
+  doc.setFont('helvetica', 'normal').setFontSize(13).text(`a suivi la formation au permis de conduire, catégorie ${a.categorie},`, 148.5, 116, { align: 'center' })
+  doc.text(`${a.autoEcole ? `avec ${a.autoEcole}, ` : ''}soit ${a.lecons} leçon${a.lecons > 1 ? 's' : ''} et ${a.heures} heure${a.heures > 1 ? 's' : ''} de conduite.`, 148.5, 124, { align: 'center' })
+  if (a.mention) doc.setFont('helvetica', 'italic').text(a.mention, 148.5, 136, { align: 'center', maxWidth: 220 })
+  doc.setFont('helvetica', 'normal').setFontSize(11).setTextColor(...GRIS)
+  doc.text(`Délivrée le ${new Date(a.delivreLe).toLocaleDateString('fr-FR', { dateStyle: 'long' })}`, 30, 170)
+  doc.text(`N° ${a.numero}`, 30, 177)
+  doc.text(`Pour l'équipe : ${a.parNom}`, 267, 170, { align: 'right' })
+  doc.setDrawColor(...GRIS).line(200, 182, 267, 182)
+  doc.setFontSize(8).text('Signature et cachet', 267, 187, { align: 'right' })
+  doc.text('Cette attestation résume la formation suivie. Elle ne remplace pas le permis de conduire.', 148.5, 193, { align: 'center' })
+  await enregistrer(doc, `attestation-${a.numero}.pdf`)
+}

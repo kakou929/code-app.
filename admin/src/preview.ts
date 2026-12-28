@@ -6,6 +6,9 @@ type B = Record<string, any> | undefined
 type Any = Record<string, any>
 const now = () => new Date().toISOString()
 import coursDefaut from './data/cours-defaut.json'
+import questionsDefaut from './data/questions-defaut.json'
+import seriesDefaut from './data/series-defaut.json'
+const ICONES_SERIES = ['traffic', 'driver', 'road', 'speed', 'priority', 'danger', 'firstAid', 'shield', 'key', 'doc', 'cours', 'conduite', 'bus', 'flag', 'pin', 'clock', 'bulb', 'star', 'users', 'rain']
 const ICONES_COURS = ['danger', 'priority', 'speed', 'firstAid', 'driver', 'road', 'traffic', 'rain', 'shield', 'key', 'doc', 'cours', 'conduite', 'bus', 'flag', 'pin', 'clock', 'bulb', 'star', 'users']
 const coursActuels = (): Any[] => db.cours ?? (coursDefaut as Any[]).map((c, i) => ({ ...c, couleur: null, ordre: i + 1, actif: true, lessons: c.lessons.map((l: Any, j: number) => ({ ...l, ordre: j + 1, actif: true })) }))
 const jour = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10) }
@@ -39,9 +42,39 @@ const db = {
     tempsMinutes: p * 7 + 15,
     panneauxVus: PANNEAUX.slice(0, Math.max(2, Math.round(p / 3))), leconsVues: LECONS.slice(0, Math.max(1, Math.round(p / 8))),
     examensListe: Array.from({ length: Math.round(p / 20) }, (_, k) => ({ le: ilYa(24 * (k + 1) + i), score: Math.min(40, Math.round(p * 0.4) - k), total: 40, secondes: 1500 + k * 60 })),
+    seriesListe: [{ le: ilYa(5 + i * 3), nom: 'Teste ton niveau', type: 'niveau', score: Math.min(10, Math.round(p / 10)), total: 10, secondes: 170 + i * 9 }, { le: ilYa(30 + i * 4), nom: ['Signalisation', 'Priorités', 'Vitesse et distances'][i % 3], type: 'serie', score: Math.min(8, Math.round(p / 12)), total: 8, secondes: 240 + i * 11 }],
     themes: [{ nom: 'Signalisation', vues: Math.round(p / 3), reussite: p }, { nom: 'Priorités', vues: Math.round(p / 4), reussite: Math.max(0, p - 10) }, { nom: 'Vitesse et distances', vues: Math.round(p / 5), reussite: Math.max(0, p - 5) }],
   } }])) as Record<string, Any>,
   cours: null as Any[] | null,
+  series: (seriesDefaut as Any[]).map((x, i) => ({ ...x, ordre: i + 1, actif: true })) as Any[],
+  questions: (questionsDefaut as Any[]).map((q, i) => ({ ...q, sign: q.sign ?? null, ordre: i + 1, actif: true })) as Any[],
+  notifications: [
+    { id: 'n1', titre: 'Bienvenue sur Ovolant', message: 'Révisez le code chaque jour et passez un examen blanc par semaine.', type: 'general', cible: 'tous', autoEcoleId: null, eleveId: null, creeLe: ilYa(24 * 9), par: 'u-admin', lues: { e0: ilYa(200), e1: ilYa(190), e3: ilYa(100) } },
+    { id: 'n2', titre: 'Promotion 35 000 F', message: 'Le code et la conduite à 35 000 F jusqu\'à la fin du mois.', type: 'promo', cible: 'tous', autoEcoleId: null, eleveId: null, creeLe: ilYa(30), par: 'u-gest', lues: { e0: ilYa(20) } },
+    { id: 'n3', titre: 'Examen blanc conseillé', message: 'Votre préparation progresse bien : passez un examen blanc cette semaine.', type: 'examen', cible: 'eleve', autoEcoleId: null, eleveId: 'e1', creeLe: ilYa(6), par: 'u-supp', lues: {} },
+  ] as Any[],
+  messages: [
+    { id: 'm1', eleveId: 'e0', de: 'eleve', par: 'e0', texte: 'Bonjour, quand puis-je commencer la conduite ?', creeLe: ilYa(26), lu: true },
+    { id: 'm2', eleveId: 'e0', de: 'equipe', par: 'u-supp', texte: 'Bonjour Awa, dès que vous avez 70/100 de préparation. Vous y êtes presque !', creeLe: ilYa(25), lu: true },
+    { id: 'm3', eleveId: 'e2', de: 'eleve', par: 'e2', texte: 'Je n\'arrive pas à voir mes erreurs dans l\'appli.', creeLe: ilYa(3), lu: false },
+    { id: 'm4', eleveId: 'e3', de: 'eleve', par: 'e3', texte: 'Merci pour le reçu.', creeLe: ilYa(40), lu: true },
+  ] as Any[],
+  attestations: [
+    { id: 'at1', numero: `OVO-ATT-${new Date().getFullYear()}-00001`, eleveId: 'e4', categorie: 'B', heures: 20, lecons: 14, mention: '', autoEcoleId: 'lagune', delivreLe: ilYa(24 * 4), par: 'u-admin' },
+  ] as Any[],
+  compteurAttestations: 1,
+  moniteurs: [
+    { id: 'mon1', prenom: 'Moniteur', nom: 'Exemple 1', telephone: '', autoEcoleId: 'lagune', categories: ['B'], actif: true },
+    { id: 'mon2', prenom: 'Monitrice', nom: 'Exemple 2', telephone: '', autoEcoleId: 'lagune', categories: ['A', 'B'], actif: true },
+    { id: 'mon3', prenom: 'Moniteur', nom: 'Exemple 3', telephone: '', autoEcoleId: 'plateau', categories: ['B', 'C'], actif: true },
+    { id: 'mon4', prenom: 'Monitrice', nom: 'Exemple 4', telephone: '', autoEcoleId: 'yop', categories: ['B'], actif: true },
+  ] as Any[],
+  vehicules: [
+    { id: 'v1', marque: 'Toyota', modele: 'Yaris', immatriculation: 'EXEMPLE-01', boite: 'manuelle', autoEcoleId: 'lagune', actif: true },
+    { id: 'v2', marque: 'Suzuki', modele: 'Swift', immatriculation: 'EXEMPLE-02', boite: 'automatique', autoEcoleId: 'lagune', actif: true },
+    { id: 'v3', marque: 'Hyundai', modele: 'i10', immatriculation: 'EXEMPLE-03', boite: 'manuelle', autoEcoleId: 'plateau', actif: true },
+    { id: 'v4', marque: 'Kia', modele: 'Picanto', immatriculation: 'EXEMPLE-04', boite: 'automatique', autoEcoleId: 'yop', actif: true },
+  ] as Any[],
   inscriptionsPromo: [
     { id: 'ip1', prenom: 'Fatou', nom: 'Bamba', telephone: '2250711223344', commune: 'Yopougon', categorie: 'B', message: 'Disponible le samedi.', offre: 'Code + conduite', prix: 35000, statut: 'a_rappeler', creeLe: ilYa(2) },
     { id: 'ip2', prenom: 'Koffi', nom: 'N\'Guessan', telephone: '2250566778899', commune: 'Abobo', categorie: 'B', message: '', offre: 'Code + conduite', prix: 35000, statut: 'a_rappeler', creeLe: ilYa(20) },
@@ -57,7 +90,7 @@ const db = {
   demandes: [
     { id: 'd1', eleveId: 'e0', type: 'inscription', autoEcoleId: 'lagune', offreId: 'lagune-b', date: jour(2), creneau: '09:00', message: 'Je suis disponible le matin', statut: 'nouvelle', reponse: '', creeLe: ilYa(2) },
     { id: 'd2', eleveId: 'e2', type: 'lecon', autoEcoleId: 'yop', date: jour(3), creneau: '15:30', message: '', statut: 'nouvelle', reponse: '', creeLe: ilYa(5) },
-    { id: 'd6', eleveId: 'e1', type: 'vehicule', boite: 'automatique', duree: 2, lieu: 'Cocody Angré, devant la pharmacie', depart: { lat: 5.3712, lng: -3.9892 }, arrivee: { lat: 5.3555, lng: -4.0063 }, distanceKm: 3.2, prixTrajet: 2000, autoEcoleId: 'lagune', date: jour(2), creneau: '09:00', message: '', statut: 'confirmee', reponse: '', creeLe: ilYa(3) },
+    { id: 'd6', eleveId: 'e1', type: 'vehicule', moniteurId: 'mon2', vehiculeId: 'v2', boite: 'automatique', duree: 2, lieu: 'Cocody Angré, devant la pharmacie', depart: { lat: 5.3712, lng: -3.9892 }, arrivee: { lat: 5.3555, lng: -4.0063 }, distanceKm: 3.2, prixTrajet: 2000, autoEcoleId: 'lagune', date: jour(2), creneau: '09:00', message: '', statut: 'confirmee', reponse: '', creeLe: ilYa(3) },
     { id: 'd3', eleveId: 'e3', type: 'inscription', autoEcoleId: 'plateau', offreId: 'plateau-b', date: jour(1), creneau: '10:00', message: '', statut: 'confirmee', reponse: 'Venez avec votre pièce d\'identité.', creeLe: ilYa(30) },
     { id: 'd4', eleveId: 'e1', type: 'lecon', autoEcoleId: 'lagune', date: jour(4), creneau: '17:00', message: 'Créneau du soir si possible', statut: 'nouvelle', reponse: '', creeLe: ilYa(8) },
     { id: 'd5', eleveId: 'e4', type: 'lecon', autoEcoleId: 'lagune', date: jour(-1), creneau: '07:00', message: '', statut: 'annulee', reponse: '', creeLe: ilYa(60) },
@@ -142,6 +175,8 @@ export function previewApi(path: string, method: string, b: B, token: string | n
         tempsMoyenMinutes: rs.length ? Math.round(rs.reduce((s, r) => s + (r.tempsMinutes ?? 0), 0) / rs.length) : null, examensPasses: rs.reduce((s, r) => s + (r.examens ?? 0), 0),
         paiementsEnAttente: e ? null : db.commandes.filter((c) => vue(c).statut === 'en_attente').length, encaisse: e ? null : db.commandes.reduce((s, c) => s + vue(c).paye, 0),
         promoARappeler: e ? null : db.inscriptionsPromo.filter((i: Any) => i.statut === 'a_rappeler').length,
+        messagesNonLus: db.messages.filter((m) => m.de === 'eleve' && !m.lu && el.some((x) => x.id === m.eleveId)).length,
+        attestations: db.attestations.filter((x) => el.some((y) => y.id === x.eleveId)).length,
         ...(() => {
           const jours = Array.from({ length: 14 }, (_, i) => new Date(Date.now() - (13 - i) * 86400000).toISOString().slice(0, 10))
           const vs = e ? null : db.commandes.flatMap((c: Any) => c.versements ?? [])
@@ -159,13 +194,15 @@ export function previewApi(path: string, method: string, b: B, token: string | n
       const u = role('admin', 'gestionnaire', 'support', 'ecole'); const e = ecoleDe(u)
       return db.demandes.filter((d) => !e || d.autoEcoleId === e).sort((a, c) => c.creeLe.localeCompare(a.creeLe)).map((d) => {
         const x = db.users.find((y) => y.id === d.eleveId); const a = db.ecoles.find((y) => y.id === d.autoEcoleId)
-        return { ...d, eleve: x ? { prenom: x.prenom, nom: x.nom, telephone: x.telephone } : null, autoEcole: a?.nom ?? '', offre: a?.offres?.find((o: Any) => o.id === d.offreId)?.titre ?? '' }
+        const m = db.moniteurs.find((y) => y.id === d.moniteurId); const v = db.vehicules.find((y) => y.id === d.vehiculeId)
+        return { ...d, eleve: x ? { prenom: x.prenom, nom: x.nom, telephone: x.telephone } : null, autoEcole: a?.nom ?? '', offre: a?.offres?.find((o: Any) => o.id === d.offreId)?.titre ?? '', moniteur: m ? { prenom: m.prenom, nom: m.nom } : null, vehicule: v ? { marque: v.marque, modele: v.modele, immatriculation: v.immatriculation } : null }
       })
     }
     case 'PATCH /gestion/demandes/:id': {
       const u = role('admin', 'gestionnaire', 'support', 'ecole'); const e = ecoleDe(u)
       const d = db.demandes.find((x) => x.id === id && (!e || x.autoEcoleId === e)) ?? fail(404, 'Demande introuvable.')
       if (d.statut === 'annulee') fail(409, 'L\'élève a annulé cette demande.')
+      for (const [cle, champ] of [['moniteurs', 'moniteurId'], ['vehicules', 'vehiculeId']] as const) if (b?.[champ]) { if (!db[cle].some((x) => x.id === b[champ] && x.autoEcoleId === d.autoEcoleId)) fail(400, 'Ce moniteur ou ce véhicule n\'est pas dans cette auto-école.'); d[champ] = b[champ] }
       d.statut = b?.statut; d.reponse = b?.reponse ?? ''; journal(u.id, `demande ${b?.statut}`, d.id)
       return d
     }
@@ -256,7 +293,7 @@ export function previewApi(path: string, method: string, b: B, token: string | n
     case 'GET /gestion/images': role('admin', 'gestionnaire'); return RUBRIQUES.map((r) => ({ ...r, image: db.images[r.cle]?.url ?? null, majLe: db.images[r.cle]?.majLe ?? null }))
     case 'PUT /gestion/images/:id': {
       role('admin', 'gestionnaire')
-      if (!RUBRIQUES.some((r) => r.cle === id) && !/^(cours|lecon)-[a-z0-9-]+$/.test(String(id))) fail(404, 'Rubrique inconnue.')
+      if (!RUBRIQUES.some((r) => r.cle === id) && !/^(cours|lecon|question)-[a-z0-9-]+$/.test(String(id))) fail(404, 'Rubrique inconnue.')
       if (!/^data:image\/(jpeg|png|webp);base64,/.test(String(b?.dataUrl ?? ''))) fail(400, 'Envoyez une image JPEG, PNG ou WebP.')
       db.images[id] = { url: b!.dataUrl, majLe: now() }
       journal(me!.id, `image changée : ${id}`, '')
@@ -295,6 +332,101 @@ export function previewApi(path: string, method: string, b: B, token: string | n
       const x = db.users.find((y) => y.id === id && y.role !== 'eleve') ?? fail(404, 'Membre introuvable.')
       const mdp = mdpProvisoire(); x.mdp = mdp; x.aChanger = true; journal(u.id, 'mot de passe réinitialisé', x.id)
       return { motDePasseProvisoire: mdp }
+    }
+    case 'GET /gestion/series': role('admin', 'gestionnaire'); return { icones: ICONES_SERIES, series: [...db.series].sort((a, c) => a.ordre - c.ordre).map((x) => ({ ...x, questions: db.questions.filter((q) => q.theme === x.id).length, actives: db.questions.filter((q) => q.theme === x.id && q.actif).length })) }
+    case 'POST /gestion/series': {
+      const u = role('admin', 'gestionnaire')
+      if (!String(b?.titre ?? '').trim()) fail(400, 'Nom : requis')
+      const sid = String(b!.titre).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || uid()
+      if (db.series.some((x) => x.id === sid)) fail(409, 'Une série porte déjà cet identifiant.')
+      const x = { id: sid, titre: String(b!.titre).trim(), icon: b!.icon, ordre: b!.ordre ?? db.series.length + 1, actif: b!.actif ?? true }
+      db.series.push(x); journal(u.id, 'série ajoutée', sid); return x
+    }
+    case 'PUT /gestion/series/:id': { const u = role('admin', 'gestionnaire'); const x = db.series.find((y) => y.id === id) ?? fail(404, 'Série introuvable.'); Object.assign(x, { titre: b?.titre, icon: b?.icon, ...(b?.ordre != null ? { ordre: b.ordre } : {}), actif: b?.actif ?? x.actif }); journal(u.id, 'série modifiée', x.id); return x }
+    case 'GET /gestion/questions': role('admin', 'gestionnaire'); return [...db.questions].sort((a, c) => a.ordre - c.ordre).map((q) => ({ ...q, image: db.images[`question-${q.id}`]?.url ?? null }))
+    case 'POST /gestion/questions': case 'PUT /gestion/questions/:id': {
+      const u = role('admin', 'gestionnaire')
+      const ch: string[] = (b?.choices ?? []).map((x: string) => String(x).trim())
+      if (!String(b?.q ?? '').trim() || !String(b?.why ?? '').trim() || ch.length < 2 || ch.some((x) => !x)) fail(400, 'Énoncé, explication et au moins 2 réponses sont requis.')
+      if (!(b?.good ?? []).length || b!.good.some((i: number) => i < 0 || i >= ch.length)) fail(400, 'Bonne réponse : hors de la liste')
+      const champs = { theme: b!.theme, q: String(b!.q).trim(), choices: ch, good: [...b!.good].sort(), why: String(b!.why).trim(), sign: b!.sign || null, actif: b!.actif ?? true }
+      if (id) { const x = db.questions.find((y) => y.id === id) ?? fail(404, 'Question introuvable.'); Object.assign(x, champs, b!.ordre != null ? { ordre: b!.ordre } : {}); journal(u.id, 'question modifiée', x.id); return x }
+      const x = { id: `q-${uid()}`, ...champs, ordre: b!.ordre ?? Math.max(0, ...db.questions.map((y) => y.ordre)) + 1 }
+      db.questions.push(x); journal(u.id, 'question ajoutée', x.id); return x
+    }
+    case 'DELETE /gestion/questions/:id': { const u = role('admin', 'gestionnaire'); db.questions = db.questions.filter((y) => y.id !== id); journal(u.id, 'question supprimée', String(id)); return { ok: true } }
+    case 'GET /gestion/tentatives': {
+      const u = role('admin', 'gestionnaire', 'support', 'ecole'); const e = ecoleDe(u)
+      const out: Any[] = []
+      for (const x of db.users.filter((y) => y.role === 'eleve' && (!e || y.autoEcoleId === e))) {
+        const r = db.progressions[x.id]?.resume; if (!r) continue
+        for (const t of r.examensListe ?? []) out.push({ eleveId: x.id, eleve: `${x.prenom} ${x.nom}`, serie: 'Examen blanc', type: 'examen', le: t.le, secondes: t.secondes, score: t.score, total: t.total })
+        for (const t of r.seriesListe ?? []) out.push({ eleveId: x.id, eleve: `${x.prenom} ${x.nom}`, serie: t.nom, type: t.type, le: t.le, secondes: t.secondes, score: t.score, total: t.total })
+      }
+      return out.map((t): Any => ({ ...t, pourcentage: Math.round(100 * t.score / t.total), reussi: t.type === 'examen' ? t.score >= 35 : t.score / t.total >= 0.8 })).sort((a, c) => c.le.localeCompare(a.le))
+    }
+    case 'GET /gestion/notifications': {
+      role('admin', 'gestionnaire', 'support')
+      const el = db.users.filter((x) => x.role === 'eleve')
+      const cible = (n: Any, x: Any) => n.cible === 'tous' || (n.cible === 'ecole' && x.autoEcoleId === n.autoEcoleId) || (n.cible === 'eleve' && x.id === n.eleveId)
+      const noms = new Map(db.users.map((x) => [x.id, `${x.prenom} ${x.nom}`]))
+      return [...db.notifications].sort((a, c) => c.creeLe.localeCompare(a.creeLe)).map((n) => {
+        const dest = el.filter((x) => cible(n, x))
+        return { ...n, destinataire: n.cible === 'tous' ? 'Tous les élèves' : n.cible === 'ecole' ? `Élèves de ${db.ecoles.find((a) => a.id === n.autoEcoleId)?.nom ?? ''}` : noms.get(n.eleveId) ?? '', destinataires: dest.length, lues: dest.filter((x) => n.lues?.[x.id]).length, parNom: noms.get(n.par) ?? '' }
+      })
+    }
+    case 'POST /gestion/notifications': {
+      const u = role('admin', 'gestionnaire', 'support')
+      if (!String(b?.titre ?? '').trim() || !String(b?.message ?? '').trim()) fail(400, 'Titre et message : requis')
+      const n = { id: uid(), titre: b!.titre.trim(), message: b!.message.trim(), type: b!.type, cible: b!.cible, autoEcoleId: b!.autoEcoleId ?? null, eleveId: b!.eleveId ?? null, creeLe: now(), par: u.id, lues: {} }
+      db.notifications.push(n); journal(u.id, 'notification envoyée', n.id); return n
+    }
+    case 'DELETE /gestion/notifications/:id': role('admin', 'gestionnaire', 'support'); db.notifications = db.notifications.filter((n) => n.id !== id); return { ok: true }
+    case 'GET /gestion/messages': {
+      const u = role('admin', 'gestionnaire', 'support', 'ecole'); const e = ecoleDe(u)
+      const fils = new Map<string, Any>()
+      for (const m of [...db.messages].sort((a, c) => a.creeLe.localeCompare(c.creeLe))) {
+        const x = db.users.find((y) => y.id === m.eleveId); if (!x || (e && x.autoEcoleId !== e)) continue
+        const f = fils.get(x.id) ?? { eleveId: x.id, eleve: `${x.prenom} ${x.nom}`, telephone: x.telephone, nombre: 0, nonLus: 0, dernier: null }
+        f.nombre++; if (m.de === 'eleve' && !m.lu) f.nonLus++; f.dernier = { texte: m.texte, de: m.de, creeLe: m.creeLe, lu: m.lu }; fils.set(x.id, f)
+      }
+      return [...fils.values()].sort((a, c) => c.dernier.creeLe.localeCompare(a.dernier.creeLe))
+    }
+    case 'GET /gestion/messages/:id': {
+      role('admin', 'gestionnaire', 'support', 'ecole')
+      const x = db.users.find((y) => y.id === id) ?? fail(404, 'Élève introuvable.')
+      const noms = new Map(db.users.map((y) => [y.id, `${y.prenom} ${y.nom}`]))
+      db.messages.forEach((m) => { if (m.eleveId === id && m.de === 'eleve') m.lu = true })
+      return { eleve: { id, nom: `${x.prenom} ${x.nom}`, telephone: x.telephone }, messages: db.messages.filter((m) => m.eleveId === id).sort((a, c) => a.creeLe.localeCompare(c.creeLe)).map((m) => ({ id: m.id, de: m.de, texte: m.texte, creeLe: m.creeLe, lu: m.lu, parNom: m.de === 'equipe' ? noms.get(m.par) ?? null : null })) }
+    }
+    case 'POST /gestion/messages/:id': {
+      const u = role('admin', 'gestionnaire', 'support', 'ecole')
+      if (!String(b?.texte ?? '').trim()) fail(400, 'Message : requis')
+      db.messages.forEach((m) => { if (m.eleveId === id && m.de === 'eleve') m.lu = true })
+      const m = { id: uid(), eleveId: id, de: 'equipe', par: u.id, texte: String(b!.texte).trim(), creeLe: now(), lu: false }
+      db.messages.push(m); return m
+    }
+    case 'GET /gestion/attestations': {
+      const u = role('admin', 'gestionnaire', 'support', 'ecole'); const e = ecoleDe(u)
+      const noms = new Map(db.users.map((y) => [y.id, `${y.prenom} ${y.nom}`]))
+      return db.attestations.filter((a) => !e || a.autoEcoleId === e).sort((a, c) => c.delivreLe.localeCompare(a.delivreLe)).map((a) => ({ ...a, eleve: noms.get(a.eleveId) ?? '', parNom: noms.get(a.par) ?? '' }))
+    }
+    case 'POST /gestion/attestations': {
+      const u = role('admin', 'gestionnaire', 'ecole')
+      const x = db.users.find((y) => y.id === b?.eleveId && y.role === 'eleve') ?? fail(404, 'Élève introuvable.')
+      db.compteurAttestations++
+      const a = { id: uid(), numero: `OVO-ATT-${new Date().getFullYear()}-${String(db.compteurAttestations).padStart(5, '0')}`, eleveId: x.id, categorie: b!.categorie, heures: b!.heures, lecons: b!.lecons, mention: b!.mention ?? '', autoEcoleId: x.autoEcoleId ?? null, delivreLe: now(), par: u.id }
+      db.attestations.push(a); journal(u.id, 'attestation délivrée', x.id)
+      return { ...a, eleve: `${x.prenom} ${x.nom}`, parNom: `${u.prenom} ${u.nom}` }
+    }
+    case 'GET /gestion/moniteurs': case 'GET /gestion/vehicules': { const u = role('admin', 'gestionnaire', 'support', 'ecole'); const e = ecoleDe(u); return db[res as 'moniteurs' | 'vehicules'].filter((x) => !e || x.autoEcoleId === e) }
+    case 'POST /gestion/moniteurs': case 'POST /gestion/vehicules': case 'PUT /gestion/moniteurs/:id': case 'PUT /gestion/vehicules/:id': {
+      const u = role('admin', 'gestionnaire', 'ecole'); const e = ecoleDe(u)
+      const liste = db[res as 'moniteurs' | 'vehicules']
+      if (e && b?.autoEcoleId !== e) fail(400, 'Auto-école : auto-école inconnue')
+      if (id) { const x = liste.find((y) => y.id === id && (!e || y.autoEcoleId === e)) ?? fail(404, 'Introuvable.'); Object.assign(x, b); return x }
+      const x = { id: uid(), ...b, actif: b?.actif ?? true }
+      liste.push(x); journal(u.id, `${res === 'moniteurs' ? 'moniteur' : 'véhicule'} ajouté`, x.id); return x
     }
     case 'GET /gestion/journal': {
       role('admin')

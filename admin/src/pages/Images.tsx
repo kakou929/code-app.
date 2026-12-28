@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import { ImageUp, RotateCcw } from 'lucide-react'
 import { api, envoyerImage, urlImage } from '../api'
-import { useLoad, Loading, Err, Msg, Confirm } from '../ui'
+import { useLoad, Loading, Err, Msg, Confirm, PageHead } from '../ui'
 
 type Rubrique = { cle: string; nom: string; ou: string; image: string | null; majLe: string | null }
 
@@ -48,8 +48,7 @@ export default function Images() {
 
   return (
     <>
-      <h1>Images des rubriques</h1>
-      <p className="muted" style={{ marginTop: -6, maxWidth: 680 }}>Changez l'image de chaque rubrique de l'appli élèves. Sans image choisie, l'appli garde son illustration d'origine. Formats acceptés : JPEG, PNG ou WebP.</p>
+      <PageHead trail={['Images des rubriques', 'Liste']} title="Images des rubriques" sub="Changez l'image de chaque rubrique de l'appli élèves. Sans image choisie, l'appli garde son illustration d'origine. Formats : JPEG, PNG ou WebP." />
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => envoyer(e.target.files?.[0])} />
       <Msg msg={msg} />
       {l.error ? <Err e={l.error} retry={l.reload} /> : !l.data ? <Loading /> : (

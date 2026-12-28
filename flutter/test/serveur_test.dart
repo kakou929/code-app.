@@ -156,4 +156,54 @@ void main() {
     expect(s.content.chapters.first.couleur, '#E11D48');
     expect(s.content.lessons.any((l) => l.id == 'documents'), isTrue);
   }, skip: skip, timeout: const Timeout(Duration(seconds: 30)));
+
+  test('question ajoutée, notification, message, attestation et moniteur affecté : de l\'admin à l\'appli', () async {
+    final api = HttpBackend(url);
+    final admin = await api.call('POST', '/auth/connexion', body: {'telephone': Platform.environment['ADMIN_TELEPHONE'], 'motDePasse': Platform.environment['ADMIN_MOT_DE_PASSE']});
+    final ja = admin['jeton'] as String;
+    final series = (await api.call('GET', '/gestion/series', jeton: ja) as Map)['series'] as List;
+    final serie = series.first['id'];
+    await api.call('POST', '/gestion/questions', body: {'theme': serie, 'q': 'Question de test ajoutée dans l\'admin ?', 'choices': ['Oui', 'Non'], 'good': [0], 'why': 'Test.'}, jeton: ja);
+
+    final s = AppState(content: contenu(), storage: Storage(), backend: api);
+    await s.charger();
+    await Future<void>.delayed(const Duration(seconds: 2));
+    expect(s.questions.any((q) => q.q == 'Question de test ajoutée dans l\'admin ?'), isTrue);
+
+    final tel = '01${DateTime.now().millisecondsSinceEpoch % 100000000}'.padRight(10, '0');
+    await s.inscription(prenom: 'Yao', nom: 'Test', telephone: tel, motDePasse: 'essai1234', categorie: 'B');
+    final ecoleId = s.autoEcoles.first.id;
+    await s.saveProfil(Profil(prenom: 'Yao', nom: 'Test', telephone: tel, categorie: 'B', autoEcoleId: ecoleId));
+    final moi = s.session!.utilisateur['id'];
+
+    // Série terminée : envoyée dans le relevé, vue dans les tentatives.
+    s.saveSerie(SerieResult(at: DateTime.now().millisecondsSinceEpoch, nom: 'Série test', type: 'serie', score: 8, total: 10, secondes: 120));
+    await Future<void>.delayed(const Duration(seconds: 5));
+    final tentatives = await api.call('GET', '/gestion/tentatives', jeton: ja) as List;
+    expect(tentatives.any((t) => t['eleveId'] == moi && t['serie'] == 'Série test' && t['reussi'] == true), isTrue);
+
+    await api.call('POST', '/gestion/notifications', body: {'titre': 'Rappel', 'message': 'Examen blanc samedi.', 'type': 'rappel', 'cible': 'eleve', 'eleveId': moi}, jeton: ja);
+    await s.envoyerMessage('Bonjour, une question sur la conduite.');
+    await api.call('POST', '/gestion/messages/$moi', body: {'texte': 'Bonjour, nous vous rappelons.'}, jeton: ja);
+    await api.call('POST', '/gestion/attestations', body: {'eleveId': moi, 'categorie': 'B', 'heures': 20, 'lecons': 15}, jeton: ja);
+    await s.rafraichirEchanges();
+    expect(s.notificationsNonLues, 1);
+    expect(s.messagesNonLus, 1);
+    expect(s.attestations.single.numero, startsWith('OVO-ATT-'));
+    await s.marquerNotificationsLues();
+    await s.marquerMessagesLus();
+    await s.rafraichirEchanges();
+    expect((s.notificationsNonLues, s.messagesNonLus), (0, 0));
+
+    // Moniteur et véhicule affectés à une commande de véhicule.
+    final demain = dayKey(DateTime.now().add(const Duration(days: 2)));
+    final d = await s.addDemande(Demande(id: 'x', type: TypeDemande.vehicule, autoEcoleId: ecoleId, date: demain, creneau: '10:00', boite: 'manuelle', duree: 1));
+    final mons = (await api.call('GET', '/gestion/moniteurs', jeton: ja) as List).where((m) => m['autoEcoleId'] == ecoleId).toList();
+    final vehs = (await api.call('GET', '/gestion/vehicules', jeton: ja) as List).where((v) => v['autoEcoleId'] == ecoleId && v['boite'] == 'manuelle').toList();
+    await api.call('PATCH', '/gestion/demandes/${d.id}', body: {'statut': 'confirmee', 'moniteurId': mons.first['id'], 'vehiculeId': vehs.first['id']}, jeton: ja);
+    await s.rafraichirDemandes();
+    final vue = s.conduite.demandes.firstWhere((x) => x.id == d.id);
+    expect(vue.moniteur, isNotNull);
+    expect(vue.vehicule, contains(vehs.first['immatriculation']));
+  }, skip: skip, timeout: const Timeout(Duration(seconds: 40)));
 }

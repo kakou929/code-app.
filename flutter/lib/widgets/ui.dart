@@ -385,7 +385,7 @@ class Empty extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CCard(
         padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: S.xxl),
-        child: Column(children: [
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
           AppIcon(illus, size: 56),
           const SizedBox(height: S.sm),
           Text(title, style: T.h3, textAlign: TextAlign.center),

@@ -1,30 +1,26 @@
 // Paiements des élèves : formules choisies dans l'appli, versements enregistrés, reçus PDF.
 // Enregistrer un versement crée le reçu et ouvre l'accès illimité de l'élève dans l'appli.
 import { useState } from 'react'
-import { FileDown, Plus, Search } from 'lucide-react'
+import { FileDown, Plus } from 'lucide-react'
 import { api, dateFr, fcfa, telFr, MOYENS, type Commande } from '../api'
-import { useLoad, Loading, Err, Table, Modal, Msg } from '../ui'
+import { useLoad, Loading, Err, Table, Modal, Msg, PageHead } from '../ui'
 import { recu } from '../pdf'
 
 const STATUT: Record<Commande['statut'], [string, string]> = { en_attente: ['En attente', 'b-yellow'], en_cours: ['En cours', 'b-blue'], payee: ['Payée', 'b-green'] }
 
 export default function Paiements() {
   const { data, error, reload } = useLoad<Commande[]>('/gestion/paiements')
-  const [q, setQ] = useState('')
   const [fiche, setFiche] = useState<Commande | null>(null)
   if (error) return <Err e={error} retry={reload} />
   if (!data) return <Loading />
-  const list = data.filter((c) => `${c.eleveNom} ${c.eleveTelephone} ${c.formule}`.toLowerCase().includes(q.toLowerCase()))
   const encaisse = data.reduce((s, c) => s + c.paye, 0)
   const attendu = data.reduce((s, c) => s + c.reste, 0)
   const ouverte = fiche ? data.find((c) => c.id === fiche.id) ?? fiche : null
   return (
     <>
-      <div className="row between"><h1>Paiements</h1>
-        <div className="search" style={{ width: 280, maxWidth: '100%' }}><Search size={18} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un élève" aria-label="Rechercher un paiement" /></div>
-      </div>
-      <p className="muted" style={{ marginTop: -6 }}>Encaissé : <b>{fcfa(encaisse)}</b> · Reste à encaisser : <b>{fcfa(attendu)}</b>. Quand un élève a payé, enregistrez le versement : son reçu est créé et son accès illimité s'ouvre dans l'appli.</p>
-      <Table rows={list} onRow={setFiche} empty="Les formules choisies par les élèves dans l'appli apparaîtront ici." cols={[
+      <PageHead trail={['Paiements', 'Liste']} title="Paiements et reçus" sub={<>Encaissé : <b>{fcfa(encaisse)}</b> · Reste à encaisser : <b>{fcfa(attendu)}</b></>} />
+      <p className="muted" style={{ marginTop: -14, marginBottom: 20 }}>Quand un élève a payé, enregistrez le versement : son reçu est créé et son accès illimité s'ouvre dans l'appli.</p>
+      <Table rows={data} onRow={setFiche} search={(c) => `${c.eleveNom} ${c.eleveTelephone} ${c.formule}`} filtres={[{ label: 'Statut', options: [['en_attente', 'En attente'], ['en_cours', 'En cours'], ['payee', 'Payée']], test: (c, v) => c.statut === v }]} empty="Les formules choisies par les élèves dans l'appli apparaîtront ici." cols={[
         { h: 'Élève', c: (c) => <><b>{c.eleveNom}</b><div className="muted" style={{ fontSize: 13 }}>{telFr(c.eleveTelephone)}</div></> },
         { h: 'Formule', c: (c) => <>{c.formule}<div className="muted" style={{ fontSize: 13 }}>{c.mode === '3x' ? `En ${c.echeancier.length} fois` : 'En une fois'}</div></> },
         { h: 'Payé', c: (c) => `${fcfa(c.paye)} / ${fcfa(c.total)}` },

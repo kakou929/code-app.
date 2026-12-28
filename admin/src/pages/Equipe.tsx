@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { UserPlus, KeyRound, Copy } from 'lucide-react'
 import { api, dateHeure, telFr, ROLES, type Membre, type AutoEcole, type Role } from '../api'
-import { useLoad, useAction, Loading, Err, Msg, Table, Modal, Confirm } from '../ui'
+import { useLoad, useAction, Loading, Err, Msg, Table, Modal, Confirm, PageHead } from '../ui'
 import type { PageProps } from '../App'
 
 type RoleEquipe = Exclude<Role, 'eleve'>
@@ -18,11 +18,11 @@ export default function Equipe({ session }: PageProps) {
   const actifs = data.filter((m) => m.actif)
   return (
     <>
-      <div className="row between"><h1>Mon équipe · {actifs.length} membre{actifs.length > 1 ? 's' : ''} actif{actifs.length > 1 ? 's' : ''}</h1><button className="btn accent" onClick={() => setAjout(true)}><UserPlus size={18} /> Ajouter un membre</button></div>
+      <PageHead trail={['Mon équipe', 'Liste']} title="Mon équipe" sub={`${actifs.length} membre${actifs.length > 1 ? 's' : ''} actif${actifs.length > 1 ? 's' : ''}`}><button className="btn accent" onClick={() => setAjout(true)}><UserPlus size={18} /> Ajouter un membre</button></PageHead>
       <div className="roles">
         {ORDRE.map((r) => <div key={r} className="card"><b>{ROLES[r].nom} · {actifs.filter((m) => m.role === r).length}</b><span className="muted">{ROLES[r].texte}</span></div>)}
       </div>
-      <Table rows={data} onRow={setFiche} cols={[
+      <Table rows={data} onRow={setFiche} search={(m) => `${m.prenom} ${m.nom} ${m.telephone}`} filtres={[{ label: 'Rôle', options: ORDRE.map((r) => [r, ROLES[r].nom]), test: (m, v) => m.role === v }]} cols={[
         { h: 'Membre', c: (m) => <><b>{m.prenom} {m.nom}</b>{m.id === session.utilisateur.id ? <span className="muted"> (vous)</span> : null}</> },
         { h: 'Rôle', c: (m) => <span className={`badge ${m.role === 'admin' ? 'b-yellow' : 'b-blue'}`}>{ROLES[m.role as RoleEquipe]?.nom}{m.autoEcole ? ` · ${m.autoEcole}` : ''}</span> },
         { h: 'Téléphone', c: (m) => telFr(m.telephone) },

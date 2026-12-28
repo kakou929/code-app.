@@ -309,3 +309,105 @@ test('cours de théorie : modifiés dans l\'espace admin, lus par l\'appli, imag
   const lu2 = (await request(app).get('/api/cours')).body.cours;
   assert.match(lu2[0].lessons[0].image, /^\/api\/images\/lecon-documents\?v=/);
 });
+
+test('questions et séries : modifiées dans l\'espace admin, lues par l\'appli', async () => {
+  const pub = await request(app).get('/api/contenu/questions');
+  assert.equal(pub.status, 200);
+  assert.equal(pub.body.personnalises, false);
+  const nb = pub.body.questions.length;
+  assert.ok(nb > 50 && pub.body.series.length > 3);
+  const auth = { Authorization: `Bearer ${adminTok}` };
+  assert.equal((await request(app).get('/api/gestion/questions').set('Authorization', `Bearer ${ecoleTok}`)).status, 403);
+  const serie = pub.body.series[0].id;
+  // Bonne réponse hors de la liste : refusée.
+  assert.equal((await request(app).post('/api/gestion/questions').set(auth).send({ theme: serie, q: 'Question ?', choices: ['Oui', 'Non'], good: [2], why: 'Parce que.' })).status, 400);
+  const q = await request(app).post('/api/gestion/questions').set(auth).send({ theme: serie, q: 'Faut-il allumer ses feux la nuit ?', choices: ['Oui', 'Non'], good: [0], why: 'Pour voir et être vu.' });
+  assert.equal(q.status, 201);
+  let p = await request(app).get('/api/contenu/questions');
+  assert.equal(p.body.questions.length, nb + 1);
+  assert.ok(p.body.questions.some((x) => x.id === q.body.id && x.q === 'Faut-il allumer ses feux la nuit ?'));
+  // Question désactivée puis série désactivée : plus envoyées à l'appli.
+  assert.equal((await request(app).put(`/api/gestion/questions/${q.body.id}`).set(auth).send({ theme: serie, q: 'Faut-il allumer ses feux la nuit ?', choices: ['Oui', 'Non'], good: [0], why: 'Pour voir.', actif: false })).status, 200);
+  p = await request(app).get('/api/contenu/questions');
+  assert.equal(p.body.questions.length, nb);
+  const s = (await request(app).get('/api/gestion/series').set(auth)).body.series.find((x) => x.id === serie);
+  assert.ok(s.questions >= 1);
+  assert.equal((await request(app).put(`/api/gestion/series/${serie}`).set(auth).send({ titre: s.titre, icon: s.icon, actif: false })).status, 200);
+  p = await request(app).get('/api/contenu/questions');
+  assert.ok(!p.body.series.some((x) => x.id === serie));
+  assert.ok(!p.body.questions.some((x) => x.theme === serie));
+  await request(app).put(`/api/gestion/series/${serie}`).set(auth).send({ titre: s.titre, icon: s.icon, actif: true });
+  assert.equal((await request(app).delete(`/api/gestion/questions/${q.body.id}`).set(auth)).status, 200);
+});
+
+test('tentatives, notifications, messages et attestations', async () => {
+  const el = await request(app).post('/api/auth/inscription').send({ prenom: 'Essai', nom: 'Suivi', telephone: '0505050599', motDePasse: 'eleve-secret-9' });
+  const tok = el.body.jeton;
+  const id = el.body.utilisateur.id;
+  const e = { Authorization: `Bearer ${tok}` };
+  const a = { Authorization: `Bearer ${adminTok}` };
+  await request(app).patch('/api/moi').set(e).send({ autoEcoleId: 'lagune' });
+  await request(app).put('/api/moi/progression').set(e).send({ etat: {}, resume: { preparation: 40, vues: 20, reussies: 15, examens: 1, lecons: 2, heuresConduite: 0,
+    examensListe: [{ le: '2026-12-20T10:00:00.000Z', score: 36, total: 40, secondes: 1500 }],
+    seriesListe: [{ le: '2026-12-21T10:00:00.000Z', nom: 'Teste ton niveau', type: 'niveau', score: 7, total: 10, secondes: 180 }] } });
+  const t = await request(app).get('/api/gestion/tentatives').set(a);
+  const mes = t.body.filter((x) => x.eleveId === id);
+  assert.equal(mes.length, 2);
+  assert.deepEqual(mes.map((x) => [x.serie, x.pourcentage, x.reussi]), [['Teste ton niveau', 70, false], ['Examen blanc', 90, true]]);
+
+  // Notification à tous puis lue par l'élève.
+  assert.equal((await request(app).post('/api/gestion/notifications').set(a).send({ titre: 'Bienvenue', message: 'Bonne révision', type: 'general', cible: 'eleve' })).status, 400);
+  const n = await request(app).post('/api/gestion/notifications').set(a).send({ titre: 'Bienvenue', message: 'Bonne révision', type: 'general', cible: 'eleve', eleveId: id });
+  assert.equal(n.status, 201);
+  let mn = await request(app).get('/api/moi/notifications').set(e);
+  assert.deepEqual(mn.body.map((x) => [x.titre, x.lu]), [['Bienvenue', false]]);
+  await request(app).post('/api/moi/notifications/lues').set(e);
+  mn = await request(app).get('/api/moi/notifications').set(e);
+  assert.equal(mn.body[0].lu, true);
+  const ln = (await request(app).get('/api/gestion/notifications').set(a)).body.find((x) => x.id === n.body.id);
+  assert.equal(ln.lues, 1);
+
+  // Messages : l'élève écrit, l'auto-école de l'élève répond, une autre ne voit rien.
+  assert.equal((await request(app).post('/api/moi/messages').set(e).send({ texte: 'Bonjour, quand commence la conduite ?' })).status, 201);
+  const fils = await request(app).get('/api/gestion/messages').set({ Authorization: `Bearer ${ecoleTok}` });
+  const f = fils.body.find((x) => x.eleveId === id);
+  assert.equal(f.nonLus, 1);
+  assert.equal((await request(app).post(`/api/gestion/messages/${id}`).set({ Authorization: `Bearer ${ecoleTok}` }).send({ texte: 'Dès lundi.' })).status, 201);
+  const m = await request(app).get('/api/moi/messages').set(e);
+  assert.deepEqual(m.body.map((x) => [x.de, x.texte]), [['eleve', 'Bonjour, quand commence la conduite ?'], ['equipe', 'Dès lundi.']]);
+  assert.equal((await request(app).get('/api/gestion/messages').set(a)).body.find((x) => x.eleveId === id).nonLus, 0);
+
+  // Attestation de formation.
+  const at = await request(app).post('/api/gestion/attestations').set(a).send({ eleveId: id, categorie: 'B', heures: 20, lecons: 12 });
+  assert.equal(at.status, 201);
+  assert.match(at.body.numero, /^OVO-ATT-\d{4}-\d{5}$/);
+  assert.equal((await request(app).get('/api/moi/attestations').set(e)).body.length, 1);
+  // Suppression du compte : messages et attestations effacés.
+  await request(app).delete('/api/moi').set(e);
+  assert.ok(!(await request(app).get('/api/gestion/messages').set(a)).body.some((x) => x.eleveId === id));
+  assert.ok(!(await request(app).get('/api/gestion/attestations').set(a)).body.some((x) => x.eleveId === id));
+});
+
+test('moniteurs et véhicules : par auto-école, affectés à une commande et visibles par l\'élève', async () => {
+  const a = { Authorization: `Bearer ${adminTok}` };
+  const eco = { Authorization: `Bearer ${ecoleTok}` };
+  const mons = await request(app).get('/api/gestion/moniteurs').set(eco);
+  assert.ok(mons.body.length >= 1 && mons.body.every((x) => x.autoEcoleId === 'lagune'));
+  // Une auto-école ne crée pas de moniteur chez une autre.
+  assert.equal((await request(app).post('/api/gestion/moniteurs').set(eco).send({ prenom: 'X', nom: 'Y', autoEcoleId: 'plateau' })).status, 400);
+  const v = await request(app).post('/api/gestion/vehicules').set(eco).send({ marque: 'Toyota', modele: 'Corolla', immatriculation: 'TEST-99', boite: 'manuelle', autoEcoleId: 'lagune' });
+  assert.equal(v.status, 201);
+  const el = await request(app).post('/api/auth/inscription').send({ prenom: 'Essai', nom: 'Parc', telephone: '0505050598', motDePasse: 'eleve-secret-8' });
+  const e = { Authorization: `Bearer ${el.body.jeton}` };
+  await request(app).patch('/api/moi').set(e).send({ autoEcoleId: 'lagune' });
+  const d = await request(app).post('/api/moi/demandes').set(e).send({ type: 'vehicule', autoEcoleId: 'lagune', date: demain(), creneau: '09:00', boite: 'manuelle', duree: 1 });
+  assert.equal(d.status, 201);
+  const autre = (await request(app).get('/api/gestion/vehicules').set(a)).body.find((x) => x.autoEcoleId === 'plateau');
+  assert.equal((await request(app).patch(`/api/gestion/demandes/${d.body.id}`).set(eco).send({ statut: 'confirmee', vehiculeId: autre.id })).status, 400);
+  const ok = await request(app).patch(`/api/gestion/demandes/${d.body.id}`).set(eco).send({ statut: 'confirmee', moniteurId: mons.body[0].id, vehiculeId: v.body.id });
+  assert.equal(ok.status, 200);
+  const vue = (await request(app).get('/api/moi/demandes').set(e)).body.find((x) => x.id === d.body.id);
+  assert.deepEqual(vue.vehicule, { marque: 'Toyota', modele: 'Corolla', immatriculation: 'TEST-99', boite: 'manuelle' });
+  assert.equal(vue.moniteur.prenom, mons.body[0].prenom);
+  assert.equal(vue.moniteur.telephone, undefined);
+});

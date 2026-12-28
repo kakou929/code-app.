@@ -1,5 +1,5 @@
 import { dateHeure, type Ligne } from '../api'
-import { useLoad, Loading, Err, Table } from '../ui'
+import { useLoad, Loading, Err, Table, PageHead } from '../ui'
 
 const MOTS: [RegExp, string][] = [[/confirmee/g, 'confirmée'], [/refusee/g, 'refusée'], [/\becole\b/g, 'auto-école'], [/\bgestionnaire\b/g, 'gestionnaire'], [/\badmin\b/g, 'administrateur']]
 const joli = (a: string) => { const t = MOTS.reduce((s, [r, v]) => s.replace(r, v), a); return t.charAt(0).toUpperCase() + t.slice(1) }
@@ -10,9 +10,8 @@ export default function Journal() {
   if (!data) return <Loading />
   return (
     <>
-      <h1>Historique des actions</h1>
-      <p className="muted" style={{ marginTop: -12 }}>Qui a fait quoi dans l'espace admin : connexions, demandes traitées, équipe, auto-écoles.</p>
-      <Table rows={data} empty="Rien pour le moment." cols={[
+      <PageHead trail={['Historique', 'Liste']} title="Historique des actions" sub="Qui a fait quoi dans l'espace admin : connexions, demandes traitées, équipe, auto-écoles." />
+      <Table rows={data} empty="Rien pour le moment." search={(l) => `${l.parNom} ${l.action} ${l.cibleNom ?? ''}`} cols={[
         { h: 'Quand', c: (l) => dateHeure(l.at) },
         { h: 'Qui', c: (l) => <b>{l.parNom}</b> },
         { h: 'Action', c: (l) => joli(l.action) },

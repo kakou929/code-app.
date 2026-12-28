@@ -10,6 +10,7 @@ import '../../widgets/ui.dart';
 import 'compte.dart';
 import 'conditions.dart';
 import 'edit_profil.dart';
+import 'echanges.dart';
 import 'releve.dart';
 import '../conduite/nos_offres.dart';
 import '../conduite/paiement.dart';
@@ -76,6 +77,22 @@ class _ProfilHomeState extends State<ProfilHome> {
                 : s.commandeEnCours!.reste > 0 ? 'Reste à payer : ${fcfa(s.commandeEnCours!.reste)} · reçus' : 'Payée · voir mes reçus',
             onTap: () => ouvrir(context, s.commandeEnCours == null ? const NosOffres() : const PaiementScreen()),
           ),
+          const Section("L'équipe et moi"),
+          RowTile(
+            illus: 'ilMegaphone',
+            title: 'Notifications',
+            subtitle: s.notificationsNonLues > 0 ? '${s.notificationsNonLues} nouvelle${s.notificationsNonLues > 1 ? 's' : ''}' : 'Annonces et rappels de l\'équipe',
+            right: s.notificationsNonLues > 0 ? CBadge('${s.notificationsNonLues}') : null,
+            onTap: () => ouvrirPleinEcran(context, const NotificationsScreen()),
+          ),
+          RowTile(
+            illus: 'ilHeadset',
+            title: "Écrire à l'équipe",
+            subtitle: s.messagesNonLus > 0 ? '${s.messagesNonLus} réponse${s.messagesNonLus > 1 ? 's' : ''} à lire' : 'Une question ? Réponse dans l\'appli',
+            right: s.messagesNonLus > 0 ? CBadge('${s.messagesNonLus}') : null,
+            onTap: () => ouvrirPleinEcran(context, const MessagesScreen()),
+          ),
+          if (s.attestations.isNotEmpty) AttestationsListe(attestations: s.attestations),
         ],
         const Section('Ma progression'),
         RowTile(illus: 'ilChart', title: 'Mon relevé', subtitle: 'Résultats, temps passé, panneaux et leçons vus', onTap: () => ouvrir(context, const ReleveScreen())),

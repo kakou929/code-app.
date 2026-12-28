@@ -10,10 +10,14 @@ class Question {
   final List<String> choices;
   final List<int> good;
   final String? sign;
-  const Question({required this.id, required this.theme, required this.q, required this.choices, required this.good, required this.why, this.sign});
+
+  /// Image ajoutée dans l'espace admin (adresse complète), sinon rien.
+  final String? image;
+  const Question({required this.id, required this.theme, required this.q, required this.choices, required this.good, required this.why, this.sign, this.image});
   factory Question.fromJson(Json j) => Question(
-        id: j['id'], theme: j['theme'], q: j['q'], why: j['why'], sign: j['sign'],
-        choices: List<String>.from(j['choices']), good: List<int>.from(j['good']));
+        id: j['id'], theme: j['theme'], q: j['q'], why: j['why'], sign: j['sign'], image: j['image'],
+        choices: List<String>.from(j['choices']), good: [for (final g in j['good'] as List) (g as num).round()]);
+  Question avecImage(String Function(String) absolu) => image == null ? this : Question(id: id, theme: theme, q: q, choices: choices, good: good, why: why, sign: sign, image: absolu(image!));
   bool get multi => good.length > 1;
 }
 
@@ -139,6 +143,41 @@ class ExamResult {
   Json toJson() => {'at': at, 'score': score, 'total': total, 'secondes': secondes, 'ids': ids, 'wrong': wrong};
 }
 
+class SerieResult {
+  final int at, score, total, secondes;
+  final String nom, type;
+  const SerieResult({required this.at, required this.nom, required this.type, required this.score, required this.total, required this.secondes});
+  factory SerieResult.fromJson(Json j) => SerieResult(
+      at: (j['at'] as num).round(), nom: j['nom'] ?? 'Série', type: j['type'] ?? 'serie', score: (j['score'] as num).round(), total: (j['total'] as num).round(), secondes: (j['secondes'] as num?)?.round() ?? 0);
+  Json toJson() => {'at': at, 'nom': nom, 'type': type, 'score': score, 'total': total, 'secondes': secondes};
+}
+
+/// Notification envoyée par l'équipe depuis l'espace admin.
+class NotifEleve {
+  final String id, titre, message, type, creeLe;
+  final bool lu;
+  const NotifEleve({required this.id, required this.titre, required this.message, required this.type, required this.creeLe, required this.lu});
+  factory NotifEleve.fromJson(Json j) => NotifEleve(id: j['id'], titre: j['titre'] ?? '', message: j['message'] ?? '', type: j['type'] ?? 'general', creeLe: j['creeLe'] ?? '', lu: j['lu'] == true);
+}
+
+/// Message entre l'élève et l'équipe.
+class MessageEleve {
+  final String id, de, texte, creeLe;
+  final String? parNom;
+  final bool lu;
+  const MessageEleve({required this.id, required this.de, required this.texte, required this.creeLe, this.parNom, this.lu = false});
+  factory MessageEleve.fromJson(Json j) => MessageEleve(id: j['id'], de: j['de'] ?? 'eleve', texte: j['texte'] ?? '', creeLe: j['creeLe'] ?? '', parNom: j['parNom'], lu: j['lu'] == true);
+  bool get deLEquipe => de == 'equipe';
+}
+
+/// Attestation de formation délivrée par l'auto-école.
+class AttestationEleve {
+  final String numero, categorie, delivreLe;
+  final int heures, lecons;
+  const AttestationEleve({required this.numero, required this.categorie, required this.delivreLe, required this.heures, required this.lecons});
+  factory AttestationEleve.fromJson(Json j) => AttestationEleve(numero: j['numero'] ?? '', categorie: j['categorie'] ?? 'B', delivreLe: j['delivreLe'] ?? '', heures: (j['heures'] as num?)?.round() ?? 0, lecons: (j['lecons'] as num?)?.round() ?? 0);
+}
+
 /// Même format que l'appli Expo, pour que la progression enregistrée sur le serveur soit partagée.
 class Progress {
   final Map<String, Answer> answers;
@@ -152,8 +191,11 @@ class Progress {
 
   /// Temps passé dans l'appli, en secondes.
   final int secondes;
+
+  /// Séries terminées (hors examen blanc), pour les tentatives de quiz vues par l'auto-école.
+  final List<SerieResult> series;
   const Progress({this.answers = const {}, this.mastered = const {}, this.exams = const [], this.lessonsDone = const {}, this.days = const [],
-      this.signsSeen = const {}, this.lessonsSeen = const {}, this.secondes = 0});
+      this.signsSeen = const {}, this.lessonsSeen = const {}, this.secondes = 0, this.series = const []});
 
   factory Progress.fromJson(Json? j) {
     if (j == null) return const Progress();
@@ -166,6 +208,7 @@ class Progress {
       signsSeen: {for (final e in ((j['signsSeen'] as Map?) ?? {}).entries) e.key as String: (e.value as num).round()},
       lessonsSeen: {for (final e in ((j['lessonsSeen'] as Map?) ?? {}).entries) e.key as String: (e.value as num).round()},
       secondes: (j['secondes'] as num?)?.round() ?? 0,
+      series: [for (final e in (j['series'] as List? ?? const [])) SerieResult.fromJson(Map<String, dynamic>.from(e))],
     );
   }
   Json toJson() => {
@@ -177,13 +220,14 @@ class Progress {
         'signsSeen': signsSeen,
         'lessonsSeen': lessonsSeen,
         'secondes': secondes,
+        'series': [for (final s in series) s.toJson()],
       };
   Progress copyWith({Map<String, Answer>? answers, Set<String>? mastered, List<ExamResult>? exams, Set<String>? lessonsDone, List<String>? days,
-          Map<String, int>? signsSeen, Map<String, int>? lessonsSeen, int? secondes}) =>
+          Map<String, int>? signsSeen, Map<String, int>? lessonsSeen, int? secondes, List<SerieResult>? series}) =>
       Progress(
         answers: answers ?? this.answers, mastered: mastered ?? this.mastered, exams: exams ?? this.exams,
         lessonsDone: lessonsDone ?? this.lessonsDone, days: days ?? this.days,
-        signsSeen: signsSeen ?? this.signsSeen, lessonsSeen: lessonsSeen ?? this.lessonsSeen, secondes: secondes ?? this.secondes);
+        signsSeen: signsSeen ?? this.signsSeen, lessonsSeen: lessonsSeen ?? this.lessonsSeen, secondes: secondes ?? this.secondes, series: series ?? this.series);
 }
 
 class Profil {
@@ -209,22 +253,28 @@ class Demande {
   final Point? depart, arrivee;
   final double? distanceKm;
   final int? prixTrajet;
+
+  /// Moniteur et véhicule choisis par l'auto-école (texte prêt à afficher).
+  final String? moniteur, vehicule;
   const Demande({required this.id, required this.type, required this.autoEcoleId, required this.date, required this.creneau,
       this.message = '', this.offreId, this.boite, this.duree, this.lieu, this.statut, this.reponse,
-      this.depart, this.arrivee, this.distanceKm, this.prixTrajet});
+      this.depart, this.arrivee, this.distanceKm, this.prixTrajet, this.moniteur, this.vehicule});
   factory Demande.fromJson(Json j) => Demande(
         id: j['id'], type: TypeDemande.values.byName(j['type']), autoEcoleId: j['autoEcoleId'], date: j['date'], creneau: j['creneau'],
         message: j['message'] ?? '', offreId: j['offreId'], boite: j['boite'], duree: (j['duree'] as num?)?.round(), lieu: j['lieu'],
         statut: j['statut'], reponse: j['reponse'],
         depart: j['depart'] is Map ? Point.fromJson(Map<String, dynamic>.from(j['depart'])) : null,
         arrivee: j['arrivee'] is Map ? Point.fromJson(Map<String, dynamic>.from(j['arrivee'])) : null,
-        distanceKm: (j['distanceKm'] as num?)?.toDouble(), prixTrajet: (j['prixTrajet'] as num?)?.round());
+        distanceKm: (j['distanceKm'] as num?)?.toDouble(), prixTrajet: (j['prixTrajet'] as num?)?.round(),
+        moniteur: j['moniteur'] is Map ? '${j['moniteur']['prenom']} ${j['moniteur']['nom']}' : j['moniteur'] is String ? j['moniteur'] : null,
+        vehicule: j['vehicule'] is Map ? '${j['vehicule']['marque']} ${j['vehicule']['modele']} · ${j['vehicule']['immatriculation']}' : j['vehicule'] is String ? j['vehicule'] : null);
   Json toJson() => {
         'id': id, 'type': type.name, 'autoEcoleId': autoEcoleId, 'date': date, 'creneau': creneau, 'message': message,
         if (offreId != null) 'offreId': offreId, if (boite != null) 'boite': boite, if (duree != null) 'duree': duree,
         if (lieu != null) 'lieu': lieu, if (statut != null) 'statut': statut, if (reponse != null) 'reponse': reponse,
         if (depart != null) 'depart': depart!.toJson(), if (arrivee != null) 'arrivee': arrivee!.toJson(),
         if (distanceKm != null) 'distanceKm': distanceKm, if (prixTrajet != null) 'prixTrajet': prixTrajet,
+        if (moniteur != null) 'moniteur': moniteur, if (vehicule != null) 'vehicule': vehicule,
       };
   /// Corps envoyé au serveur pour créer la demande.
   Json versServeur() => {

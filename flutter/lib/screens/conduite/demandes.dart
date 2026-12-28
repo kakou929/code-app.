@@ -88,6 +88,8 @@ class _DemandesState extends State<Demandes> {
                   Text('${d.boite == 'automatique' ? 'Boîte automatique' : 'Boîte manuelle'} · ${d.duree} h${(d.lieu ?? '').isNotEmpty ? ' · Prise en charge : ${d.lieu}' : ''}', style: T.small),
                 if (d.type == TypeDemande.vehicule && d.distanceKm != null)
                   Text('Trajet ${kmFr(d.distanceKm!)} · ${fcfa(d.prixTrajet ?? 0)}', style: T.small.copyWith(color: K.text, fontWeight: FontWeight.w700)),
+                if (d.moniteur != null) Text('Moniteur : ${d.moniteur}', style: T.small.copyWith(color: K.text)),
+                if (d.vehicule != null) Text('Véhicule : ${d.vehicule}', style: T.small.copyWith(color: K.text)),
                 if (d.type == TypeDemande.vehicule && d.statut == 'confirmee' && s.enLigne && d.depart != null)
                   Padding(
                     padding: const EdgeInsets.only(top: S.sm),

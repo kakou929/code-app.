@@ -39,7 +39,7 @@ const formulesParDefaut = [
   Formule('a', 'Catégorie A', 65000, details: ['Permis moto', 'Accès illimité à la formation']),
 ];
 
-const _cle = 'code.v1', _cleSession = 'code.session', _cleEcoles = 'code.ecoles', _cleImages = 'code.images', _cleConfig = 'code.config', _cleCours = 'code.cours';
+const _cle = 'code.v1', _cleSession = 'code.session', _cleEcoles = 'code.ecoles', _cleImages = 'code.images', _cleConfig = 'code.config', _cleCours = 'code.cours', _cleQuestions = 'code.questions';
 
 class AppState extends ChangeNotifier {
   AppState({required this.content, required this.storage, Backend? backend}) : backend = backend ?? Backend.create();
@@ -66,6 +66,13 @@ class AppState extends ChangeNotifier {
 
   /// Formules et versements de l'élève connecté.
   List<Commande> commandes = [];
+
+  /// Notifications, messages avec l'équipe et attestations de l'élève connecté.
+  List<NotifEleve> notifications = [];
+  List<MessageEleve> messages = [];
+  List<AttestationEleve> attestations = [];
+  int get notificationsNonLues => notifications.where((n) => !n.lu).length;
+  int get messagesNonLus => messages.where((m) => m.deLEquipe && !m.lu).length;
 
   /// Temps passé dans l'appli depuis la dernière mise au propre de [Progress.secondes].
   final Stopwatch _chrono = Stopwatch();
@@ -94,7 +101,9 @@ class AppState extends ChangeNotifier {
       _appliquerImages(storage.lire<Map<String, dynamic>>(_cleImages));
       _appliquerConfig(storage.lire<Map<String, dynamic>>(_cleConfig));
       _appliquerCours(storage.lire<Map<String, dynamic>>(_cleCours));
+      _appliquerQuestions(storage.lire<Map<String, dynamic>>(_cleQuestions));
       unawaited(_rafraichirCatalogue());
+      if (session != null) unawaited(rafraichirEchanges());
     }
     notifyListeners();
   }
@@ -113,6 +122,9 @@ class AppState extends ChangeNotifier {
       final co = Map<String, dynamic>.from(await backend!.call('GET', '/cours') as Map);
       _appliquerCours(co);
       await storage.ecrire(_cleCours, co);
+      final qs = Map<String, dynamic>.from(await backend!.call('GET', '/contenu/questions') as Map);
+      _appliquerQuestions(qs);
+      await storage.ecrire(_cleQuestions, qs);
       notifyListeners();
     } catch (_) {
       // Hors connexion : on garde les auto-écoles en cache.
@@ -131,6 +143,58 @@ class AppState extends ChangeNotifier {
     } catch (_) {
       // Réponse inattendue : on garde les cours déjà affichés.
     }
+  }
+
+  /// Questions et séries modifiées dans l'espace admin : remplacent celles livrées avec l'appli.
+  void _appliquerQuestions(Map<String, dynamic>? c) {
+    final q = c?['questions'], s = c?['series'];
+    if (q is! List || q.isEmpty || s is! List || s.isEmpty) return;
+    try {
+      final series = [for (final x in s) ThemeQ.fromJson(Map<String, dynamic>.from(x))];
+      final ids = {for (final t in series) t.id};
+      final questions = [for (final x in q) Question.fromJson(Map<String, dynamic>.from(x)).avecImage(backend!.absolu)].where((x) => ids.contains(x.theme)).toList();
+      if (questions.length < 10) return;
+      content.themes = series;
+      content.questions = questions;
+    } catch (_) {
+      // Réponse inattendue : on garde les questions déjà affichées.
+    }
+  }
+
+  /// Notifications, messages et attestations de l'élève connecté.
+  Future<void> rafraichirEchanges() async {
+    if (!enLigne || session == null || session!.role != 'eleve') return;
+    try {
+      final n = await _appel('GET', '/moi/notifications') as List;
+      notifications = [for (final x in n) NotifEleve.fromJson(Map<String, dynamic>.from(x))];
+      final m = await _appel('GET', '/moi/messages') as List;
+      messages = [for (final x in m) MessageEleve.fromJson(Map<String, dynamic>.from(x))];
+      final a = await _appel('GET', '/moi/attestations') as List;
+      attestations = [for (final x in a) AttestationEleve.fromJson(Map<String, dynamic>.from(x))];
+      notifyListeners();
+    } catch (_) {
+      // Hors connexion : on garde ce qui est affiché.
+    }
+  }
+
+  Future<void> marquerNotificationsLues() async {
+    if (notificationsNonLues == 0) return;
+    await _appel('POST', '/moi/notifications/lues');
+    notifications = [for (final n in notifications) NotifEleve(id: n.id, titre: n.titre, message: n.message, type: n.type, creeLe: n.creeLe, lu: true)];
+    notifyListeners();
+  }
+
+  Future<void> envoyerMessage(String texte) async {
+    final m = MessageEleve.fromJson(Map<String, dynamic>.from(await _appel('POST', '/moi/messages', {'texte': texte})));
+    messages = [...messages, m];
+    notifyListeners();
+  }
+
+  Future<void> marquerMessagesLus() async {
+    if (messagesNonLus == 0) return;
+    await _appel('POST', '/moi/messages/lus');
+    messages = [for (final m in messages) MessageEleve(id: m.id, de: m.de, texte: m.texte, creeLe: m.creeLe, parNom: m.parNom, lu: m.deLEquipe ? true : m.lu)];
+    notifyListeners();
   }
 
   void _appliquerConfig(Map<String, dynamic>? c) {
@@ -292,6 +356,10 @@ class AppState extends ChangeNotifier {
         for (final e in progress.exams.reversed.take(200))
           {'le': DateTime.fromMillisecondsSinceEpoch(e.at).toUtc().toIso8601String(), 'score': e.score, 'total': e.total, 'secondes': e.secondes},
       ],
+      'seriesListe': [
+        for (final e in progress.series.reversed.take(200))
+          {'le': DateTime.fromMillisecondsSinceEpoch(e.at).toUtc().toIso8601String(), 'nom': e.nom.length > 80 ? e.nom.substring(0, 80) : e.nom, 'type': e.type, 'score': e.score, 'total': e.total, 'secondes': e.secondes},
+      ],
       'themes': [
         for (final t in content.themes.take(60))
           if (themeStats(questions, progress, t.id) case final st)
@@ -303,6 +371,9 @@ class AppState extends ChangeNotifier {
   void _fermerSession() {
     session = null;
     commandes = [];
+    notifications = [];
+    messages = [];
+    attestations = [];
     storage.ecrire(_cleSession, null);
     profil = null;
     conduite = conduite.copyWith(demandes: []);
@@ -342,6 +413,7 @@ class AppState extends ChangeNotifier {
     _sauver();
     notifyListeners();
     unawaited(rafraichirPaiements().catchError((_) {}));
+    unawaited(rafraichirEchanges());
   }
 
   // ——— Entraînement ———
@@ -352,6 +424,12 @@ class AppState extends ChangeNotifier {
   }
 
   void saveExam(ExamResult r) => _changer(() => progress = recordExam(progress, r));
+
+  /// Série terminée (hors examen blanc) : gardée pour le relevé et les tentatives vues par l'auto-école.
+  void saveSerie(SerieResult r) => _changer(() {
+        final l = [...progress.series, r];
+        progress = progress.copyWith(series: l.length > 100 ? l.sublist(l.length - 100) : l);
+      });
   void markLesson(String id) => _changer(() => progress = progress.copyWith(lessonsDone: {...progress.lessonsDone, id}));
   void resetProgress() => _changer(() => progress = const Progress());
 

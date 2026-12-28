@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Plus, Pencil, Trash2 } from 'lucide-react'
 import { api, fcfa, telFr, type AutoEcole, type Offre } from '../api'
-import { useLoad, useAction, Loading, Err, Msg } from '../ui'
+import { useLoad, useAction, Loading, Err, Msg, PageHead } from '../ui'
 import type { PageProps } from '../App'
 
 const vide: AutoEcole = { id: '', nom: '', commune: '', adresse: '', telephone: '', categories: ['B'], creneaux: ['08:00', '10:00', '15:00'], actif: true, offres: [] }
@@ -17,7 +17,7 @@ export default function Ecoles({ session }: PageProps) {
   if (edit) return <Formulaire a={edit} ecole={role === 'ecole'} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); reload() }} />
   return (
     <>
-      <div className="row between"><h1>{role === 'ecole' ? 'Ma fiche et mes offres' : 'Auto-écoles et offres'}</h1>{peutCreer ? <button className="btn accent" onClick={() => setEdit(vide)}><Plus size={18} /> Ajouter une auto-école</button> : null}</div>
+      <PageHead trail={['Auto-écoles', 'Liste']} title={role === 'ecole' ? 'Ma fiche et mes offres' : 'Auto-écoles et offres'} sub="Les auto-écoles partenaires et leurs offres, montrées aux élèves dans l'appli.">{peutCreer ? <button className="btn accent" onClick={() => setEdit(vide)}><Plus size={18} /> Créer</button> : null}</PageHead>
       {role === 'support' ? <p className="muted">Le rôle Support consulte les offres sans les modifier.</p> : null}
       <div className="grid2">
         {data.map((a) => (
