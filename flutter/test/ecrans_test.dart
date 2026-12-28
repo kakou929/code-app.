@@ -118,10 +118,19 @@ void main() {
   testWidgets('onglet Offres : encart photo, sticker 35 000 F, formules ABCDE, AB et A, paiement en 3 fois', (tester) async {
     await demarrer(tester);
     await toucher(tester, 'Offres');
-    expect(find.text('Passez à la vitesse supérieure !'), findsOneWidget);
+    expect(find.text('code et conduite'), findsOneWidget);
+    expect(find.text("Je m'inscris à la promo"), findsOneWidget);
     expect(find.text('PROMOTION\nEXCEPTIONNELLE'), findsOneWidget);
     expect(find.text('le code et la conduite'), findsOneWidget);
     await capture('00-offres');
+    await tester.scrollUntilVisible(find.text('Commencer la série'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Teste ton niveau au code de la route'), findsOneWidget);
+    await toucher(tester, 'Commencer la série');
+    expect(find.text('Teste ton niveau'), findsWidgets);
+    expect(find.text('Question 1 sur 10'), findsOneWidget);
+    shell.rootKey.currentState!.pop();
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byType(StickerPromo), -300, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.byType(StickerPromo));
     await tester.pumpAndSettle();
     expect(find.text('Choisir ma formule'), findsOneWidget);

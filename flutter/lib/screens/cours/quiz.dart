@@ -13,7 +13,7 @@ import '../../widgets/icon.dart';
 import '../../widgets/sign_view.dart';
 import '../../widgets/ui.dart';
 
-enum QuizMode { theme, exam, erreurs, panneaux }
+enum QuizMode { theme, exam, erreurs, panneaux, niveau }
 
 const _lettres = ['A', 'B', 'C', 'D', 'E'];
 
@@ -65,6 +65,7 @@ class _QuizScreenState extends State<QuizScreen> {
       QuizMode.erreurs => shuffle(mistakes(qs, app.progress)),
       QuizMode.panneaux => signQuestions(app.content),
       QuizMode.theme => shuffle(qs.where((q) => q.theme == widget.theme).toList()),
+      QuizMode.niveau => shuffle(qs).take(10).toList(),
     };
     if (exam) {
       _timer = Timer.periodic(const Duration(seconds: 1), (t) {
@@ -89,6 +90,7 @@ class _QuizScreenState extends State<QuizScreen> {
         QuizMode.exam => 'Examen blanc',
         QuizMode.erreurs => 'Mes erreurs',
         QuizMode.panneaux => 'Quiz panneaux',
+        QuizMode.niveau => 'Teste ton niveau',
         QuizMode.theme => app.content.theme(widget.theme ?? '')?.titre ?? 'Série',
       };
 
