@@ -253,7 +253,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Commande de véhicule'), findsOneWidget);
     expect(find.textContaining('Boîte automatique · 2 h · Prise en charge'), findsOneWidget);
-    await capture('07-demandes');
+    // Pas de capture ici : l'écran affiche la date du jour.
 
     // L'auto-école d'exemple confirme au bout de 20 s ; l'élève actualise et voit la réponse.
     await tester.pump(const Duration(seconds: 21));
