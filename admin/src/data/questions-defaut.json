@@ -1354,5 +1354,1309 @@
    0
   ],
   "why": "Moteur froid, petits trajets : c'est là qu'une voiture consomme le plus."
+ },
+ {
+  "id": "ci12",
+  "theme": "circulation",
+  "q": "Ce panneau annonce une intersection où :",
+  "choices": [
+   "Je dois obligatoirement tourner à droite",
+   "Je suis prioritaire sur les deux côtés",
+   "Je cède le passage aux véhicules venant de droite"
+  ],
+  "good": [
+   2
+  ],
+  "why": "La croix dans un triangle annonce un carrefour avec priorité à droite.",
+  "sign": "priorite-droite"
+ },
+ {
+  "id": "ci13",
+  "theme": "circulation",
+  "q": "Ce panneau m'indique que :",
+  "choices": [
+   "La route est réservée aux bus",
+   "Je dois céder le passage à droite",
+   "Je suis prioritaire aux prochaines intersections"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Le losange jaune signale une route prioritaire, jusqu'au panneau de fin.",
+  "sign": "route-prioritaire"
+ },
+ {
+  "id": "ci14",
+  "theme": "circulation",
+  "q": "Après ce panneau, à la prochaine intersection sans signalisation :",
+  "choices": [
+   "Je dois marquer l'arrêt dans tous les cas",
+   "Je reste prioritaire",
+   "J'applique la priorité à droite"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Le losange barré met fin à la priorité : la règle de la priorité à droite reprend.",
+  "sign": "fin-prioritaire"
+ },
+ {
+  "id": "ci17",
+  "theme": "circulation",
+  "q": "Ce panneau signifie que :",
+  "choices": [
+   "Le virage est très serré",
+   "La route est en impasse",
+   "Le demi-tour est interdit"
+  ],
+  "good": [
+   2
+  ],
+  "why": "L'interdiction vaut jusqu'à la prochaine intersection comprise.",
+  "sign": "demi-tour"
+ },
+ {
+  "id": "ci19",
+  "theme": "circulation",
+  "q": "Le feu est vert, mais le carrefour est bouché devant moi :",
+  "choices": [
+   "Je passe par le trottoir",
+   "Je m'engage, le feu est vert",
+   "J'attends avant la ligne jusqu'à pouvoir dégager le carrefour"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Le vert n'autorise pas à bloquer le carrefour. On n'entre que si l'on peut en sortir."
+ },
+ {
+  "id": "ci20",
+  "theme": "circulation",
+  "q": "Je tourne à gauche. Les véhicules qui arrivent en face et vont tout droit :",
+  "choices": [
+   "Passent après moi si j'ai mis mon clignotant",
+   "Doivent me laisser passer",
+   "Passent avant moi"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Le clignotant avertit, il ne donne aucune priorité."
+ },
+ {
+  "id": "ci21",
+  "theme": "circulation",
+  "q": "Je suis en train d'être dépassé. Je dois :",
+  "choices": [
+   "Accélérer pour garder ma place",
+   "Me déporter à gauche",
+   "Serrer à droite et ne pas accélérer"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Accélérer rend le dépassement plus long et plus dangereux."
+ },
+ {
+  "id": "ci22",
+  "theme": "circulation",
+  "q": "Je peux dépasser par la droite un véhicule qui :",
+  "choices": [
+   "Transporte des marchandises",
+   "Roule trop lentement",
+   "A signalé qu'il tourne à gauche, s'il reste assez de place"
+  ],
+  "good": [
+   2
+  ],
+  "why": "C'est l'exception principale. Dans les autres cas, on dépasse par la gauche."
+ },
+ {
+  "id": "ci23",
+  "theme": "circulation",
+  "q": "Il est interdit de dépasser :",
+  "choices": [
+   "En haut d'une côte sans visibilité",
+   "À l'approche d'un virage sans visibilité",
+   "Sur une ligne droite dégagée, ligne discontinue"
+  ],
+  "good": [
+   0,
+   1
+  ],
+  "why": "On ne dépasse que si l'on voit assez loin pour finir sa manœuvre."
+ },
+ {
+  "id": "ci24",
+  "theme": "circulation",
+  "q": "Au feu jaune clignotant, je :",
+  "choices": [
+   "M'arrête et j'attends le vert",
+   "Passe sans ralentir",
+   "Passe avec prudence en respectant les priorités"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Il signale un danger ou un feu hors service : panneaux et priorité à droite s'appliquent."
+ },
+ {
+  "id": "ci25",
+  "theme": "circulation",
+  "q": "Pour changer de file, dans l'ordre :",
+  "choices": [
+   "Clignotant, puis je me déporte aussitôt",
+   "Je me déporte, puis je regarde",
+   "Rétroviseurs, clignotant, angle mort, puis je me déporte"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Le regard dans l'angle mort vient juste avant de se déplacer."
+ },
+ {
+  "id": "co11",
+  "theme": "conducteur",
+  "q": "Boire un café après avoir bu de l'alcool :",
+  "choices": [
+   "Permet de conduire après une heure",
+   "Fait baisser le taux d'alcool",
+   "Ne fait pas baisser le taux d'alcool"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Seul le temps élimine l'alcool. Ni café, ni douche froide, ni repas n'accélèrent le processus."
+ },
+ {
+  "id": "co12",
+  "theme": "conducteur",
+  "q": "Une alcoolémie supérieure à 0,8 g/l fait perdre :",
+  "choices": [
+   "2 points",
+   "4 points",
+   "6 points"
+  ],
+  "good": [
+   2
+  ],
+  "why": "C'est le retrait le plus lourd du barème annoncé par le ministère des Transports."
+ },
+ {
+  "id": "co13",
+  "theme": "conducteur",
+  "q": "Être contrôlé avec le téléphone tenu en main au volant fait perdre :",
+  "choices": [
+   "6 points",
+   "Aucun point",
+   "2 points"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Selon le barème du ministère des Transports, cette infraction coûte 2 points, en plus de l'amende."
+ },
+ {
+  "id": "co14",
+  "theme": "conducteur",
+  "q": "Les signes de la somnolence sont :",
+  "choices": [
+   "Les bâillements et les paupières lourdes",
+   "Les écarts de trajectoire",
+   "Une vue plus nette"
+  ],
+  "good": [
+   0,
+   1
+  ],
+  "why": "Dès les premiers signes, on s'arrête pour dormir 15 à 20 minutes."
+ },
+ {
+  "id": "co15",
+  "theme": "conducteur",
+  "q": "Écrire un message en conduisant :",
+  "choices": [
+   "Est possible à faible vitesse",
+   "Est sans risque avec de l'habitude",
+   "Détourne les yeux de la route plusieurs secondes"
+  ],
+  "good": [
+   2
+  ],
+  "why": "À 50 km/h, trois secondes sans regarder représentent plus de 40 mètres parcourus à l'aveugle."
+ },
+ {
+  "id": "co16",
+  "theme": "conducteur",
+  "q": "La distance d'arrêt est égale à :",
+  "choices": [
+   "La distance de freinage seule",
+   "La distance de réaction seule",
+   "La distance de réaction plus la distance de freinage"
+  ],
+  "good": [
+   2
+  ],
+  "why": "On roule d'abord pendant le temps de réaction, puis on freine."
+ },
+ {
+  "id": "co17",
+  "theme": "conducteur",
+  "q": "Mon temps de réaction s'allonge si :",
+  "choices": [
+   "Je suis fatigué",
+   "J'ai bu de l'alcool",
+   "Je téléphone"
+  ],
+  "good": [
+   0,
+   1,
+   2
+  ],
+  "why": "En bon état et attentif, il est d'environ une seconde. Ces trois facteurs l'augmentent."
+ },
+ {
+  "id": "co18",
+  "theme": "conducteur",
+  "q": "À 90 km/h, je parcours en une seconde environ :",
+  "choices": [
+   "9 mètres",
+   "25 mètres",
+   "90 mètres"
+  ],
+  "good": [
+   1
+  ],
+  "why": "90 km/h correspondent à 25 mètres par seconde."
+ },
+ {
+  "id": "co19",
+  "theme": "conducteur",
+  "q": "Les points perdus peuvent se récupérer :",
+  "choices": [
+   "En repassant la visite technique",
+   "En changeant de véhicule",
+   "En suivant un stage dans un centre agréé"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Un stage agréé rend 4 points. Certains retraits s'effacent aussi après deux ans sans infraction."
+ },
+ {
+  "id": "co20",
+  "theme": "conducteur",
+  "q": "Des lunettes m'ont été prescrites pour conduire. Je :",
+  "choices": [
+   "Les porte seulement la nuit",
+   "M'en passe sur les trajets connus",
+   "Les porte toujours au volant"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Une mauvaise vue retarde la détection des dangers, de jour comme de nuit."
+ },
+ {
+  "id": "co21",
+  "theme": "conducteur",
+  "q": "Le cannabis et les autres drogues au volant :",
+  "choices": [
+   "Sont moins dangereux que la fatigue",
+   "Rendent plus attentif",
+   "Modifient la perception et les réflexes"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Leur usage est interdit et très dangereux au volant, plus encore avec de l'alcool."
+ },
+ {
+  "id": "co22",
+  "theme": "conducteur",
+  "q": "Mon regard, en conduisant, doit :",
+  "choices": [
+   "Rester fixé sur le véhicule devant",
+   "Rester sur le compteur",
+   "Aller loin devant et balayer souvent les côtés et les rétroviseurs"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Regarder loin et partout permet d'anticiper au lieu de subir."
+ },
+ {
+  "id": "ro15",
+  "theme": "route",
+  "q": "Ce panneau me prévient :",
+  "choices": [
+   "D'une piste cyclable",
+   "D'une limite de poids",
+   "D'une descente dangereuse"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Je ralentis et je rétrograde pour utiliser le frein moteur.",
+  "sign": "descente"
+ },
+ {
+  "id": "ro21",
+  "theme": "route",
+  "q": "Ce panneau me dit que la route :",
+  "choices": [
+   "Est inondée en permanence",
+   "Peut déboucher sur un quai ou une berge",
+   "Mène à une plage surveillée"
+  ],
+  "good": [
+   1
+  ],
+  "why": "Je ralentis et je suis prêt à m'arrêter avant l'eau.",
+  "sign": "berge"
+ },
+ {
+  "id": "ro22",
+  "theme": "route",
+  "q": "La route est inondée et je ne vois pas le fond. Je :",
+  "choices": [
+   "Traverse vite pour ne pas caler",
+   "Suis le véhicule de devant de près",
+   "Fais demi-tour ou j'attends"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Le courant peut emporter une voiture et l'eau peut cacher un trou ou un caniveau ouvert."
+ },
+ {
+  "id": "ro23",
+  "theme": "route",
+  "q": "Sur l'autoroute, je rate ma sortie. Je :",
+  "choices": [
+   "Fais demi-tour",
+   "Continue jusqu'à la sortie suivante",
+   "Recule sur la bande d'arrêt d'urgence"
+  ],
+  "good": [
+   1
+  ],
+  "why": "Marche arrière et demi-tour sont interdits et mortels sur autoroute."
+ },
+ {
+  "id": "ro24",
+  "theme": "route",
+  "q": "Pour entrer sur l'autoroute, j'utilise la voie d'accélération pour :",
+  "choices": [
+   "Dépasser par la droite",
+   "M'arrêter et attendre",
+   "Atteindre une vitesse proche de celle du trafic avant de m'insérer"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Je cède le passage aux véhicules déjà sur l'autoroute et je m'insère sans les gêner."
+ },
+ {
+  "id": "ro25",
+  "theme": "route",
+  "q": "La bande d'arrêt d'urgence sert :",
+  "choices": [
+   "À téléphoner",
+   "À dépasser en cas de bouchon",
+   "À s'arrêter en cas de panne ou d'urgence"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Elle doit rester libre pour les urgences et les secours."
+ },
+ {
+  "id": "ro26",
+  "theme": "route",
+  "q": "En cas d'aquaplanage, je :",
+  "choices": [
+   "Freine à fond",
+   "Lève le pied et garde le volant droit",
+   "Tourne vivement le volant"
+  ],
+  "good": [
+   1
+  ],
+  "why": "Les pneus ne touchent plus la route. On laisse la voiture ralentir jusqu'à retrouver l'adhérence."
+ },
+ {
+  "id": "ro27",
+  "theme": "route",
+  "q": "Je suis ébloui la nuit par un véhicule en face. Je :",
+  "choices": [
+   "Ferme les yeux un instant",
+   "Allume mes feux de route pour répondre",
+   "Ralentis et regarde le bord droit de la chaussée"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Le bord droit me guide pendant que mes yeux récupèrent."
+ },
+ {
+  "id": "us11",
+  "theme": "usagers",
+  "q": "Un véhicule est arrêté devant un passage piéton. Je :",
+  "choices": [
+   "Le dépasse rapidement",
+   "M'arrête derrière lui ou ralentis, un piéton peut être caché",
+   "Klaxonne pour qu'il avance"
+  ],
+  "good": [
+   1
+  ],
+  "why": "Il laisse peut-être traverser quelqu'un que je ne vois pas."
+ },
+ {
+  "id": "us14",
+  "theme": "usagers",
+  "q": "L'angle mort est :",
+  "choices": [
+   "Une rue sans issue",
+   "Un virage sans visibilité",
+   "Une zone que les rétroviseurs ne montrent pas"
+  ],
+  "good": [
+   2
+  ],
+  "why": "On le contrôle en tournant la tête avant de se déporter ou de tourner."
+ },
+ {
+  "id": "us15",
+  "theme": "usagers",
+  "q": "Je ne vois pas les rétroviseurs du camion que je suis :",
+  "choices": [
+   "Cela n'a pas d'importance",
+   "Son conducteur ne me voit probablement pas",
+   "Il me voit grâce à ses feux"
+  ],
+  "good": [
+   1
+  ],
+  "why": "Je recule un peu pour être visible et mieux voir la route."
+ },
+ {
+  "id": "us16",
+  "theme": "usagers",
+  "q": "Un ballon roule sur la chaussée devant moi. Je :",
+  "choices": [
+   "Klaxonne et continue",
+   "Freine, un enfant peut le suivre",
+   "L'évite sans ralentir"
+  ],
+  "good": [
+   1
+  ],
+  "why": "Derrière un ballon, il y a souvent un enfant qui court."
+ },
+ {
+  "id": "us17",
+  "theme": "usagers",
+  "q": "Un gros camion met son clignotant à droite mais s'écarte à gauche. Je :",
+  "choices": [
+   "Passe à sa droite",
+   "Klaxonne et passe",
+   "Reste derrière lui et attends"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Il a besoin de place pour tourner. Se glisser à droite, c'est risquer d'être écrasé."
+ },
+ {
+  "id": "us18",
+  "theme": "usagers",
+  "q": "Une personne avec une canne blanche veut traverser :",
+  "choices": [
+   "Je passe lentement devant elle",
+   "Je m'arrête et la laisse traverser",
+   "Je klaxonne pour la prévenir"
+  ],
+  "good": [
+   1
+  ],
+  "why": "La canne blanche signale une personne aveugle ou malvoyante. Le klaxon pourrait l'effrayer."
+ },
+ {
+  "id": "us19",
+  "theme": "usagers",
+  "q": "Un taxi roule devant moi et cherche un client. Je m'attends à :",
+  "choices": [
+   "Un demi-tour impossible",
+   "Une accélération forte",
+   "Un arrêt brusque"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Je garde mes distances et je vérifie derrière moi avant de le contourner."
+ },
+ {
+  "id": "us20",
+  "theme": "usagers",
+  "q": "À moto, le passager doit porter :",
+  "choices": [
+   "Rien si le trajet est court",
+   "Un casque attaché",
+   "Une casquette"
+  ],
+  "good": [
+   1
+  ],
+  "why": "Un casque non attaché s'envole au premier choc."
+ },
+ {
+  "id": "us21",
+  "theme": "usagers",
+  "q": "Je tourne à droite et des piétons traversent la rue où j'entre :",
+  "choices": [
+   "Je passe car je tourne",
+   "Je les contourne par la gauche",
+   "Je les laisse finir de traverser"
+  ],
+  "good": [
+   2
+  ],
+  "why": "En tournant, on cède le passage aux piétons engagés."
+ },
+ {
+  "id": "us22",
+  "theme": "usagers",
+  "q": "Pour aider un véhicule qui me dépasse mal alors qu'une voiture arrive en face, je :",
+  "choices": [
+   "Accélère",
+   "Ralentis pour lui permettre de se rabattre",
+   "Garde ma place, c'est sa faute"
+  ],
+  "good": [
+   1
+  ],
+  "why": "Éviter l'accident passe avant le fait d'avoir raison."
+ },
+ {
+  "id": "di12",
+  "theme": "divers",
+  "q": "Ce panneau signale un hôpital. Je :",
+  "choices": [
+   "Peux me garer devant les urgences",
+   "Évite le bruit et reste attentif aux ambulances",
+   "Dois m'y arrêter"
+  ],
+  "good": [
+   1
+  ],
+  "why": "L'accès des urgences doit rester libre à tout moment.",
+  "sign": "hopital"
+ },
+ {
+  "id": "di13",
+  "theme": "divers",
+  "q": "Ce panneau indique que :",
+  "choices": [
+   "La voie est interdite",
+   "Je dois tourner",
+   "La circulation se fait dans un seul sens"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Carré bleu et flèche blanche : voie à sens unique.",
+  "sign": "sens-unique"
+ },
+ {
+  "id": "di17",
+  "theme": "divers",
+  "q": "Je dépose un passager et je repars aussitôt, sans quitter le volant. C'est :",
+  "choices": [
+   "Une manœuvre interdite partout",
+   "Un arrêt",
+   "Un stationnement"
+  ],
+  "good": [
+   1
+  ],
+  "why": "L'arrêt est bref et le conducteur peut repartir immédiatement."
+ },
+ {
+  "id": "di18",
+  "theme": "divers",
+  "q": "Je dépasse la vitesse autorisée de plus de 20 km/h. L'amende prévue par le décret de 2022 est de :",
+  "choices": [
+   "2 000 FCFA",
+   "5 000 FCFA",
+   "10 000 FCFA"
+  ],
+  "good": [
+   2
+  ],
+  "why": "C'est le quatrième niveau. Un tel excès peut aussi retirer des points."
+ },
+ {
+  "id": "di19",
+  "theme": "divers",
+  "q": "La vidéo-verbalisation peut relever :",
+  "choices": [
+   "Le non-respect du feu rouge",
+   "L'excès de vitesse",
+   "Le non-port de la ceinture"
+  ],
+  "good": [
+   0,
+   1,
+   2
+  ],
+  "why": "Elle vise aussi le défaut de visite technique."
+ },
+ {
+  "id": "di20",
+  "theme": "divers",
+  "q": "La carte grise sert à :",
+  "choices": [
+   "Prouver que j'ai le permis",
+   "Identifier le véhicule et son propriétaire",
+   "Payer le péage"
+  ],
+  "good": [
+   1
+  ],
+  "why": "Elle doit être à bord et ses informations doivent être à jour."
+ },
+ {
+  "id": "di21",
+  "theme": "divers",
+  "q": "Je ne m'arrête pas malgré l'ordre d'un agent. Je m'expose à :",
+  "choices": [
+   "Aucune sanction si je suis pressé",
+   "Une perte de 3 points",
+   "Un simple rappel"
+  ],
+  "good": [
+   1
+  ],
+  "why": "Le refus d'obtempérer coûte 3 points selon le barème du ministère, avec d'autres sanctions possibles."
+ },
+ {
+  "id": "di22",
+  "theme": "divers",
+  "q": "Après un accident sans blessé, je dois :",
+  "choices": [
+   "Déplacer le véhicule de l'autre sans le prévenir",
+   "Partir si les dégâts sont légers",
+   "Rester, sécuriser les lieux et établir un constat"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Le constat sert à l'assurance. Quitter les lieux peut être un délit de fuite."
+ },
+ {
+  "id": "se10",
+  "theme": "secours",
+  "q": "Avant d'approcher d'une voiture accidentée, je :",
+  "choices": [
+   "Prends des photos",
+   "Cours vers les victimes",
+   "Vérifie que je ne me mets pas en danger"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Un sauveteur blessé fait une victime de plus."
+ },
+ {
+  "id": "se11",
+  "theme": "secours",
+  "q": "Une victime ne répond pas et ne respire plus. Après avoir fait alerter les secours, je :",
+  "choices": [
+   "Lui donne de l'eau",
+   "Commence le massage cardiaque",
+   "La place sur le côté"
+  ],
+  "good": [
+   1
+  ],
+  "why": "On appuie au centre de la poitrine, fort et vite, à un rythme de 100 à 120 par minute, jusqu'à l'arrivée des secours."
+ },
+ {
+  "id": "se12",
+  "theme": "secours",
+  "q": "Le conducteur accidenté dit avoir mal au cou. Je :",
+  "choices": [
+   "Lui demande de tourner la tête",
+   "Lui demande de ne pas bouger et j'attends les secours",
+   "L'aide à sortir"
+  ],
+  "good": [
+   1
+  ],
+  "why": "Le moindre mouvement peut aggraver une lésion de la colonne vertébrale."
+ },
+ {
+  "id": "se13",
+  "theme": "secours",
+  "q": "Une victime demande à boire. Je :",
+  "choices": [
+   "Lui donne un peu d'eau",
+   "Lui donne une boisson sucrée",
+   "Ne lui donne rien"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Elle peut s'étouffer ou devoir être opérée. On peut humidifier ses lèvres."
+ },
+ {
+  "id": "se14",
+  "theme": "secours",
+  "q": "Sur les lieux d'un accident, il est interdit de :",
+  "choices": [
+   "Couper le contact des véhicules",
+   "Fumer",
+   "Rassurer les blessés"
+  ],
+  "good": [
+   1
+  ],
+  "why": "Du carburant peut avoir coulé : une étincelle suffit."
+ },
+ {
+  "id": "se15",
+  "theme": "secours",
+  "q": "Une personne s'étouffe et ne peut plus parler ni tousser. Je :",
+  "choices": [
+   "L'allonge sur le dos",
+   "Lui donne à boire",
+   "Lui donne jusqu'à 5 claques fortes dans le dos"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Si cela ne suffit pas, on alterne avec 5 compressions abdominales et on fait alerter les secours."
+ },
+ {
+  "id": "se16",
+  "theme": "secours",
+  "q": "Face à une brûlure récente, je :",
+  "choices": [
+   "Applique du beurre",
+   "Perce les cloques",
+   "Refroidis à l'eau courante tempérée"
+  ],
+  "good": [
+   2
+  ],
+  "why": "On refroidit vite. On ne retire pas les vêtements collés à la peau."
+ },
+ {
+  "id": "se17",
+  "theme": "secours",
+  "q": "Pour vérifier si une victime est consciente, je :",
+  "choices": [
+   "L'assois",
+   "Lui parle et lui demande de serrer ma main",
+   "La secoue fortement"
+  ],
+  "good": [
+   1
+  ],
+  "why": "Si elle ne réagit pas, je vérifie sa respiration et je fais alerter les secours."
+ },
+ {
+  "id": "se18",
+  "theme": "secours",
+  "q": "Un véhicule accidenté commence à brûler avec une personne à l'intérieur, et je peux l'atteindre sans me mettre en danger :",
+  "choices": [
+   "Je retire d'abord ses bagages",
+   "Je la dégage le plus vite possible",
+   "J'attends les pompiers sans rien faire"
+  ],
+  "good": [
+   1
+  ],
+  "why": "Le danger est immédiat et vital : c'est le cas où l'on déplace une victime."
+ },
+ {
+  "id": "se19",
+  "theme": "secours",
+  "q": "Un membre de la victime semble cassé. Je :",
+  "choices": [
+   "Lui demande de marcher",
+   "Essaie de le remettre droit",
+   "Ne le bouge pas et j'attends les secours"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Manipuler une fracture peut blesser les vaisseaux et les nerfs."
+ },
+ {
+  "id": "ve09",
+  "theme": "vehicule",
+  "q": "L'appui-tête et le siège se règlent :",
+  "choices": [
+   "Seulement une fois par an",
+   "Avant de démarrer",
+   "En roulant"
+  ],
+  "good": [
+   1
+  ],
+  "why": "Régler son siège en roulant fait perdre le contrôle du véhicule."
+ },
+ {
+  "id": "ve10",
+  "theme": "vehicule",
+  "q": "Assis au volant, mes jambes doivent être :",
+  "choices": [
+   "Croisées",
+   "Tendues à fond",
+   "Légèrement pliées quand la pédale est enfoncée"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Jambes légèrement pliées, on appuie fort et on se blesse moins en cas de choc."
+ },
+ {
+  "id": "ve11",
+  "theme": "vehicule",
+  "q": "Je règle mon rétroviseur intérieur pour voir :",
+  "choices": [
+   "Mon visage",
+   "Mes passagers arrière",
+   "Toute la lunette arrière"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Il doit montrer la plus grande partie possible de la route derrière."
+ },
+ {
+  "id": "ve12",
+  "theme": "vehicule",
+  "q": "Ce panneau est placé devant une rue où je veux me garer pour la nuit :",
+  "choices": [
+   "Je peux me garer",
+   "Je cherche une autre place",
+   "Je me gare avec les feux de détresse"
+  ],
+  "good": [
+   1
+  ],
+  "why": "Le stationnement est interdit. Les feux de détresse ne donnent aucun droit.",
+  "sign": "stationnement-interdit"
+ },
+ {
+  "id": "ve13",
+  "theme": "vehicule",
+  "q": "Garer sa voiture sur le trottoir :",
+  "choices": [
+   "Est permis si l'on fait vite",
+   "Oblige les piétons à marcher sur la chaussée",
+   "Est conseillé dans les rues étroites"
+  ],
+  "good": [
+   1
+  ],
+  "why": "C'est particulièrement dangereux pour les enfants, les poussettes et les fauteuils roulants."
+ },
+ {
+  "id": "ve14",
+  "theme": "vehicule",
+  "q": "En marche arrière, je suis :",
+  "choices": [
+   "Prioritaire car je manœuvre",
+   "Prioritaire sur les piétons",
+   "Tenu de céder le passage à tous les autres"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Toute manœuvre se fait sans gêner les autres usagers."
+ },
+ {
+  "id": "ve15",
+  "theme": "vehicule",
+  "q": "Avant de quitter ma place, un regard dans l'angle mort sert à voir :",
+  "choices": [
+   "Le compteur",
+   "Une moto que le rétroviseur ne montre pas",
+   "Le niveau de carburant"
+  ],
+  "good": [
+   1
+  ],
+  "why": "Le rétroviseur seul ne suffit pas."
+ },
+ {
+  "id": "ve16",
+  "theme": "vehicule",
+  "q": "Des objets lourds sont posés sur la plage arrière. En cas de choc :",
+  "choices": [
+   "Ils restent en place",
+   "Ils amortissent le choc",
+   "Ils deviennent des projectiles"
+  ],
+  "good": [
+   2
+  ],
+  "why": "On range les objets lourds dans le coffre, en bas et bien calés."
+ },
+ {
+  "id": "me10",
+  "theme": "mecanique",
+  "q": "Un voyant rouge s'allume au tableau de bord. Je :",
+  "choices": [
+   "Attends la prochaine révision",
+   "L'ignore s'il ne clignote pas",
+   "M'arrête dès que possible en sécurité"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Rouge signifie danger pour le véhicule ou les occupants."
+ },
+ {
+  "id": "me11",
+  "theme": "mecanique",
+  "q": "Un voyant orange signale :",
+  "choices": [
+   "Une anomalie à faire vérifier rapidement",
+   "Que tout va bien",
+   "Un arrêt immédiat obligatoire"
+  ],
+  "good": [
+   0
+  ],
+  "why": "On peut généralement rouler prudemment jusqu'à un garage."
+ },
+ {
+  "id": "me12",
+  "theme": "mecanique",
+  "q": "Le niveau d'huile moteur se contrôle :",
+  "choices": [
+   "En pente",
+   "Moteur froid, voiture à plat",
+   "Moteur tournant"
+  ],
+  "good": [
+   1
+  ],
+  "why": "À chaud ou en pente, la mesure est faussée."
+ },
+ {
+  "id": "me13",
+  "theme": "mecanique",
+  "q": "Le témoin de pression d'huile s'allume en roulant. Je :",
+  "choices": [
+   "Continue doucement jusqu'à la maison",
+   "Ajoute de l'eau",
+   "M'arrête et coupe le moteur"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Sans pression d'huile, le moteur peut casser en quelques instants."
+ },
+ {
+  "id": "me14",
+  "theme": "mecanique",
+  "q": "La pédale de frein devient molle. Je :",
+  "choices": [
+   "Appuie plus fort et je n'y pense plus",
+   "Fais contrôler les freins sans attendre",
+   "Gonfle les pneus"
+  ],
+  "good": [
+   1
+  ],
+  "why": "Il peut y avoir de l'air ou une fuite dans le circuit de freinage."
+ },
+ {
+  "id": "me15",
+  "theme": "mecanique",
+  "q": "Des balais d'essuie-glace usés :",
+  "choices": [
+   "Réduisent la visibilité sous la pluie",
+   "N'ont pas d'importance",
+   "Économisent du carburant"
+  ],
+  "good": [
+   0
+  ],
+  "why": "On les remplace dès qu'ils laissent des traces."
+ },
+ {
+  "id": "me16",
+  "theme": "mecanique",
+  "q": "Un pneu présente une bosse sur le côté :",
+  "choices": [
+   "Je le dégonfle un peu",
+   "Je le remplace",
+   "Je le garde jusqu'à l'usure"
+  ],
+  "good": [
+   1
+  ],
+  "why": "La structure est abîmée : il peut éclater."
+ },
+ {
+  "id": "me17",
+  "theme": "mecanique",
+  "q": "La batterie sert surtout à :",
+  "choices": [
+   "Démarrer le moteur et alimenter les équipements électriques",
+   "Freiner",
+   "Refroidir le moteur"
+  ],
+  "good": [
+   0
+  ],
+  "why": "L'alternateur la recharge pendant que le moteur tourne."
+ },
+ {
+  "id": "me18",
+  "theme": "mecanique",
+  "q": "Mon pneu éclate en roulant. Je :",
+  "choices": [
+   "Coupe le contact aussitôt",
+   "Freine à fond",
+   "Tiens fermement le volant et ralentis progressivement"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Un freinage brutal fait partir la voiture en travers."
+ },
+ {
+  "id": "sc09",
+  "theme": "securite",
+  "q": "Dans un choc, un passager arrière sans ceinture :",
+  "choices": [
+   "Est protégé par le siège avant",
+   "Peut blesser ou tuer celui qui est devant lui",
+   "Ne risque rien en ville"
+  ],
+  "good": [
+   1
+  ],
+  "why": "Il est projeté vers l'avant avec une très grande force."
+ },
+ {
+  "id": "sc10",
+  "theme": "securite",
+  "q": "Un siège bébé dos à la route est installé à l'avant. Je dois :",
+  "choices": [
+   "Désactiver l'airbag passager",
+   "Reculer le siège à fond, cela suffit",
+   "Baisser la vitre"
+  ],
+  "good": [
+   0
+  ],
+  "why": "L'airbag peut tuer un bébé placé dos à la route. À l'arrière, il est encore mieux protégé."
+ },
+ {
+  "id": "sc11",
+  "theme": "securite",
+  "q": "Une femme enceinte :",
+  "choices": [
+   "Est dispensée de ceinture par la grossesse",
+   "Met la ceinture sur le ventre",
+   "Met la ceinture, sangle basse sous le ventre"
+  ],
+  "good": [
+   2
+  ],
+  "why": "La sangle du bas passe sur les hanches, celle du haut entre les seins."
+ },
+ {
+  "id": "sc12",
+  "theme": "securite",
+  "q": "Si la vitesse double, la distance de freinage est environ :",
+  "choices": [
+   "Multipliée par deux",
+   "Multipliée par quatre",
+   "Inchangée"
+  ],
+  "good": [
+   1
+  ],
+  "why": "Elle augmente avec le carré de la vitesse."
+ },
+ {
+  "id": "sc13",
+  "theme": "securite",
+  "q": "Sur route mouillée, ma distance avec le véhicule devant doit :",
+  "choices": [
+   "Rester la même",
+   "Diminuer",
+   "Augmenter"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Le freinage est plus long. On compte au moins trois à quatre secondes."
+ },
+ {
+  "id": "sc14",
+  "theme": "securite",
+  "q": "À 50 km/h sur route sèche, la distance d'arrêt est d'environ :",
+  "choices": [
+   "10 mètres",
+   "25 mètres",
+   "80 mètres"
+  ],
+  "good": [
+   1
+  ],
+  "why": "Calcul rapide : 5 × 5 = 25 mètres. Sur route mouillée, il faut nettement plus."
+ },
+ {
+  "id": "sc15",
+  "theme": "securite",
+  "q": "Transporter plus de passagers que de places prévues :",
+  "choices": [
+   "Est interdit et dangereux",
+   "Est permis sur les petits trajets",
+   "Est permis pour les enfants"
+  ],
+  "good": [
+   0
+  ],
+  "why": "Chaque passager doit avoir une place et une ceinture."
+ },
+ {
+  "id": "sc16",
+  "theme": "securite",
+  "q": "Une ceinture vrillée :",
+  "choices": [
+   "Protège aussi bien",
+   "Est plus confortable donc plus sûre",
+   "Protège moins bien et peut blesser"
+  ],
+  "good": [
+   2
+  ],
+  "why": "La sangle doit être à plat et bien tendue contre le corps."
+ },
+ {
+  "id": "en09",
+  "theme": "environnement",
+  "q": "Rouler vitres ouvertes à grande vitesse :",
+  "choices": [
+   "Augmente la résistance de l'air et la consommation",
+   "N'a aucun effet",
+   "Recharge la batterie"
+  ],
+  "good": [
+   0
+  ],
+  "why": "À vitesse élevée, mieux vaut fermer les vitres."
+ },
+ {
+  "id": "en10",
+  "theme": "environnement",
+  "q": "La climatisation :",
+  "choices": [
+   "Fonctionne sans énergie",
+   "Réduit la consommation",
+   "Augmente la consommation de carburant"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Aérez d'abord l'habitacle chaud, puis utilisez-la avec modération."
+ },
+ {
+  "id": "en11",
+  "theme": "environnement",
+  "q": "Une épaisse fumée noire sort de mon échappement. Je :",
+  "choices": [
+   "Fais contrôler le moteur",
+   "Bouche l'échappement",
+   "Roule plus vite pour le nettoyer"
+  ],
+  "good": [
+   0
+  ],
+  "why": "C'est souvent le signe d'une mauvaise combustion : pollution et surconsommation."
+ },
+ {
+  "id": "en12",
+  "theme": "environnement",
+  "q": "Réduire sa vitesse de 120 à 110 km/h sur autoroute :",
+  "choices": [
+   "Fait consommer plus",
+   "Fait consommer moins",
+   "Abîme le moteur"
+  ],
+  "good": [
+   1
+  ],
+  "why": "La résistance de l'air augmente très vite avec la vitesse."
+ },
+ {
+  "id": "en13",
+  "theme": "environnement",
+  "q": "Le covoiturage permet de :",
+  "choices": [
+   "Partager les frais",
+   "Réduire le nombre de voitures",
+   "Transporter plus de passagers que de places"
+  ],
+  "good": [
+   0,
+   1
+  ],
+  "why": "On respecte toujours le nombre de places du véhicule."
+ },
+ {
+  "id": "en14",
+  "theme": "environnement",
+  "q": "Une vieille batterie de voiture :",
+  "choices": [
+   "S'enterre",
+   "Se jette à la poubelle",
+   "Se rapporte à un garage ou un point de collecte"
+  ],
+  "good": [
+   2
+  ],
+  "why": "Elle contient du plomb et de l'acide, très polluants."
+ },
+ {
+  "id": "en15",
+  "theme": "environnement",
+  "q": "Klaxonner sans raison :",
+  "choices": [
+   "Fluidifie la circulation",
+   "Est une nuisance sonore",
+   "Est obligatoire dans les bouchons"
+  ],
+  "good": [
+   1
+  ],
+  "why": "Le bruit fatigue les riverains comme les conducteurs."
+ },
+ {
+  "id": "en16",
+  "theme": "environnement",
+  "q": "Un moteur bien entretenu :",
+  "choices": [
+   "Consomme et pollue moins",
+   "Fait seulement plus de bruit",
+   "Consomme davantage"
+  ],
+  "good": [
+   0
+  ],
+  "why": "Filtres propres, vidange à temps et bougies en bon état font une vraie différence."
  }
 ]
