@@ -9,6 +9,7 @@ import 'screens/shell.dart';
 import 'services/storage.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
+import 'widgets/protection.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,6 +30,7 @@ class CodeApp extends StatefulWidget {
 
 /// Compte le temps passé dans l'appli : le chrono tourne seulement quand l'appli est au premier plan.
 class _CodeAppState extends State<CodeApp> with WidgetsBindingObserver {
+  final _messager = GlobalKey<ScaffoldMessengerState>();
   AppState get state => widget.state;
 
   @override
@@ -69,6 +71,8 @@ class _CodeAppState extends State<CodeApp> with WidgetsBindingObserver {
           debugShowCheckedModeBanner: false,
           theme: theme(),
           navigatorKey: shell.rootKey,
+          scaffoldMessengerKey: _messager,
+          builder: (context, child) => Protection(messengerKey: _messager, child: child ?? const SizedBox.shrink()),
           locale: const Locale('fr'),
           home: const Shell(),
         ),
