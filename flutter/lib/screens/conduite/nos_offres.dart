@@ -30,7 +30,6 @@ List<Widget> contenuOffres(BuildContext context, {bool avecImage = true, Key? cl
     final img = avecImage ? s.image('offres') : null;
     final principale = s.formules.where((f) => f.id == 'code-conduite').firstOrNull ?? Formule('code-conduite', App.formule, s.prixFormule);
     final autres = s.formules.where((f) => f.id != principale.id).toList();
-    void choisir(Formule f) => ouvrirPleinEcran(context, ChoixFormule(id: f.id));
     return [
       if (img != null) ...[
         ImageRubrique(img, height: 170, radius: R.lg),
@@ -41,40 +40,20 @@ List<Widget> contenuOffres(BuildContext context, {bool avecImage = true, Key? cl
           padding: const EdgeInsets.only(bottom: S.lg),
           child: RowTile(icon: 'doc', title: 'Ma formule : ${s.commandeEnCours!.formule}', subtitle: 'Paiements, échéancier et reçus', onTap: () => ouvrir(context, const PaiementScreen())),
         ),
-      Container(
-        key: cleFormules,
-        padding: const EdgeInsets.all(S.xl),
-        decoration: BoxDecoration(color: K.primary, borderRadius: BorderRadius.circular(R.lg)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const CBadge('FORMULE'),
-          const Gap(S.md),
-          Text(principale.nom, style: const TextStyle(fontFamily: 'Outfit', color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, height: 1.1)),
-          const Gap(S.sm),
-          Text(fcfa(principale.prix), style: const TextStyle(fontFamily: 'Outfit', color: K.accent, fontSize: 40, fontWeight: FontWeight.w800, height: 1.05)),
-          const Gap(S.lg),
-          for (final l in const [
-            'Préparation complète au code dans l\'appli : examen blanc, séries, cours et panneaux',
-            'Leçons de conduite avec une auto-école partenaire',
-            'Suivi de vos heures et de vos compétences',
-          ])
-            _Coche(l, clair: true),
-          const Gap(S.md),
-          CButton('Choisir cette formule', variant: BtnVariant.accent, onPressed: () => choisir(principale)),
-        ]),
-      ),
-      Section('Inscription à la promotion ${fcfa(principale.prix)}'),
+      KeyedSubtree(key: cleFormules, child: Section('Inscription à la promotion ${fcfa(principale.prix)}')),
       const InscriptionPromo(),
       const Gap(S.lg),
       if (autres.isNotEmpty)
         RowTile(
-          icon: 'doc',
+          vignette: 'offres',
+          image: s.image('offres'),
           title: 'Formule permis par catégorie',
           subtitle: 'Catégories ${autres.map((f) => f.nom.replaceAll(RegExp(r'^Catégories? '), '')).join(' · ')}',
           onTap: () => ouvrir(context, const FormulesCategories()),
         ),
       const Section('Auto-écoles partenaires'),
       RowTile(
-        illus: 'ilCar',
+        vignette: 'autoecoles',
         image: s.image('autoecoles'),
         title: 'Offres des auto-écoles',
         subtitle: 'Les promotions permis de conduire près de chez vous.',
@@ -84,9 +63,9 @@ List<Widget> contenuOffres(BuildContext context, {bool avecImage = true, Key? cl
 }
 
 class _Coche extends StatelessWidget {
-  const _Coche(this.texte, {this.clair = false});
+  const _Coche(this.texte);
   final String texte;
-  final bool clair;
+  static const clair = false;
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: S.sm),

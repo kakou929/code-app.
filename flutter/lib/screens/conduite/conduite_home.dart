@@ -32,7 +32,7 @@ class ConduiteHome extends StatelessWidget {
     return CScreen(title: 'Conduite', children: [
       CarteProgression(heures: c.heures, objectifHeures: c.objectifHeures, acquis: acquis, total: total),
       const Section('Mon apprentissage'),
-      RowTile(illus: 'ilMemo', image: s.image('livret'), title: "Livret d'apprentissage", subtitle: '$acquis compétence${acquis > 1 ? 's' : ''} acquise${acquis > 1 ? 's' : ''} sur $total', onTap: () => ouvrir(context, const Livret())),
+      RowTile(vignette: 'livret', image: s.image('livret'), title: "Livret d'apprentissage", subtitle: '$acquis compétence${acquis > 1 ? 's' : ''} acquise${acquis > 1 ? 's' : ''} sur $total', onTap: () => ouvrir(context, const Livret())),
       CCard(
         color: K.accent,
         border: K.accent,
@@ -40,7 +40,9 @@ class ConduiteHome extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: S.sm),
         onTap: () => ouvrirPleinEcran(context, const VehiculeScreen()),
         child: Row(children: [
-          Container(width: 52, height: 52, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)), clipBehavior: Clip.antiAlias, alignment: Alignment.center, child: s.image('vehicule') != null ? ImageRubrique(s.image('vehicule')!, width: 52, height: 52, radius: 16, repli: const AppIcon('ilCarFront', size: 36)) : const AppIcon('ilCarFront', size: 36)),
+          s.image('vehicule') != null
+              ? ImageRubrique(s.image('vehicule')!, width: 96, height: 72, radius: 16, repli: const Illustration('vehicule', width: 96, height: 72, radius: 16))
+              : const Illustration('vehicule', width: 96, height: 72, radius: 16),
           const SizedBox(width: S.md),
           const Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -52,7 +54,7 @@ class ConduiteHome extends StatelessWidget {
           const AppIcon('chevronRight', size: 20, color: K.ink),
         ]),
       ),
-      RowTile(illus: 'ilCalendar', image: s.image('heures'), title: 'Mes heures de conduite', subtitle: '${nombreFr(c.heures)} h sur ${c.objectifHeures} h conseillées', onTap: () => ouvrir(context, const Heures())),
+      RowTile(vignette: 'heures', image: s.image('heures'), title: 'Mes heures de conduite', subtitle: '${nombreFr(c.heures)} h sur ${c.objectifHeures} h conseillées', onTap: () => ouvrir(context, const Heures())),
       if (c.demandes.isNotEmpty)
         RowTile(icon: 'calendar', title: 'Mes demandes', subtitle: '$ouvertes demande${ouvertes > 1 ? 's' : ''} en cours', onTap: () => ouvrir(context, const Demandes())),
       if (pratique != null) ...[
@@ -61,7 +63,8 @@ class ConduiteHome extends StatelessWidget {
           Builder(builder: (_) {
             final ouvert = s.peutVoirLecon(l.id);
             return RowTile(
-              icon: ouvert ? 'cours' : 'lock',
+              vignette: ouvert ? 'pratique' : null,
+              icon: ouvert ? null : 'lock',
               title: l.titre,
               subtitle: ouvert ? '${l.minutes} min de lecture' : 'Réservé aux élèves inscrits',
               onTap: () {

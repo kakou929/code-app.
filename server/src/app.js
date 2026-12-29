@@ -42,6 +42,17 @@ export const RUBRIQUES = [
   { cle: 'autoecoles', nom: 'Offres des auto-écoles', ou: 'Onglet Conduite' },
   { cle: 'livret', nom: "Livret d'apprentissage", ou: 'Onglet Conduite' },
   { cle: 'heures', nom: 'Mes heures de conduite', ou: 'Onglet Conduite' },
+  { cle: 'notes', nom: 'Mes notes', ou: 'Onglet Profil et Conduite' },
+  { cle: 'theme-circulation', nom: 'Questions : Circulation routière', ou: 'Quiz, questions sans panneau' },
+  { cle: 'theme-conducteur', nom: 'Questions : Le conducteur', ou: 'Quiz, questions sans panneau' },
+  { cle: 'theme-route', nom: 'Questions : La route', ou: 'Quiz, questions sans panneau' },
+  { cle: 'theme-usagers', nom: 'Questions : Les autres usagers', ou: 'Quiz, questions sans panneau' },
+  { cle: 'theme-divers', nom: 'Questions : Notions diverses', ou: 'Quiz, questions sans panneau' },
+  { cle: 'theme-secours', nom: 'Questions : Premiers secours', ou: 'Quiz, questions sans panneau' },
+  { cle: 'theme-vehicule', nom: 'Questions : Prendre et quitter son véhicule', ou: 'Quiz, questions sans panneau' },
+  { cle: 'theme-mecanique', nom: 'Questions : Mécanique et équipements', ou: 'Quiz, questions sans panneau' },
+  { cle: 'theme-securite', nom: 'Questions : Sécurité du passager et du véhicule', ou: 'Quiz, questions sans panneau' },
+  { cle: 'theme-environnement', nom: 'Questions : Environnement', ou: 'Quiz, questions sans panneau' },
 ];
 const TYPES_IMAGE = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 /** Vérifie que le contenu est bien une image du type annoncé (signature des premiers octets). */

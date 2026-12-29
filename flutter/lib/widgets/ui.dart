@@ -1,4 +1,5 @@
 // Composants d'interface partagés.
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import 'icon.dart';
@@ -147,7 +148,10 @@ enum Tone { ok, ko }
 
 /// Ligne de menu : illustration ou icône, titre, sous-titre, chevron.
 class RowTile extends StatelessWidget {
-  const RowTile({super.key, required this.title, this.subtitle, this.illus, this.icon, this.right, this.onTap, this.tone, this.image, this.couleur});
+  const RowTile({super.key, required this.title, this.subtitle, this.illus, this.icon, this.right, this.onTap, this.tone, this.image, this.couleur, this.vignette});
+
+  /// Illustration dessinée (assets/illus), affichée en grande vignette à gauche.
+  final String? vignette;
   final String title;
   final String? subtitle, illus, icon;
 
@@ -167,7 +171,11 @@ class RowTile extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: S.sm),
         padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: S.md),
         child: Row(children: [
-          if (image != null)
+          if (vignette != null)
+            image != null
+                ? ImageRubrique(image!, width: 88, height: 66, radius: 14, repli: Illustration(vignette!, width: 88, height: 66, radius: 14))
+                : Illustration(vignette!, width: 88, height: 66, radius: 14)
+          else if (image != null)
             ImageRubrique(image!, width: 46, height: 46, radius: 14, repli: illus == null ? null : AppIcon(illus!, size: 30))
           else if (illus != null)
             Container(width: 46, height: 46, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)), alignment: Alignment.center, child: AppIcon(illus!, size: 30))
@@ -450,3 +458,41 @@ Color? couleurHex(String? v) {
   if (v == null || !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(v)) return null;
   return Color(int.parse('FF${v.substring(1)}', radix: 16));
 }
+
+/// Illustration dessinée pour Ovolant (dossier assets/illus), recadrée pour remplir sa place.
+class Illustration extends StatelessWidget {
+  const Illustration(this.nom, {super.key, this.width, this.height, this.radius = 0});
+  final String nom;
+  final double? width, height;
+  final double radius;
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: SizedBox(
+          width: width,
+          height: height,
+          child: SvgPicture.asset('assets/illus/$nom.svg', fit: BoxFit.cover, width: width, height: height, excludeFromSemantics: true),
+        ),
+      );
+}
+
+/// Bandeau d'illustration : l'image choisie dans l'espace admin si elle existe, sinon l'illustration dessinée.
+class BandeauIllustration extends StatelessWidget {
+  const BandeauIllustration(this.nom, {super.key, this.image, this.height = 150});
+  final String nom;
+  final String? image;
+  final double height;
+  @override
+  Widget build(BuildContext context) => image != null
+      ? ImageRubrique(image!, height: height, radius: R.md, repli: Illustration(nom, height: height, radius: R.md))
+      : Illustration(nom, height: height, radius: R.md);
+}
+
+/// Illustration d'un thème de questions ou d'un chapitre de cours.
+String illustrationDe(String id) => switch (id) {
+      'vehicule' => 'vehicule-theme',
+      'signalisation' => 'panneaux',
+      'feux-stationnement' => 'feux',
+      'circulation' || 'conducteur' || 'route' || 'usagers' || 'divers' || 'secours' || 'mecanique' || 'securite' || 'environnement' || 'vitesse' || 'depasser' || 'priorites' || 'pratique' => id,
+      _ => 'route',
+    };

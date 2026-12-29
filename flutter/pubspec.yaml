@@ -30,6 +30,7 @@ flutter:
     - assets/data/
     - assets/signs/
     - assets/images/
+    - assets/illus/
   fonts:
     - family: Inter
       fonts:

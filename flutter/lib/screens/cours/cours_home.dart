@@ -43,22 +43,22 @@ class CoursHome extends StatelessWidget {
       children: [
         const Section('Quiz et entraînement'),
         RowTile(
-          illus: 'ilStopwatch', image: s.image('examen'),
+          vignette: 'examen', image: s.image('examen'),
           title: 'Examen blanc',
           subtitle: dernier != null ? 'Dernier résultat : ${dernier.score}/${dernier.total}' : '${Examen.questions} questions en ${Examen.dureeMinutes} minutes, comme le jour J',
           onTap: () => ouvrirPleinEcran(context, const QuizScreen(mode: QuizMode.exam)),
         ),
-        RowTile(illus: 'ilClipboard', image: s.image('series'), title: 'Séries de quiz', subtitle: 'Entraînez-vous par thème ou sur ${Examen.questions} questions.', onTap: () => ouvrir(context, const Series())),
-        RowTile(illus: 'ilOpenBook', image: s.image('theorie'), title: 'Cours de théorie', subtitle: '${s.content.lessons.length} leçons courtes, avec exemples', onTap: () => ouvrir(context, const Theorie())),
-        RowTile(illus: 'ilWarning', image: s.image('panneaux'), title: 'Panneaux de signalisation', subtitle: 'Les panneaux par catégorie, et un quiz pour les reconnaître', onTap: () => ouvrir(context, const Panneaux())),
+        RowTile(vignette: 'series', image: s.image('series'), title: 'Séries de quiz', subtitle: 'Entraînez-vous par thème ou sur ${Examen.questions} questions.', onTap: () => ouvrir(context, const Series())),
+        RowTile(vignette: 'theorie', image: s.image('theorie'), title: 'Cours de théorie', subtitle: '${s.content.lessons.length} leçons courtes, avec exemples', onTap: () => ouvrir(context, const Theorie())),
+        RowTile(vignette: 'panneaux', image: s.image('panneaux'), title: 'Panneaux de signalisation', subtitle: 'Les panneaux par catégorie, et un quiz pour les reconnaître', onTap: () => ouvrir(context, const Panneaux())),
         RowTile(
-          illus: 'ilTarget', image: s.image('erreurs'),
+          vignette: 'erreurs', image: s.image('erreurs'),
           title: 'Mes erreurs',
           subtitle: errs > 0 ? '$errs question${errs > 1 ? 's' : ''} à revoir' : "Rien à revoir pour l'instant",
           right: errs > 0 ? CBadge('$errs', tone: BadgeTone.ko) : null,
           onTap: () => ouvrir(context, const Erreurs()),
         ),
-        RowTile(illus: 'ilChart', image: s.image('stats'), title: 'Mes statistiques', subtitle: '$vues question${vues > 1 ? 's' : ''} vue${vues > 1 ? 's' : ''} sur ${s.questions.length}', onTap: () => ouvrir(context, const Stats())),
+        RowTile(vignette: 'stats', image: s.image('stats'), title: 'Mes statistiques', subtitle: '$vues question${vues > 1 ? 's' : ''} vue${vues > 1 ? 's' : ''} sur ${s.questions.length}', onTap: () => ouvrir(context, const Stats())),
       ],
     );
   }

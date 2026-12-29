@@ -16,7 +16,8 @@ class Series extends StatelessWidget {
     final s = context.watch<AppState>();
     return CScreen(title: 'Séries de quiz', back: true, children: [
       RowTile(
-        icon: 'timer',
+        vignette: 'examen',
+        image: s.image('examen'),
         title: 'Examen blanc',
         subtitle: '${Examen.questions} questions, ${Examen.reussite} bonnes réponses pour réussir, ${Examen.dureeMinutes} minutes',
         onTap: () => ouvrirPleinEcran(context, const QuizScreen(mode: QuizMode.exam)),
@@ -27,7 +28,8 @@ class Series extends StatelessWidget {
           final st = themeStats(s.questions, s.progress, t.id);
           final fini = st.total > 0 && st.mastered == st.total;
           return RowTile(
-            icon: t.icon,
+            vignette: illustrationDe(t.id),
+            image: s.image('theme-${t.id}'),
             title: t.titre,
             right: Text('${st.mastered}/${st.total}', style: TextStyle(color: fini ? K.ok : K.muted, fontWeight: FontWeight.w700)),
             onTap: () => ouvrirPleinEcran(context, QuizScreen(mode: QuizMode.theme, theme: t.id)),

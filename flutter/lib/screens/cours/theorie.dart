@@ -28,7 +28,7 @@ class Theorie extends StatelessWidget {
                   .where((l) => s.progress.lessonsDone.contains(l.id))
                   .length;
               return RowTile(
-                icon: c.icon,
+                vignette: illustrationDe(c.id),
                 image: c.image,
                 couleur: c.couleur,
                 title: c.titre,
@@ -117,10 +117,8 @@ class LeconScreen extends StatelessWidget {
       back: true,
       noTabBar: true,
       children: [
-        if (l.image != null) ...[
-          ImageRubrique(l.image!, height: 180, radius: R.lg),
-          const Gap(S.lg),
-        ],
+        BandeauIllustration(illustrationDe(chap?.id ?? ''), image: l.image ?? chap?.image, height: 170),
+        const Gap(S.lg),
         Text(l.titre, style: T.h1.copyWith(fontSize: 24)),
         const Gap(S.lg),
         for (final b in l.blocks) _bloc(s, b),

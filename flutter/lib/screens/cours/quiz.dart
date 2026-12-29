@@ -231,6 +231,10 @@ class _QuizScreenState extends State<QuizScreen> {
                 ),
                 const Gap(S.lg),
               ],
+              if (q.image == null && sign == null) ...[
+                BandeauIllustration(illustrationDe(q.theme), image: app.image('theme-${q.theme}'), height: 150),
+                const Gap(S.lg),
+              ],
               if (sign != null) ...[
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: S.sm),

@@ -96,9 +96,9 @@ class _ProfilHomeState extends State<ProfilHome> {
           if (s.attestations.isNotEmpty) AttestationsListe(attestations: s.attestations),
         ],
         const Section('Ma progression'),
-        RowTile(illus: 'ilChart', title: 'Mon relevé', subtitle: 'Résultats, temps passé, panneaux et leçons vus', onTap: () => ouvrir(context, const ReleveScreen())),
+        RowTile(vignette: 'stats', title: 'Mon relevé', subtitle: 'Résultats, temps passé, panneaux et leçons vus', onTap: () => ouvrir(context, const ReleveScreen())),
         if (s.enLigne)
-          RowTile(illus: 'ilStar', title: 'Mes notes', subtitle: s.moyenneNotes == null ? 'Données par votre moniteur après vos leçons' : 'Moyenne ${noteFr(s.moyenneNotes!)}/20 sur ${s.notes.length} note${s.notes.length > 1 ? 's' : ''}', onTap: () => ouvrir(context, const MesNotes())),
+          RowTile(vignette: 'notes', image: s.image('notes'), title: 'Mes notes', subtitle: s.moyenneNotes == null ? 'Données par votre moniteur après vos leçons' : 'Moyenne ${noteFr(s.moyenneNotes!)}/20 sur ${s.notes.length} note${s.notes.length > 1 ? 's' : ''}', onTap: () => ouvrir(context, const MesNotes())),
         CCard(
           padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: S.sm),
           child: Column(children: [
