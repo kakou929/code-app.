@@ -20,7 +20,12 @@ abstract class Backend {
   String absolu(String chemin);
 
   /// Serveur simulé (aperçu), serveur réel, ou aucun.
-  static Backend? create() => kDemo ? DemoBackend() : (kApiUrl.isEmpty ? null : HttpBackend(kApiUrl));
+  static Backend? create() => kDemo ? DemoBackend() : (adresseSure(kApiUrl) ? HttpBackend(kApiUrl) : null);
+
+  /// Seule une adresse https est acceptée : les échanges avec le serveur sont chiffrés.
+  /// http est toléré pour les essais sur ordinateur (localhost) seulement.
+  static bool adresseSure(String url) =>
+      url.startsWith('https://') || RegExp(r'^http://(localhost|127\.0\.0\.1|10\.0\.2\.2)(:\d+)?(/|$)').hasMatch(url);
 }
 
 class HttpBackend implements Backend {

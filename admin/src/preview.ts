@@ -187,7 +187,7 @@ export function previewApi(path: string, method: string, b: B, token: string | n
       if ((b?.nouveau ?? '').length < 8) fail(400, 'Nouveau mot de passe : 8 caractères au moins')
       if (b?.nouveau === b?.actuel) fail(400, 'Choisissez un mot de passe différent de l\'actuel.')
       u.mdp = b!.nouveau; u.aChanger = false
-      return { ok: true }
+      return { ok: true, jeton: token }
     }
     case 'GET /config': return db.config
     case 'GET /gestion/resume': {

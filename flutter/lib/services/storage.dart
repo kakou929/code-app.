@@ -1,11 +1,23 @@
 // Stockage local (SharedPreferences : téléphone, ou localStorage sur le web).
+// La session (jeton de connexion) est gardée à part, chiffrée par le téléphone :
+// Keystore sur Android, trousseau sur iPhone. Elle n'est donc pas lisible par une autre appli
+// ni copiée dans les sauvegardes.
 // Si le stockage est refusé (aperçu dans un cadre protégé), les données restent en mémoire.
 import 'dart:convert';
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// Clés gardées dans le stockage chiffré du téléphone.
+const clesSecretes = {'code.session'};
 
 class Storage {
   final _memoire = <String, String>{};
   SharedPreferences? _prefs;
+  FlutterSecureStorage? _coffre;
+
+  static bool get _coffreDispo => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
   Future<void> init() async {
     try {
@@ -13,11 +25,31 @@ class Storage {
     } catch (_) {
       _prefs = null;
     }
+    if (_coffreDispo) {
+      _coffre = const FlutterSecureStorage(iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device));
+      for (final cle in clesSecretes) {
+        try {
+          final v = await _coffre!.read(key: cle);
+          if (v != null) _memoire[cle] = v;
+          // Ancienne version : la session était dans le stockage simple ; on la déplace.
+          final ancien = _prefs?.getString(cle);
+          if (ancien != null) {
+            if (v == null) {
+              _memoire[cle] = ancien;
+              await _coffre!.write(key: cle, value: ancien);
+            }
+            await _prefs?.remove(cle);
+          }
+        } catch (_) {
+          // Coffre indisponible : la session reste en mémoire et l'élève se reconnecte au prochain lancement.
+        }
+      }
+    }
   }
 
   T? lire<T>(String cle) {
     try {
-      final brut = _prefs?.getString(cle) ?? _memoire[cle];
+      final brut = (_coffre != null && clesSecretes.contains(cle)) ? _memoire[cle] : (_prefs?.getString(cle) ?? _memoire[cle]);
       return brut == null ? null : jsonDecode(brut) as T?;
     } catch (_) {
       return null;
@@ -28,7 +60,15 @@ class Storage {
     final brut = jsonEncode(valeur);
     _memoire[cle] = brut;
     try {
-      await _prefs?.setString(cle, brut);
+      if (_coffre != null && clesSecretes.contains(cle)) {
+        if (valeur == null) {
+          await _coffre!.delete(key: cle);
+        } else {
+          await _coffre!.write(key: cle, value: brut);
+        }
+      } else {
+        await _prefs?.setString(cle, brut);
+      }
     } catch (_) {
       // Données gardées en mémoire pour cette session.
     }

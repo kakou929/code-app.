@@ -19,6 +19,9 @@ let token: string | null = null
 let onExpire: (() => void) | null = null
 export const setToken = (t: string | null) => { token = t }
 export const setOnExpire = (f: (() => void) | null) => { onExpire = f }
+/** Après un changement de mot de passe, le serveur coupe les autres sessions et rend un nouveau jeton. */
+let onJeton: ((t: string) => void) | null = null
+export const setOnJeton = (f: ((t: string) => void) | null) => { onJeton = f }
 
 const NOMS: Record<string, string> = { telephone: 'Téléphone', motDePasse: 'Mot de passe', prenom: 'Prénom', nom: 'Nom', commune: 'Commune', autoEcoleId: 'Auto-école', nouveau: 'Nouveau mot de passe', offres: 'Offres', creneaux: 'Horaires' }
 
@@ -54,6 +57,7 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
     const det = data?.details ? Object.entries(data.details as Record<string, string>).map(([k, v]) => `${NOMS[k] ?? k} : ${v}`).join('. ') : ''
     throw new ApiError(det || data?.erreur || 'Une erreur est survenue.', status, data?.code)
   }
+  if (path === '/moi/mot-de-passe' && typeof data?.jeton === 'string') { token = data.jeton; onJeton?.(data.jeton) }
   return data as T
 }
 

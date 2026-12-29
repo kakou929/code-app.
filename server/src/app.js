@@ -11,7 +11,7 @@ import cors from 'cors';
 import { rateLimit } from 'express-rate-limit';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { readUser, requireRole, signToken, verifyPassword, hashPassword, ROLES_EQUIPE } from './auth.js';
+import { readUser, requireRole, signToken, verifyPassword, hashPassword, motDePasseFaible, ROLES_EQUIPE } from './auth.js';
 import { validate, rules, ValidationError } from './validate.js';
 import { installerExtras } from './extras.js';
 import { installerSuivi, notifierEleve } from './suivi.js';
@@ -128,13 +128,17 @@ const ecoleSchema = {
   },
 };
 
-export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, staticDir = null, adminDir = null }) {
+export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, staticDir = null, adminDir = null, forceHttps = false }) {
   const app = express();
   if (trustProxy) app.set('trust proxy', trustProxy);
   app.disable('x-powered-by');
   app.use(helmet({ contentSecurityPolicy: { directives: { 'script-src': ["'self'", "'unsafe-inline'"], 'script-src-attr': ["'unsafe-inline'"] } } }));
   // L'appli mobile n'envoie pas d'en-tête Origin ; seuls les sites web listés dans CORS_ORIGINS sont acceptés.
   app.use(cors({ origin: (origin, cb) => cb(null, !origin || corsOrigins.includes(origin) || corsOrigins.includes('*')) }));
+  // HTTPS obligatoire en production (FORCE_HTTPS=1, derrière l'hébergeur avec TRUST_PROXY=1).
+  if (forceHttps) app.use((req, res, next) => (req.secure ? next() : res.status(403).json({ erreur: 'Connexion sécurisée (https) requise.' })));
+  // Limite générale : 300 appels par minute et par adresse, contre les robots et les attaques par saturation.
+  app.use('/api', rateLimit({ windowMs: 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false, message: { erreur: 'Trop de demandes. Réessayez dans une minute.' } }));
   app.use(express.json({ limit: '300kb' }));
   app.use(readUser(jwtSecret));
 
@@ -151,9 +155,14 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   const moi = (req) => db().utilisateurs.find((u) => u.id === req.user?.id && u.actif !== false);
   const journal = (data, req, action, cible) => { data.journal.push({ at: now(), par: req.user?.id ?? null, action, cible }); data.journal = data.journal.slice(-2000); };
 
-  // Un compte désactivé ou supprimé perd l'accès immédiatement, même avec un jeton encore valide.
+  // Un compte désactivé ou supprimé, ou dont le mot de passe a changé, perd l'accès immédiatement,
+  // même avec un jeton encore valide. Le rôle est relu à chaque appel : un rôle retiré l'est tout de suite.
   app.use('/api', (req, res, next) => {
-    if (req.user && !moi(req)) req.user = null;
+    if (req.user) {
+      const u = moi(req);
+      if (!u || (u.jv ?? 0) !== req.user.v) req.user = null;
+      else req.user.role = u.role;
+    }
     next();
   });
 
@@ -245,6 +254,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   app.post('/api/auth/inscription', limiteConnexion, async (req, res) => {
     const b = validate(req.body, { prenom: rules.text(60), nom: rules.text(60), telephone: rules.phoneCI(), motDePasse: mdp, categorie: rules.oneOf(['A', 'B', 'C'], { required: false }) });
     const telephone = tel(b.telephone);
+    if (motDePasseFaible(b.motDePasse, telephone)) throw new ValidationError({ motDePasse: 'trop facile à deviner, choisissez-en un autre' });
     if (db().utilisateurs.some((u) => u.telephone === telephone)) return res.status(409).json({ erreur: 'Un compte existe déjà avec ce numéro. Connectez-vous.' });
     const user = await store.update((data) => {
       const u = { id: randomUUID(), role: 'eleve', prenom: b.prenom, nom: b.nom, telephone, categorie: b.categorie ?? 'B', motDePasse: hashPassword(b.motDePasse), actif: true, creeLe: now() };
@@ -269,10 +279,18 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
     res.status(201).json({ id: ins.id, statut: ins.statut, prix: ins.prix });
   });
 
+  // Blocage par compte : 5 mots de passe faux en 15 minutes bloquent ce numéro 15 minutes, d'où que viennent les essais.
+  const echecs = new Map();
+  const bloque = (t) => { const e = echecs.get(t); return e && e.n >= 5 && Date.now() - e.depuis < 15 * 60 * 1000; };
+  const echec = (t) => { const e = echecs.get(t); if (!e || Date.now() - e.depuis > 15 * 60 * 1000) echecs.set(t, { n: 1, depuis: Date.now() }); else e.n += 1; if (echecs.size > 50000) echecs.clear(); };
   app.post('/api/auth/connexion', limiteConnexion, (req, res) => {
     const b = validate(req.body, { telephone: rules.text(30), motDePasse: rules.text(100) });
-    const u = db().utilisateurs.find((x) => x.telephone === tel(b.telephone) && x.actif !== false);
-    if (!u || !verifyPassword(b.motDePasse, u.motDePasse)) return res.status(401).json({ erreur: 'Numéro ou mot de passe incorrect.' });
+    const t = tel(b.telephone);
+    if (bloque(t)) return res.status(429).json({ erreur: 'Trop d\'essais pour ce numéro. Réessayez dans 15 minutes.' });
+    const u = db().utilisateurs.find((x) => x.telephone === t && x.actif !== false);
+    const ok = verifyPassword(b.motDePasse, u?.motDePasse);
+    if (!u || !ok) { echec(t); return res.status(401).json({ erreur: 'Numéro ou mot de passe incorrect.' }); }
+    echecs.delete(t);
     store.update((data) => { const x = data.utilisateurs.find((y) => y.id === u.id); if (x) x.derniereConnexion = now(); if (u.role !== 'eleve') journal(data, { user: { id: u.id } }, 'connexion', u.id); }).catch(() => {});
     res.json({ jeton: signToken(u, jwtSecret), utilisateur: publicUser(u) });
   });
@@ -299,8 +317,10 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
     const b = validate(req.body, { actuel: rules.text(100), nouveau: mdp });
     if (!verifyPassword(b.actuel, moi(req).motDePasse)) return res.status(400).json({ erreur: 'Mot de passe actuel incorrect.' });
     if (b.nouveau === b.actuel) return res.status(400).json({ erreur: 'Choisissez un mot de passe différent de l\'actuel.' });
-    await store.update((data) => { const x = data.utilisateurs.find((y) => y.id === req.user.id); x.motDePasse = hashPassword(b.nouveau); x.aChanger = false; });
-    res.json({ ok: true });
+    if (motDePasseFaible(b.nouveau, moi(req).telephone)) throw new ValidationError({ nouveau: 'trop facile à deviner, choisissez-en un autre' });
+    // Les autres sessions sont coupées ; celle-ci reçoit un nouveau jeton.
+    const x = await store.update((data) => { const y = data.utilisateurs.find((z) => z.id === req.user.id); y.motDePasse = hashPassword(b.nouveau); y.aChanger = false; y.jv = (y.jv ?? 0) + 1; return y; });
+    res.json({ ok: true, jeton: signToken(x, jwtSecret) });
   });
 
   /** Suppression du compte élève et de ses données (droit à l'effacement). */
@@ -669,6 +689,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
       if (b.role) x.role = b.role;
       x.autoEcoleId = ecole;
       if (b.actif !== undefined) x.actif = b.actif;
+      if ((b.role && b.role !== u.role) || b.actif === false) x.jv = (x.jv ?? 0) + 1;
       const quoi = [b.role && b.role !== u.role ? `rôle ${u.role} → ${b.role}` : '', b.actif === false ? 'désactivé' : '', b.actif === true && u.actif === false ? 'réactivé' : ''].filter(Boolean).join(', ') || 'modifié';
       journal(data, req, `membre ${quoi}`, x.id);
       return x;
@@ -680,7 +701,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
     const u = db().utilisateurs.find((x) => x.id === req.params.id && x.role !== 'eleve');
     if (!u) return res.status(404).json({ erreur: 'Membre introuvable.' });
     const mdp = provisoire();
-    await store.update((data) => { const x = data.utilisateurs.find((y) => y.id === u.id); x.motDePasse = hashPassword(mdp); x.aChanger = true; journal(data, req, 'mot de passe réinitialisé', u.id); });
+    await store.update((data) => { const x = data.utilisateurs.find((y) => y.id === u.id); x.motDePasse = hashPassword(mdp); x.aChanger = true; x.jv = (x.jv ?? 0) + 1; journal(data, req, 'mot de passe réinitialisé', u.id); });
     res.json({ motDePasseProvisoire: mdp });
   });
 

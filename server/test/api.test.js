@@ -35,13 +35,13 @@ test('public : santé, réglages et auto-écoles sans données privées', async 
 });
 
 test('inscription élève : mot de passe haché, doublon refusé, mauvais mot de passe refusé', async () => {
-  const r = await request(app).post('/api/auth/inscription').send({ prenom: 'Awa', nom: 'Koné', telephone: '07 00 00 00 01', motDePasse: 'motdepasse1' });
+  const r = await request(app).post('/api/auth/inscription').send({ prenom: 'Awa', nom: 'Koné', telephone: '07 00 00 00 01', motDePasse: 'Klaxon-route-7' });
   assert.equal(r.status, 201);
   assert.equal(r.body.utilisateur.telephone, '0700000001');
   assert.equal(r.body.utilisateur.motDePasse, undefined);
   eleveTok = r.body.jeton;
   assert.ok(store.data.utilisateurs.find((u) => u.telephone === '0700000001').motDePasse.startsWith('scrypt$'));
-  assert.equal((await request(app).post('/api/auth/inscription').send({ prenom: 'X', nom: 'Y', telephone: '2250700000001', motDePasse: 'motdepasse1' })).status, 409);
+  assert.equal((await request(app).post('/api/auth/inscription').send({ prenom: 'X', nom: 'Y', telephone: '2250700000001', motDePasse: 'Klaxon-route-7' })).status, 409);
   assert.equal((await request(app).post('/api/auth/connexion').send({ telephone: '0700000001', motDePasse: 'faux-mot-de-passe' })).status, 401);
   assert.equal((await request(app).post('/api/auth/inscription').send({ prenom: 'X', nom: 'Y', telephone: '123', motDePasse: 'court' })).status, 400);
 });
@@ -120,7 +120,11 @@ test('équipe : ajout avec mot de passe provisoire à changer, rôles, désactiv
   const tok = { Authorization: `Bearer ${login.body.jeton}` };
   assert.equal(login.body.utilisateur.aChanger, true);
   assert.equal((await request(app).get('/api/gestion/demandes').set(tok)).body.code, 'MOT_DE_PASSE_A_CHANGER');
-  assert.equal((await request(app).post('/api/moi/mot-de-passe').set(tok).send({ actuel: c.body.motDePasseProvisoire, nouveau: 'support-secret-9' })).status, 200);
+  const chg = await request(app).post('/api/moi/mot-de-passe').set(tok).send({ actuel: c.body.motDePasseProvisoire, nouveau: 'support-secret-9' });
+  assert.equal(chg.status, 200);
+  // L'ancien jeton est coupé ; le nouveau, rendu avec la réponse, marche.
+  assert.equal((await request(app).get('/api/gestion/demandes').set(tok)).status, 401);
+  tok.Authorization = `Bearer ${chg.body.jeton}`;
   assert.equal((await request(app).get('/api/gestion/demandes').set(tok)).status, 200);
   // Le support ne gère ni l'équipe ni les offres.
   assert.equal((await request(app).get('/api/gestion/equipe').set(tok)).status, 403);
@@ -469,4 +473,34 @@ test('paiement Wave déclaré par l\'élève, validé dans l\'admin : reçu, not
   const r = await request(app).post(`/api/gestion/declarations/${d2.body.id}`).set(a).send({ decision: 'refuser', motif: 'Référence introuvable.' });
   assert.equal(r.status, 200);
   assert.ok((await request(app).get('/api/moi/notifications').set(e)).body.some((n) => n.titre === 'Paiement non confirmé'));
+});
+
+test('sécurité : mot de passe facile refusé, blocage après 5 essais faux, jeton falsifié refusé, rôle relu à chaque appel', async () => {
+  // Appli neuve : la limite par adresse des autres tests ne compte pas ici.
+  const dir = await mkdtemp(path.join(tmpdir(), 'code-sec-'));
+  const st = await createStore({ file: path.join(dir, 'db.json'), demo: true });
+  await st.update((d) => { d.utilisateurs.push({ id: 'adm', role: 'admin', prenom: 'A', nom: 'D', telephone: '0101010101', motDePasse: hashPassword('admin-secret-1'), actif: true, creeLe: 'x' }); });
+  const app = createApp({ store: st, jwtSecret: SECRET });
+  assert.equal((await request(app).post('/api/auth/inscription').send({ prenom: 'A', nom: 'B', telephone: '0709090901', motDePasse: '12345678' })).status, 400);
+  assert.equal((await request(app).post('/api/auth/inscription').send({ prenom: 'A', nom: 'B', telephone: '0709090901', motDePasse: '0709090901' })).status, 400);
+  const ok = await request(app).post('/api/auth/inscription').send({ prenom: 'A', nom: 'B', telephone: '0709090901', motDePasse: 'Bonne-route-2027' });
+  assert.equal(ok.status, 201);
+  for (let i = 0; i < 5; i++) assert.equal((await request(app).post('/api/auth/connexion').send({ telephone: '0709090901', motDePasse: 'faux-' + i })).status, 401);
+  // Même le bon mot de passe est refusé pendant le blocage.
+  assert.equal((await request(app).post('/api/auth/connexion').send({ telephone: '0709090901', motDePasse: 'Bonne-route-2027' })).status, 429);
+  // Jeton signé avec une autre clé, ou sans signature : refusé.
+  const jwt = (await import('jsonwebtoken')).default;
+  const faux = jwt.sign({ sub: 'adm', role: 'admin', v: 0 }, 'une-autre-cle-de-32-caracteres-au-moins!', { issuer: 'ovolant' });
+  assert.equal((await request(app).get('/api/gestion/equipe').set({ Authorization: `Bearer ${faux}` })).status, 401);
+  const sansSig = jwt.sign({ sub: 'adm', role: 'admin', v: 0 }, '', { algorithm: 'none', issuer: 'ovolant' });
+  assert.equal((await request(app).get('/api/gestion/equipe').set({ Authorization: `Bearer ${sansSig}` })).status, 401);
+  // Un élève ne peut pas se donner l'accès ni enregistrer un paiement lui-même.
+  const t = { Authorization: `Bearer ${ok.body.jeton}` };
+  await request(app).patch('/api/moi').set(t).send({ acces: true, role: 'admin' });
+  const moi = await request(app).get('/api/moi').set(t);
+  assert.equal(moi.body.role, 'eleve');
+  assert.equal(moi.body.acces, false);
+  const cmd = await request(app).post('/api/moi/commandes').set(t).send({ formuleId: 'abcde', mode: '3x' });
+  assert.equal((await request(app).post(`/api/gestion/paiements/${cmd.body.id}/versements`).set(t).send({ montant: 110000, moyen: 'Wave' })).status, 403);
+  assert.equal((await request(app).post(`/api/moi/commandes/${cmd.body.id}/declarations`).set(t).send({ moyen: 'wave', montant: 999999, reference: 'TX-FAUX-1', telephone: '0709090901' })).status, 400);
 });

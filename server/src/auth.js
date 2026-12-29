@@ -11,8 +11,12 @@ export function hashPassword(plain) {
   return `scrypt$${salt}$${scryptSync(plain, salt, 64).toString('hex')}`;
 }
 
+/** Empreinte d'essai : la vérification prend le même temps qu'un compte existe ou non. */
+const FAUX = hashPassword('compte-inexistant-ovolant');
+
 export function verifyPassword(plain, stored) {
-  if (typeof plain !== 'string' || typeof stored !== 'string' || !stored.startsWith('scrypt$')) return false;
+  if (typeof stored !== 'string' || !stored.startsWith('scrypt$')) stored = FAUX;
+  if (typeof plain !== 'string') return false;
   const [, salt, hash] = stored.split('$');
   const candidate = scryptSync(plain, salt, 64);
   const expected = Buffer.from(hash, 'hex');
@@ -20,8 +24,19 @@ export function verifyPassword(plain, stored) {
 }
 
 /** Élèves : 30 jours (appli mobile). Personnel : 12 heures. */
+/** v : version du jeton. Elle change quand le mot de passe change ou que l'accès est retiré, ce qui coupe les autres sessions. */
 export function signToken(user, secret) {
-  return jwt.sign({ sub: user.id, role: user.role }, secret, { expiresIn: user.role === 'eleve' ? '30d' : '12h' });
+  return jwt.sign({ sub: user.id, role: user.role, v: user.jv ?? 0 }, secret, { algorithm: 'HS256', issuer: 'ovolant', expiresIn: user.role === 'eleve' ? '30d' : '12h' });
+}
+
+/** Mots de passe trop faciles à deviner, refusés à la création et au changement. */
+export function motDePasseFaible(mdp, telephone = '') {
+  const m = String(mdp).toLowerCase();
+  const chiffres = String(telephone).replace(/\D/g, '');
+  if (/^(.)\1+$/.test(m)) return true;
+  if ('0123456789012345678909876543210'.includes(m) || 'azertyuiopqwertyuiop'.includes(m)) return true;
+  if (chiffres && (m.includes(chiffres.slice(-8)) || chiffres.includes(m))) return true;
+  return ['motdepasse', 'password', 'ovolant', 'azerty123', 'qwerty123', 'abidjan', 'iloveyou', 'bonjour1', 'soleil123', 'jesus123', 'dieu1234'].some((x) => m.startsWith(x));
 }
 
 export function readUser(secret) {
@@ -29,8 +44,8 @@ export function readUser(secret) {
     const h = req.get('authorization') ?? '';
     if (h.startsWith('Bearer ')) {
       try {
-        const p = jwt.verify(h.slice(7), secret);
-        req.user = { id: p.sub, role: p.role };
+        const p = jwt.verify(h.slice(7), secret, { algorithms: ['HS256'], issuer: 'ovolant' });
+        req.user = { id: p.sub, role: p.role, v: p.v ?? 0 };
       } catch {
         req.user = null;
       }

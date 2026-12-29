@@ -2,7 +2,7 @@
 // Chaque rôle ne voit que ses pages ; le serveur refuse de toute façon le reste.
 import { useEffect, useRef, useState, type ComponentType } from 'react'
 import { Bell, BookOpen, Building2, CalendarClock, Car, ChevronUp, CircleQuestionMark, GraduationCap, House, Image as ImageIcon, KeyRound, Library, ListChecks, LogOut, Megaphone, Menu, MessageSquareText, ScrollText, Search, Settings, Star, UserRound, Users, UsersRound, Wallet } from 'lucide-react'
-import { api, setToken, setOnExpire, PREVIEW, ApiError, ROLES, type Role, type Session } from './api'
+import { api, setToken, setOnExpire, setOnJeton, PREVIEW, ApiError, ROLES, type Role, type Session } from './api'
 import { useLoad } from './ui'
 import { COMPTES_DEMO } from './preview'
 import logo from './assets/logo.png'
@@ -69,9 +69,10 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(() => { const s = lireSession(); setToken(s?.jeton ?? null); return s })
   const sortir = () => { garderSession(null); setToken(null); setSession(null) }
   useEffect(() => { setOnExpire(sortir); return () => setOnExpire(null) }, [])
+  useEffect(() => { setOnJeton((j) => setSession((s) => { if (!s) return s; const n = { ...s, jeton: j }; garderSession(n); return n })); return () => setOnJeton(null) }, [])
   const entrer = (s: Session) => { setToken(s.jeton); garderSession(s); setSession(s) }
   if (!session) return <Connexion onOk={entrer} />
-  if (session.utilisateur.aChanger) return <PremierMotDePasse session={session} onOk={() => entrer({ ...session, utilisateur: { ...session.utilisateur, aChanger: false } })} onLogout={sortir} />
+  if (session.utilisateur.aChanger) return <PremierMotDePasse session={session} onOk={() => setSession((s) => { if (!s) return s; const n = { ...s, utilisateur: { ...s.utilisateur, aChanger: false } }; setToken(n.jeton); garderSession(n); return n })} onLogout={sortir} />
   return <Shell session={session} onLogout={sortir} />
 }
 
