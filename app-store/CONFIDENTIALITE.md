@@ -1,6 +1,6 @@
 # Politique de confidentialité d'Ovolant (brouillon à relire)
 
-Brouillon préparé pour la fiche App Store. Les passages entre crochets sont à compléter par vous. Faites relire ce texte par une personne qui connaît la loi ivoirienne sur les données personnelles (loi n° 2013-450 et ARTCI) avant de le mettre en ligne.
+Brouillon préparé pour les fiches App Store et Google Play. Les passages entre crochets sont à compléter par vous. Faites relire ce texte par une personne qui connaît la loi ivoirienne sur les données personnelles (loi n° 2013-450 et ARTCI) avant de le mettre en ligne.
 
 Dernière mise à jour : [DATE]
 
@@ -14,7 +14,9 @@ Ovolant est une application éditée par [NOM DE L'ENTREPRISE], [ADRESSE], Côte
 - **Votre préparation :** questions vues, réponses, examens blancs, leçons et panneaux consultés, temps passé dans l'application.
 - **Vos demandes :** inscriptions, leçons et commandes de véhicule, avec le jour, l'heure, le lieu et votre message.
 - **Votre position :** seulement si vous l'acceptez, au moment de commander un véhicule, pour placer le point de prise en charge. Elle n'est pas suivie en continu.
-- **Vos paiements :** formule choisie et versements enregistrés par l'auto-école, pour établir vos reçus. Nous n'enregistrons aucun numéro de carte ni de compte.
+- **Vos paiements :** formule choisie, versements et références de transaction, pour établir vos reçus. Le paiement lui-même se fait sur la page de Wave ou de CinetPay (Orange Money) : nous ne voyons ni n'enregistrons aucun code secret, numéro de carte ou de compte.
+- **Vos messages :** les messages que vous envoyez à l'équipe Ovolant depuis l'application.
+- **Vos notes :** les notes et commentaires que votre moniteur ou l'équipe vous donne après vos leçons.
 
 ## Pourquoi nous les utilisons
 
@@ -29,7 +31,7 @@ Nous ne vendons pas vos données et nous ne les utilisons pas pour de la publici
 
 - L'équipe d'Ovolant, selon son rôle.
 - L'auto-école partenaire que vous choisissez, pour vos demandes et votre progression seulement.
-- Nos prestataires techniques d'hébergement, qui n'ont pas le droit de s'en servir pour eux-mêmes : [NOM DE L'HÉBERGEUR].
+- Nos prestataires, qui n'ont pas le droit de s'en servir pour eux-mêmes : l'hébergeur [NOM DE L'HÉBERGEUR], et pour les paiements Wave et CinetPay, qui reçoivent le montant et une référence de paiement.
 
 ## Combien de temps nous les gardons
 

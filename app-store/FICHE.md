@@ -26,8 +26,8 @@ RÉVISE LE CODE DE LA ROUTE
 • Examen blanc chronométré : 40 questions en 30 minutes, comme le jour J
 • Séries par thème, avec la correction expliquée après chaque réponse
 • « Teste ton niveau » : 10 questions en 3 minutes pour savoir où tu en es
-• Cours de théorie en leçons courtes, avec des exemples
-• Panneaux de signalisation classés par groupe, avec un quiz pour les reconnaître
+• Cours de théorie en leçons courtes, avec le texte officiel de chaque règle
+• Tous les panneaux de signalisation, expliqués simplement : ce que ça veut dire, ce que je fais
 • Tes erreurs, à revoir quand tu veux
 
 CONDUIS AVEC UNE AUTO-ÉCOLE PARTENAIRE
@@ -36,13 +36,15 @@ CONDUIS AVEC UNE AUTO-ÉCOLE PARTENAIRE
 • Suis l'arrivée du véhicule sur la carte
 • Livret d'apprentissage : les compétences à acquérir, étape par étape
 • Compte tes heures de conduite
+• Les notes de ton moniteur après chaque leçon
 
 SUIS TA PROGRESSION
 • Niveau de préparation sur 100
 • Relevé : résultats, temps passé, panneaux et leçons vus
 • Compte à rebours jusqu'à ton examen
+• Notifications et messages avec l'équipe Ovolant
 
-Les questions suivent les règles de circulation en Côte d'Ivoire. Les montants sont en FCFA.
+Les cours et les questions suivent le décret n° 2016-864 sur l'usage des voies routières en Côte d'Ivoire. Les montants sont en FCFA.
 
 ## Mots-clés (100 max, séparés par des virgules)
 
@@ -62,9 +64,10 @@ Dossier `captures/`, au format 1290 × 2796 (iPhone 6,9 pouces), dans l'ordre :
 
 1. Offres : la grande photo et la promotion à 35 000 F
 2. Teste ton niveau
-3. Une question en cours
+3. Une question corrigée, avec l'explication
 4. Onglet Code : examen blanc, séries, cours, panneaux
-5. Onglet Conduite : heures, commande de véhicule, offres
+5. Panneaux de danger, avec leur explication
+6. Onglet Conduite : progression, commande de véhicule, heures, cours pour la conduite
 
 Ces captures viennent de la version démo. Refaites-les avec la version branchée sur le vrai serveur si les écrans changent. La photo de la première capture doit être une photo dont vous avez les droits.
 
@@ -77,8 +80,8 @@ Données collectées, toutes liées à l'utilisateur, aucune utilisée pour le p
 | Nom (prénom, nom) | Compte élève et suivi par l'auto-école |
 | Numéro de téléphone | Connexion et rappel par l'auto-école |
 | Localisation précise | Seulement à la commande d'un véhicule : point de prise en charge |
-| Contenu de l'utilisateur (messages des demandes) | Demandes de leçon et de véhicule |
-| Utilisation de l'app (progression, temps passé) | Relevé de l'élève et suivi par l'auto-école |
+| Contenu de l'utilisateur (messages des demandes et messages à l'équipe) | Demandes de leçon et de véhicule, échanges avec l'équipe |
+| Utilisation de l'app (progression, temps passé, notes du moniteur) | Relevé de l'élève et suivi par l'auto-école |
 | Achats (formule choisie, versements) | Reçus et accès à la formation |
 
 ## Notes pour l'équipe de vérification d'Apple

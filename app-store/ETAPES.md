@@ -15,6 +15,8 @@
    - laisser les cours et les panneaux gratuits sur iPhone, et ne faire payer que la conduite ;
    - ajouter les achats intégrés d'Apple pour la partie code ;
    - présenter la formule comme un service de l'auto-école, payé auprès d'elle (Apple peut le refuser).
+
+   Le paiement automatique Wave et Orange Money déjà dans l'appli reste permis pour la conduite et la voiture. Pour la partie code, il faudra suivre le choix ci-dessus. Google Play pose la même règle (voir `../play-store/ETAPES.md`), donc le plus simple est de faire le même choix sur les deux stores.
 3. **La photo de l'accueil :** vous devez en avoir les droits.
 
 ## Vos étapes (dans l'ordre)

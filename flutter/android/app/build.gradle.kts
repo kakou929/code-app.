@@ -1,8 +1,17 @@
+import java.util.Properties
+import java.io.FileInputStream
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Clé de signature Google Play : lue dans android/key.properties (jamais envoyé sur GitHub).
+// Sur GitHub, ce fichier est créé à partir des secrets du dépôt (voir play-store/ETAPES.md).
+val cleSignature = Properties()
+val fichierCle = rootProject.file("key.properties")
+if (fichierCle.exists()) cleSignature.load(FileInputStream(fichierCle))
 
 android {
     namespace = "ci.code.code_eleves"
@@ -15,8 +24,8 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "ci.code.code_eleves"
+        // Même identifiant que sur l'App Store. Il ne pourra plus changer après la première publication.
+        applicationId = "ci.ovolant.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -29,11 +38,21 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (fichierCle.exists()) {
+            create("publication") {
+                keyAlias = cleSignature["keyAlias"] as String
+                keyPassword = cleSignature["keyPassword"] as String
+                storeFile = file(cleSignature["storeFile"] as String)
+                storePassword = cleSignature["storePassword"] as String
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Avec la clé de publication si elle est là (Google Play), sinon la clé d'essai (APK de test).
+            signingConfig = if (fichierCle.exists()) signingConfigs.getByName("publication") else signingConfigs.getByName("debug")
         }
     }
 }

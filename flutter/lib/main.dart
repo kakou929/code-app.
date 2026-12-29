@@ -72,7 +72,7 @@ class _CodeAppState extends State<CodeApp> with WidgetsBindingObserver {
           theme: theme(),
           navigatorKey: shell.rootKey,
           scaffoldMessengerKey: _messager,
-          builder: (context, child) => Protection(messengerKey: _messager, child: child ?? const SizedBox.shrink()),
+          builder: (context, child) => kCaptures ? (child ?? const SizedBox.shrink()) : Protection(messengerKey: _messager, child: child ?? const SizedBox.shrink()),
           locale: const Locale('fr'),
           home: const Shell(),
         ),

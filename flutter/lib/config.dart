@@ -7,6 +7,8 @@ const String kApiUrl = String.fromEnvironment('API_URL');
 
 /// `--dart-define=DEMO=true` : serveur simulé dans l'appli, pour l'aperçu web uniquement.
 const bool kDemo = bool.fromEnvironment('DEMO');
+/// Fabrication des captures des fiches Google Play et App Store : sans filigrane.
+const bool kCaptures = bool.fromEnvironment('CAPTURES');
 
 /// Vrai quand l'appli travaille avec un serveur (réel ou simulé).
 const bool kEnLigne = kApiUrl != '' || kDemo;

@@ -15,6 +15,10 @@ on:
         description: "Fabriquer la version App Store signée et l'envoyer sur TestFlight (clés Apple nécessaires)"
         type: boolean
         default: false
+      play_store:
+        description: "Fabriquer la version Google Play signée (fichier AAB) et l'envoyer en test interne si la clé Google est réglée"
+        type: boolean
+        default: false
 
 jobs:
   apk:
@@ -166,3 +170,71 @@ jobs:
           mkdir -p ~/.appstoreconnect/private_keys
           printf '%s' "$ASC_PRIVATE_KEY" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
           xcrun altool --upload-app -t ios -f build/ios/ipa/*.ipa --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+
+  # Version Google Play : fichier AAB signé avec VOTRE clé de publication.
+  # Ne tourne que quand vous le lancez à la main (onglet Actions > Run workflow > cocher Google Play).
+  # Secrets à ajouter d'abord : voir play-store/ETAPES.md.
+  play-store:
+    if: github.event_name == 'workflow_dispatch' && inputs.play_store
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.4
+          cache: true
+      - run: flutter pub get
+      - run: flutter test
+      - name: Vérifier l'adresse du serveur
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          if [ -z "$API_URL" ]; then echo "::error::Variable GitHub API_URL vide : Google Play demande l'appli branchée sur le vrai serveur (voir play-store/ETAPES.md)"; exit 1; fi
+          case "$API_URL" in https://*) ;; *) echo "::error::API_URL doit commencer par https://"; exit 1;; esac
+      - name: Préparer la clé de publication
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_MDP: ${{ secrets.ANDROID_KEYSTORE_MDP }}
+          ANDROID_CLE_ALIAS: ${{ secrets.ANDROID_CLE_ALIAS }}
+          ANDROID_CLE_MDP: ${{ secrets.ANDROID_CLE_MDP }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_MDP" ] || [ -z "$ANDROID_CLE_ALIAS" ]; then echo "::error::Clé de publication Android manquante (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_MDP, ANDROID_CLE_ALIAS)"; exit 1; fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/ovolant.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/ovolant.jks"
+            echo "storePassword=$ANDROID_KEYSTORE_MDP"
+            echo "keyAlias=$ANDROID_CLE_ALIAS"
+            echo "keyPassword=${ANDROID_CLE_MDP:-$ANDROID_KEYSTORE_MDP}"
+          } > android/key.properties
+      - name: Fabriquer le fichier AAB signé
+        run: flutter build appbundle --release --obfuscate --split-debug-info=build/symboles --build-number=${{ github.run_number }} --dart-define=API_URL=${{ vars.API_URL }}
+      - name: Effacer la clé
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/ovolant.jks"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ovolant-google-play
+          path: |
+            flutter/build/app/outputs/bundle/release/app-release.aab
+            flutter/build/symboles
+      # Envoi automatique en « test interne », seulement si le secret PLAY_SERVICE_ACCOUNT_JSON existe.
+      # La toute première version doit être envoyée à la main dans Play Console (règle de Google).
+      - name: Envoyer sur Google Play (test interne)
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        if: env.PLAY_JSON != ''
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: ci.ovolant.app
+          releaseFiles: flutter/build/app/outputs/bundle/release/app-release.aab
+          track: internal
+          status: draft
