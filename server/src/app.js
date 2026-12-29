@@ -15,6 +15,7 @@ import { readUser, requireRole, signToken, verifyPassword, hashPassword, motDePa
 import { validate, rules, ValidationError } from './validate.js';
 import { installerExtras } from './extras.js';
 import { installerSuivi, notifierEleve } from './suivi.js';
+import { installerPaiementAuto } from './paiement-auto.js';
 
 const now = () => new Date().toISOString();
 const tel = (v) => {
@@ -128,7 +129,7 @@ const ecoleSchema = {
   },
 };
 
-export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, staticDir = null, adminDir = null, forceHttps = false }) {
+export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, staticDir = null, adminDir = null, forceHttps = false, paiement = { publicUrl: '', wave: null, cinetpay: null }, fetchImpl = fetch }) {
   const app = express();
   if (trustProxy) app.set('trust proxy', trustProxy);
   app.disable('x-powered-by');
@@ -139,12 +140,14 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   if (forceHttps) app.use((req, res, next) => (req.secure ? next() : res.status(403).json({ erreur: 'Connexion sécurisée (https) requise.' })));
   // Limite générale : 300 appels par minute et par adresse, contre les robots et les attaques par saturation.
   app.use('/api', rateLimit({ windowMs: 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false, message: { erreur: 'Trop de demandes. Réessayez dans une minute.' } }));
-  app.use(express.json({ limit: '300kb' }));
+  // Le corps brut est gardé pour les webhooks de paiement, dont la signature porte sur les octets reçus.
+  app.use(express.json({ limit: '300kb', verify: (req, _res, buf) => { if (req.originalUrl.startsWith('/api/paiements/')) req.rawBody = buf; } }));
   app.use(readUser(jwtSecret));
 
   const limiteConnexion = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { erreur: 'Trop d\'essais. Réessayez dans quelques minutes.' } });
   const db = () => store.data;
   let extras = null;
+  let auto = null;
   /** Formules : la première suit le prix réglé dans l'espace admin. */
   const formules = () => FORMULES.map((f) => (f.id === 'code-conduite' ? { ...f, prix: db().config.prixFormule ?? f.prix } : f));
   const commandeVue = (c) => {
@@ -169,7 +172,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   // ——— Public ———
   app.get('/api/sante', (_req, res) => res.json({ ok: true }));
   app.get('/api/config', (_req, res) => res.json({ telephoneAide: db().config.telephoneAide ?? '', emailAide: db().config.emailAide ?? '', lienPaiement: db().config.lienPaiement ?? '', prixFormule: db().config.prixFormule ?? 35000, formules: formules(), prixPriseEnCharge: db().config.prixPriseEnCharge ?? 1000, prixKm: db().config.prixKm ?? 300,
-    paiement: { wave: { numero: db().config.waveNumero ?? '', lien: db().config.waveLien ?? '' }, orange: { numero: db().config.orangeNumero ?? '' } } }));
+    paiement: { wave: { numero: db().config.waveNumero ?? '', lien: db().config.waveLien ?? '' }, orange: { numero: db().config.orangeNumero ?? '' } }, paiementAuto: auto?.actif ?? { wave: false, orange: false } }));
 
   // ——— Cours de théorie : modifiables depuis l'espace admin, sinon ceux livrés avec l'appli ———
   const ICONES_COURS = ['danger', 'priority', 'speed', 'firstAid', 'driver', 'road', 'traffic', 'rain', 'shield', 'key', 'doc', 'cours', 'conduite', 'bus', 'flag', 'pin', 'clock', 'bulb', 'star', 'users'];
@@ -445,6 +448,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   const monEcole = (req) => (req.user.role === 'ecole' ? moi(req).autoEcoleId : null);
   extras = installerExtras(app, { store, db, now, journal, moi, monEcole, listeImages: () => listeImages() });
   installerSuivi(app, { store, db, now, journal, moi, monEcole, commandeVue, enregistrerVersement: (...a) => enregistrerVersement(...a) });
+  auto = installerPaiementAuto(app, { store, db, now, journal, commandeVue, enregistrerVersement: (...a) => enregistrerVersement(...a), reglages: paiement, fetchImpl });
 
   /** Courbes du tableau de bord : 14 derniers jours et répartition de la préparation. */
   function series(eleves, commandes, resumes) {
@@ -707,7 +711,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
 
   app.get('/api/gestion/journal', admin, (_req, res) => {
     const noms = new Map(db().utilisateurs.map((u) => [u.id, `${u.prenom} ${u.nom}`]));
-    res.json(db().journal.slice(-300).reverse().map((j) => ({ ...j, parNom: noms.get(j.par) ?? 'Compte supprimé', cibleNom: noms.get(j.cible) ?? db().autoEcoles.find((a) => a.id === j.cible)?.nom ?? null })));
+    res.json(db().journal.slice(-300).reverse().map((j) => ({ ...j, parNom: noms.get(j.par) ?? (j.par === 'paiement-automatique' ? 'Paiement automatique' : 'Compte supprimé'), cibleNom: noms.get(j.cible) ?? db().autoEcoles.find((a) => a.id === j.cible)?.nom ?? null })));
   });
 
   // Espace admin (build de admin/, servi à /admin/ si ADMIN_DIR est fourni) et version web de l'appli.

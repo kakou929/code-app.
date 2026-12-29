@@ -20,6 +20,7 @@ export default function Paiements() {
     <>
       <PageHead trail={['Paiements', 'Liste']} title="Paiements et reçus" sub={<>Encaissé : <b>{fcfa(encaisse)}</b> · Reste à encaisser : <b>{fcfa(attendu)}</b></>} />
       <p className="muted" style={{ marginTop: -14, marginBottom: 20 }}>Quand un élève a payé, enregistrez le versement : son reçu est créé, il reçoit une notification avec le reste à payer, et son accès illimité s'ouvre dans l'appli.</p>
+      <EnLigne />
       <Declarations onDone={reload} />
       <Table rows={data} onRow={setFiche} search={(c) => `${c.eleveNom} ${c.eleveTelephone} ${c.formule}`} filtres={[{ label: 'Statut', options: [['en_attente', 'En attente'], ['en_cours', 'En cours'], ['payee', 'Payée']], test: (c, v) => c.statut === v }]} empty="Les formules choisies par les élèves dans l'appli apparaîtront ici." cols={[
         { h: 'Élève', c: (c) => <><b>{c.eleveNom}</b><div className="muted" style={{ fontSize: 13 }}>{telFr(c.eleveTelephone)}</div></> },
@@ -122,6 +123,39 @@ function Declarations({ onDone }: { onDone: () => void }) {
             </div>
           ))}
         </div>
+      )}
+    </div>
+  )
+}
+
+type EnLigneP = { ref: string; moyen: 'wave' | 'orange'; montant: number; statut: 'en_attente' | 'paye' | 'refuse' | 'a_verifier'; creeLe: string; payeLe: string | null; recu: string | null; motif: string | null; eleve: string }
+const ST_EL: Record<EnLigneP['statut'], [string, string]> = { en_attente: ['En cours', 'b-blue'], paye: ['Payé, reçu envoyé', 'b-green'], refuse: ['Non abouti', 'b-red'], a_verifier: ['À vérifier', 'b-yellow'] }
+
+/** Paiements automatiques : confirmés par Wave ou CinetPay, le reçu part sans validation de l'équipe. */
+function EnLigne() {
+  const { data } = useLoad<{ actif: { wave: boolean; orange: boolean }; liste: EnLigneP[] }>('/gestion/paiements-en-ligne')
+  if (!data) return null
+  const ouvert = data.actif.wave || data.actif.orange
+  return (
+    <div className="card" style={{ marginBottom: 24 }}>
+      <div className="row between" style={{ marginBottom: 10, gap: 12, flexWrap: 'wrap' }}>
+        <h2 style={{ margin: 0, fontSize: 18 }}>Paiements automatiques</h2>
+        <div className="row" style={{ gap: 8 }}>
+          <span className={`badge ${data.actif.wave ? 'b-green' : 'b-gray'}`}>Wave : {data.actif.wave ? 'ouvert' : 'fermé'}</span>
+          <span className={`badge ${data.actif.orange ? 'b-green' : 'b-gray'}`}>Orange Money : {data.actif.orange ? 'ouvert' : 'fermé'}</span>
+        </div>
+      </div>
+      <p className="muted" style={{ marginTop: 0 }}>{ouvert
+        ? "L'élève paie sur la page Wave ou Orange Money. Dès que le fournisseur confirme, le reçu, la notification et le reste à payer partent tout seuls. Un montant qui ne correspond pas passe « À vérifier »."
+        : "Fermé tant que les clés Wave Business ou CinetPay ne sont pas réglées sur le serveur. En attendant, les élèves paient avec la référence, à valider ci-dessous."}</p>
+      {data.liste.length === 0 ? <p className="muted" style={{ margin: 0 }}>Les paiements automatiques apparaîtront ici.</p> : (
+        <Table rows={data.liste} search={(p) => `${p.eleve} ${p.ref} ${p.recu ?? ''}`} filtres={[{ label: 'État', options: [['paye', 'Payé'], ['en_attente', 'En cours'], ['a_verifier', 'À vérifier'], ['refuse', 'Non abouti']], test: (p, v) => p.statut === v }]} empty="Aucun paiement." cols={[
+          { h: 'Élève', c: (p) => <b>{p.eleve}</b> },
+          { h: 'Montant', c: (p) => `${fcfa(p.montant)} · ${p.moyen === 'wave' ? 'Wave' : 'Orange Money'}` },
+          { h: 'Commencé', c: (p) => dateFr(p.creeLe) },
+          { h: 'Reçu', c: (p) => p.recu ?? (p.motif ? <span className="muted">{p.motif}</span> : '—') },
+          { h: 'État', c: (p) => <span className={`badge ${ST_EL[p.statut][1]}`}>{ST_EL[p.statut][0]}</span> },
+        ]} />
       )}
     </div>
   )

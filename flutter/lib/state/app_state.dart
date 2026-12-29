@@ -60,6 +60,8 @@ class AppState extends ChangeNotifier {
 
   /// Numéros et lien des comptes marchands Wave et Orange Money (réglés dans l'espace admin).
   String waveNumero = '', waveLien = '', orangeNumero = '';
+  /// Paiement automatique ouvert sur le serveur (clés du fournisseur réglées chez l'hébergeur).
+  Map<String, bool> paiementAuto = const {'wave': false, 'orange': false};
 
   /// Notes données par le moniteur ou l'équipe, la plus récente d'abord.
   List<NoteEleve> notes = [];
@@ -220,6 +222,8 @@ class AppState extends ChangeNotifier {
       waveLien = '${pm['wave']?['lien'] ?? ''}';
       orangeNumero = '${pm['orange']?['numero'] ?? ''}';
     }
+    final pa = c['paiementAuto'];
+    if (pa is Map) paiementAuto = {'wave': pa['wave'] == true, 'orange': pa['orange'] == true};
     if (c['formules'] is List && (c['formules'] as List).isNotEmpty) {
       formules = [for (final f in c['formules'] as List) Formule.fromJson(Map<String, dynamic>.from(f))];
     }
@@ -301,6 +305,20 @@ class AppState extends ChangeNotifier {
   Future<void> declarerPaiement(Commande c, {required String moyen, required int montant, required String reference, required String telephone}) async {
     await _appel('POST', '/moi/commandes/${c.id}/declarations', {'moyen': moyen, 'montant': montant, 'reference': reference, 'telephone': telephone});
     await rafraichirPaiements();
+  }
+
+  /// Paiement automatique : le serveur crée le paiement chez Wave ou CinetPay et renvoie la page à ouvrir.
+  Future<({String ref, String url})> demarrerPaiementAuto(Commande c, String moyen) async {
+    final r = Map<String, dynamic>.from(await _appel('POST', '/moi/commandes/${c.id}/payer', {'moyen': moyen}));
+    return (ref: '${r['ref']}', url: '${r['url'] ?? ''}');
+  }
+
+  /// État d'un paiement automatique : en_attente, paye, refuse ou a_verifier.
+  Future<String> etatPaiementAuto(String ref) async {
+    final r = Map<String, dynamic>.from(await _appel('GET', '/moi/paiements-en-ligne/$ref'));
+    final st = '${r['statut']}';
+    if (st == 'paye') await rafraichirPaiements();
+    return st;
   }
 
   Future<void> rafraichirPaiements() async {

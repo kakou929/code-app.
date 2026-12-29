@@ -35,7 +35,8 @@ export default function Reglages() {
           <label>Numéro Orange Money<input id="orangeNum" inputMode="tel" value={orangeNum} onChange={(e) => setOrangeNum(e.target.value)} placeholder="07 00 00 00 00" /></label>
         </div>
         <label>Lien de paiement Wave (facultatif)<input id="waveLien" type="url" value={waveLien} onChange={(e) => setWaveLien(e.target.value.trim())} placeholder="https://pay.wave.com/…" /></label>
-        <p className="muted" style={{ margin: 0 }}>L'élève voit ces numéros quand il paie. Après son paiement, il saisit la référence de la transaction ; vous la vérifiez dans Paiements et reçus, et le reçu part tout seul. Utilisez vos comptes marchands Wave Business et Orange Money.</p>
+        <PaiementAuto />
+        <p className="muted" style={{ margin: 0 }}>Paiement avec référence, toujours possible en secours : l'élève voit ces numéros quand il paie. Après son paiement, il saisit la référence de la transaction ; vous la vérifiez dans Paiements et reçus, et le reçu part tout seul. Utilisez vos comptes marchands Wave Business et Orange Money.</p>
         <h2 style={{ margin: '8px 0 0', fontSize: 17 }}>Commande de véhicule</h2>
         <div className="grid2" style={{ gap: 12 }}>
           <label>Prise en charge (FCFA)<input id="prixPrise" inputMode="numeric" value={prise} onChange={(e) => setPrise(e.target.value.replace(/\D/g, ''))} /></label>
@@ -46,5 +47,22 @@ export default function Reglages() {
         <button className="btn accent" style={{ justifySelf: 'start' }} disabled={a.busy} onClick={() => a.run(() => api('/gestion/config', 'PUT', { telephoneAide: tel.replace(/\D/g, ''), emailAide: mail, lienPaiement: lien, prixFormule: Number(prix || 0), prixPriseEnCharge: Number(prise || 0), prixKm: Number(parKm || 0), waveNumero: waveNum.replace(/\D/g, ''), waveLien, orangeNumero: orangeNum.replace(/\D/g, '') }), 'Réglages enregistrés. L\'appli les prendra à sa prochaine ouverture.')}>Enregistrer</button>
       </div>
     </>
+  )
+}
+
+/** État du paiement automatique. Les clés ne se saisissent pas ici : elles restent sur le serveur (variables d'environnement). */
+function PaiementAuto() {
+  const [a, setA] = useState<{ wave: boolean; orange: boolean } | null>(null)
+  useEffect(() => { api<{ actif: { wave: boolean; orange: boolean } }>('/gestion/paiements-en-ligne').then((r) => setA(r.actif)).catch(() => undefined) }, [])
+  if (!a) return null
+  return (
+    <div className="card" style={{ padding: 14, display: 'grid', gap: 8 }}>
+      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+        <b>Paiement automatique</b>
+        <span className={`badge ${a.wave ? 'b-green' : 'b-gray'}`}>Wave : {a.wave ? 'ouvert' : 'fermé'}</span>
+        <span className={`badge ${a.orange ? 'b-green' : 'b-gray'}`}>Orange Money : {a.orange ? 'ouvert' : 'fermé'}</span>
+      </div>
+      <p className="muted" style={{ margin: 0 }}>Par sécurité, les clés ne se saisissent pas dans cette page : elles se mettent dans les réglages de l'hébergeur du serveur (WAVE_API_KEY, WAVE_WEBHOOK_SECRET, CINETPAY_APIKEY, CINETPAY_SITE_ID, CINETPAY_SECRET_KEY, PUBLIC_URL). Le mode d'emploi du serveur explique comment.</p>
+    </div>
   )
 }

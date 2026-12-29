@@ -204,7 +204,9 @@ class _PaiementScreenState extends State<PaiementScreen> {
               const Gap(S.md),
               ChoixMoyenMobile(commande: c),
               const Gap(S.md),
-              const Text("Après votre paiement, l'équipe le vérifie. Vous recevez alors une notification, votre reçu apparaît ici avec le reste à payer, et l'accès illimité s'ouvre.", style: T.small),
+              Text(s.paiementAuto.values.any((v) => v)
+                  ? "Le paiement est confirmé tout seul : vous recevez une notification, votre reçu apparaît ici avec le reste à payer, et l'accès illimité s'ouvre."
+                  : "Après votre paiement, l'équipe le vérifie. Vous recevez alors une notification, votre reçu apparaît ici avec le reste à payer, et l'accès illimité s'ouvre.", style: T.small),
             ],
             if (ok) ...[
               const Gap(S.md),

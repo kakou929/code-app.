@@ -316,6 +316,10 @@ void main() {
     await capture('13-moyens-paiement');
     await tester.tap(find.text('Wave'));
     await tester.pumpAndSettle();
+    // Le paiement automatique est proposé d'abord ; la saisie de la référence reste possible.
+    expect(find.text('Payer 50\u202F000 FCFA avec Wave'), findsOneWidget);
+    await capture('14a-payer-auto');
+    await toucher(tester, 'J’ai déjà payé : saisir la référence');
     expect(find.text('Saisissez la référence'), findsOneWidget);
     await capture('14-payer-wave');
     final champs = find.byType(TextField);
@@ -353,5 +357,39 @@ void main() {
     await tester.scrollUntilVisible(find.text('Texte officiel'), 300, scrollable: find.byType(Scrollable).last);
     expect(find.textContaining('2016-864'), findsWidgets);
     await capture('16-lecon-loi');
+  });
+
+  testWidgets('paiement automatique Orange Money : confirmé seul, reçu et reste à payer', (tester) async {
+    final s = await demarrer(tester);
+    await tester.runAsync(() async {
+      await s.inscription(prenom: 'Koffi', nom: 'Yao', telephone: '0701020399', motDePasse: 'essai1234', categorie: 'B');
+      await s.choisirFormule('abcde', '3x');
+    });
+    await tester.pumpAndSettle();
+    ouvrir(tester.element(find.byType(Scaffold).first), const PaiementScreen());
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Orange Money'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Orange Money'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Payer 50\u202F000 FCFA avec Orange Money'));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('En attente de la confirmation'), findsOneWidget);
+    await capture('14b-attente-auto');
+    // Le serveur simulé confirme au bout de 6 s ; l'appli regarde toutes les 4 s.
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(seconds: 4));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pump();
+    }
+    expect(find.text('Paiement reçu'), findsOneWidget);
+    expect(find.textContaining('Reste à payer : 60\u202F000 FCFA'), findsOneWidget);
+    expect(s.commandeEnCours!.versements.single.moyen, 'Orange Money');
+    expect(s.accesIllimite, isTrue);
+    await capture('14c-paiement-recu');
+    await toucher(tester, 'Voir mon reçu');
   });
 }

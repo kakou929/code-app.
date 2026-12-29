@@ -189,7 +189,14 @@ export function previewApi(path: string, method: string, b: B, token: string | n
       u.mdp = b!.nouveau; u.aChanger = false
       return { ok: true, jeton: token }
     }
-    case 'GET /config': return db.config
+    case 'GET /config': return { ...db.config, paiementAuto: { wave: true, orange: true } }
+    case 'GET /gestion/paiements-en-ligne': {
+      role('admin', 'gestionnaire')
+      // Aperçu : exemples de paiements automatiques (inventés).
+      const ex = db.users.filter((x) => x.role === 'eleve').slice(0, 3)
+      const il = (h: number) => new Date(Date.now() - h * 3600_000).toISOString()
+      return { actif: { wave: true, orange: true }, liste: ex.map((u, i) => ({ ref: `OVOEXEMPLE${i + 1}`, moyen: i % 2 ? 'orange' : 'wave', montant: i === 2 ? 35000 : 50000, statut: i === 1 ? 'en_attente' : 'paye', creeLe: il(i * 5 + 1), payeLe: i === 1 ? null : il(i * 5), recu: i === 1 ? null : `OVO-2026-0010${i}`, motif: null, eleve: `${u.prenom} ${u.nom}` })) }
+    }
     case 'GET /gestion/resume': {
       const u = role('admin', 'gestionnaire', 'support', 'ecole'); const e = ecoleDe(u)
       const dem = db.demandes.filter((d) => !e || d.autoEcoleId === e)

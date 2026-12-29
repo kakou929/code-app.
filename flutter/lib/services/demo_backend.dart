@@ -18,6 +18,7 @@ class DemoBackend implements Backend {
   final _notifsLues = <String>{};
   final _notifs = <String, List<Map<String, dynamic>>>{};
   int _recus = 0;
+  final _enLigne = <String, Map<String, dynamic>>{};
 
   static const _formules = {
     'code-conduite': ('Code + conduite', 35000, <int>[]),
@@ -55,7 +56,7 @@ class DemoBackend implements Backend {
     final me = jeton == null ? null : _users.where((u) => u['id'] == _jetons[jeton]).firstOrNull;
     Map<String, dynamic> need() => me ?? (throw const ApiError('Connexion requise.', 401));
     final seg = path.split('/');
-    final key = '$method ${seg.length > 4 && seg[1] == 'moi' && (seg[2] == 'demandes' || seg[2] == 'commandes') ? '/moi/${seg[2]}/:id/${seg[4]}' : path}';
+    final key = '$method ${seg.length > 4 && seg[1] == 'moi' && (seg[2] == 'demandes' || seg[2] == 'commandes') ? '/moi/${seg[2]}/:id/${seg[4]}' : seg.length == 4 && seg[2] == 'paiements-en-ligne' ? '/moi/paiements-en-ligne' : path}';
     switch (key) {
       case 'POST /promo/inscriptions':
         final t = '${b['telephone'] ?? ''}'.replaceAll(RegExp(r'\D'), '');
@@ -71,6 +72,7 @@ class DemoBackend implements Backend {
         return {'telephoneAide': '2250788005332', 'emailAide': '', 'lienPaiement': '', 'prixFormule': 35000,
           // Aperçu : numéros d'exemple ; les vrais numéros marchands se règlent dans l'espace admin.
           'paiement': {'wave': {'numero': '0700000000', 'lien': ''}, 'orange': {'numero': '0700000001'}},
+          'paiementAuto': {'wave': true, 'orange': true},
           'formules': [
           for (final e in _formules.entries) {'id': e.key, 'nom': e.value.$1, 'prix': e.value.$2, 'versements': e.value.$3, 'details': [for (final f in formulesParDefaut) if (f.id == e.key) ...f.details]},
         ]};
@@ -189,6 +191,29 @@ class DemoBackend implements Backend {
           {'id': 'n2', 'note': 11.5, 'domaine': 'manoeuvres', 'commentaire': 'Le créneau est encore hésitant : entraînez-vous à reculer lentement.', 'le': _now(), 'parNom': 'Monitrice Exemple 2'},
           {'id': 'n3', 'note': 16, 'domaine': 'code', 'commentaire': 'Très bon examen blanc.', 'le': _now(), 'parNom': 'Équipe Ovolant'},
         ];
+      case 'POST /moi/commandes/:id/payer':
+        final u = need();
+        final c = _commandes.where((x) => x['id'] == seg[3] && x['eleveId'] == u['id']).firstOrNull ?? (throw const ApiError('Formule introuvable.', 404));
+        final montant = _vue(c)['prochain'] as int;
+        if (montant <= 0) throw const ApiError('Cette formule est déjà payée.', 409);
+        final ref = 'OVO${DateTime.now().millisecondsSinceEpoch.toRadixString(36).toUpperCase()}';
+        final p = <String, dynamic>{'ref': ref, 'moyen': b['moyen'], 'montant': montant, 'statut': 'en_attente'};
+        _enLigne[ref] = p;
+        // Aperçu seulement : pas de vraie page de paiement, le paiement est « confirmé » au bout de 6 secondes.
+        Timer(const Duration(seconds: 6), () {
+          if (p['statut'] != 'en_attente') return;
+          _recus++;
+          final moyen = b['moyen'] == 'orange' ? 'Orange Money' : 'Wave';
+          final v = {'recu': 'OVO-${DateTime.now().year}-${_recus.toString().padLeft(5, '0')}', 'montant': montant, 'moyen': moyen, 'reference': ref, 'le': _now()};
+          (c['versements'] as List).add(v);
+          p['statut'] = 'paye';
+          p['recu'] = v['recu'];
+          u['acces'] = true;
+          final reste = _vue(c)['reste'] as int;
+          String f(num n) => '${n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ' ')} F';
+          _notifs.putIfAbsent(u['id'], () => []).add({'id': _uid(), 'titre': 'Paiement reçu', 'message': 'Nous avons bien reçu ${f(montant)} ($moyen). Reçu ${v['recu']}. ${reste > 0 ? 'Reste à payer : ${f(reste)}.' : 'Votre formule est entièrement payée.'}', 'type': 'paiement', 'creeLe': _now(), 'lu': false});
+        });
+        return {...p, 'url': ''};
       case 'POST /moi/commandes/:id/declarations':
         final u = need();
         final c = _commandes.where((x) => x['id'] == seg[3] && x['eleveId'] == u['id']).firstOrNull ?? (throw const ApiError('Formule introuvable.', 404));
@@ -210,6 +235,9 @@ class DemoBackend implements Backend {
           _notifs.putIfAbsent(u['id'], () => []).add({'id': _uid(), 'titre': 'Paiement reçu', 'message': 'Nous avons bien reçu ${f(d['montant'] as num)} (${d['moyen']}). Reçu ${v['recu']}. ${reste > 0 ? 'Reste à payer : ${f(reste)}.' : 'Votre formule est entièrement payée.'}', 'type': 'paiement', 'creeLe': _now(), 'lu': false});
         });
         return Map.of(d);
+      case 'GET /moi/paiements-en-ligne':
+        need();
+        return Map.of(_enLigne[seg.length > 3 ? seg[3] : ''] ?? (throw const ApiError('Paiement introuvable.', 404)));
       case 'GET /moi/messages':
         return [for (final m in _messages[need()['id']] ?? const <Map<String, dynamic>>[]) Map.of(m)];
       case 'POST /moi/messages':
