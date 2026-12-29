@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SEED_DIR = path.join(here, '..', 'data');
 
-export const emptyDb = () => ({ utilisateurs: [], autoEcoles: [], demandes: [], progressions: {}, config: { telephoneAide: '', emailAide: '', lienPaiement: '', prixFormule: 35000, formules: null }, images: {}, commandes: [], inscriptionsPromo: [], compteurRecus: 0, journal: [], notifications: [], messages: [], attestations: [], compteurAttestations: 0, moniteurs: [], vehicules: [] });
+export const emptyDb = () => ({ utilisateurs: [], autoEcoles: [], demandes: [], progressions: {}, config: { telephoneAide: '2250788005332', emailAide: '', lienPaiement: '', prixFormule: 35000, formules: null, waveNumero: '', waveLien: '', orangeNumero: '' }, images: {}, commandes: [], inscriptionsPromo: [], compteurRecus: 0, journal: [], notifications: [], messages: [], attestations: [], compteurAttestations: 0, moniteurs: [], vehicules: [], notes: [] });
 
 export async function createStore({ file, demo = false, dataDir = process.env.DATA_DIR } = {}) {
   const dbFile = file ?? path.join(dataDir ?? path.join(here, '..', 'donnees'), 'db.json');

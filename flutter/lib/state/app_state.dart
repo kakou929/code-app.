@@ -58,6 +58,13 @@ class AppState extends ChangeNotifier {
   String lienPaiement = App.lienPaiement;
   int prixFormule = App.prixFormule;
 
+  /// Numéros et lien des comptes marchands Wave et Orange Money (réglés dans l'espace admin).
+  String waveNumero = '', waveLien = '', orangeNumero = '';
+
+  /// Notes données par le moniteur ou l'équipe, la plus récente d'abord.
+  List<NoteEleve> notes = [];
+  double? get moyenneNotes => notes.isEmpty ? null : (notes.fold<double>(0, (a, n) => a + n.note) / notes.length * 10).round() / 10;
+
   /// Tarif du trajet en véhicule (réglé dans l'espace admin).
   int prixPriseEnCharge = 1000, prixKm = 300;
 
@@ -171,6 +178,8 @@ class AppState extends ChangeNotifier {
       messages = [for (final x in m) MessageEleve.fromJson(Map<String, dynamic>.from(x))];
       final a = await _appel('GET', '/moi/attestations') as List;
       attestations = [for (final x in a) AttestationEleve.fromJson(Map<String, dynamic>.from(x))];
+      final no = await _appel('GET', '/moi/notes') as List;
+      notes = [for (final x in no) NoteEleve.fromJson(Map<String, dynamic>.from(x))];
       notifyListeners();
     } catch (_) {
       // Hors connexion : on garde ce qui est affiché.
@@ -205,6 +214,12 @@ class AppState extends ChangeNotifier {
     prixFormule = (c['prixFormule'] as num?)?.round() ?? App.prixFormule;
     prixPriseEnCharge = (c['prixPriseEnCharge'] as num?)?.round() ?? prixPriseEnCharge;
     prixKm = (c['prixKm'] as num?)?.round() ?? prixKm;
+    final pm = c['paiement'];
+    if (pm is Map) {
+      waveNumero = '${pm['wave']?['numero'] ?? ''}';
+      waveLien = '${pm['wave']?['lien'] ?? ''}';
+      orangeNumero = '${pm['orange']?['numero'] ?? ''}';
+    }
     if (c['formules'] is List && (c['formules'] as List).isNotEmpty) {
       formules = [for (final f in c['formules'] as List) Formule.fromJson(Map<String, dynamic>.from(f))];
     }
@@ -282,6 +297,12 @@ class AppState extends ChangeNotifier {
   bool promoInscrite = false;
 
   /// Relit les formules payées, les reçus et l'accès (après la validation d'un paiement par l'auto-école).
+  /// L'élève a payé par Wave ou Orange Money : il envoie la référence, l'équipe vérifie puis envoie le reçu.
+  Future<void> declarerPaiement(Commande c, {required String moyen, required int montant, required String reference, required String telephone}) async {
+    await _appel('POST', '/moi/commandes/${c.id}/declarations', {'moyen': moyen, 'montant': montant, 'reference': reference, 'telephone': telephone});
+    await rafraichirPaiements();
+  }
+
   Future<void> rafraichirPaiements() async {
     if (session == null) return;
     final r = Map<String, dynamic>.from(await _appel('GET', '/moi/paiements'));
@@ -374,6 +395,7 @@ class AppState extends ChangeNotifier {
     notifications = [];
     messages = [];
     attestations = [];
+    notes = [];
     storage.ecrire(_cleSession, null);
     profil = null;
     conduite = conduite.copyWith(demandes: []);

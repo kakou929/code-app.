@@ -201,6 +201,23 @@ class LeconScreen extends StatelessWidget {
             ],
           ),
         );
+      case 'loi':
+        return Container(
+          margin: const EdgeInsets.only(bottom: S.lg),
+          padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: S.md),
+          decoration: BoxDecoration(border: Border.all(color: K.line), borderRadius: BorderRadius.circular(R.md)),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const AppIcon('doc', size: 18, color: K.muted),
+            const SizedBox(width: S.md),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Texte officiel', style: T.small.copyWith(color: K.muted, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 2),
+                Text(b.text ?? '', style: T.small.copyWith(color: K.text)),
+              ]),
+            ),
+          ]),
+        );
       case 'signs':
         return Padding(
           padding: const EdgeInsets.only(bottom: S.lg),

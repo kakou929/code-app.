@@ -63,9 +63,11 @@ class Chapter {
 }
 
 class Sign {
+  /// [texte] : ce que le panneau veut dire. [faire] : ce que le conducteur fait (peut manquer).
   final String id, nom, texte;
-  const Sign(this.id, this.nom, this.texte);
-  factory Sign.fromJson(Json j) => Sign(j['id'], j['nom'], j['texte']);
+  final String? faire;
+  const Sign(this.id, this.nom, this.texte, [this.faire]);
+  factory Sign.fromJson(Json j) => Sign(j['id'], j['nom'], j['texte'], j['faire']);
 }
 
 class SignCategory {
@@ -341,17 +343,41 @@ class Versement {
   factory Versement.fromJson(Json j) => Versement(recu: j['recu'], montant: (j['montant'] as num).round(), moyen: j['moyen'] ?? '', reference: j['reference'] ?? '', le: j['le']);
 }
 
+/// Paiement Wave ou Orange Money déclaré par l'élève, vérifié ensuite dans l'espace admin.
+class Declaration {
+  final String id, moyen, reference, le, statut;
+  final int montant;
+  final String? recu, motif;
+  const Declaration({required this.id, required this.moyen, required this.montant, required this.reference, required this.le, required this.statut, this.recu, this.motif});
+  factory Declaration.fromJson(Json j) => Declaration(id: j['id'], moyen: j['moyen'] ?? '', montant: (j['montant'] as num).round(), reference: j['reference'] ?? '', le: j['le'] ?? '', statut: j['statut'] ?? 'a_verifier', recu: j['recu'], motif: j['motif']);
+}
+
+/// Note donnée à l'élève par son moniteur ou l'équipe.
+class NoteEleve {
+  final String id, domaine, commentaire, le, parNom;
+  final double note;
+  const NoteEleve({required this.id, required this.note, required this.domaine, required this.commentaire, required this.le, required this.parNom});
+  factory NoteEleve.fromJson(Json j) => NoteEleve(id: j['id'], note: (j['note'] as num).toDouble(), domaine: j['domaine'] ?? 'conduite', commentaire: j['commentaire'] ?? '', le: j['le'] ?? '', parNom: j['parNom'] ?? '');
+  static const libelles = {'code': 'Code', 'conduite': 'Conduite', 'manoeuvres': 'Manœuvres', 'circulation': 'Circulation', 'comportement': 'Comportement', 'examen-blanc': 'Examen blanc'};
+  String get libelle => libelles[domaine] ?? domaine;
+}
+
 /// Formule choisie par l'élève et son échéancier.
 class Commande {
   final String id, formuleId, formule, mode, statut, creeLe;
   final int total, paye, reste, prochain;
   final List<int> echeancier;
   final List<Versement> versements;
+  final List<Declaration> declarations;
   const Commande({required this.id, required this.formuleId, required this.formule, required this.mode, required this.statut, required this.creeLe,
-      required this.total, required this.paye, required this.reste, required this.prochain, required this.echeancier, required this.versements});
+      required this.total, required this.paye, required this.reste, required this.prochain, required this.echeancier, required this.versements, this.declarations = const []});
   factory Commande.fromJson(Json j) => Commande(
         id: j['id'], formuleId: j['formuleId'], formule: j['formule'], mode: j['mode'], statut: j['statut'], creeLe: j['creeLe'],
         total: (j['total'] as num).round(), paye: (j['paye'] as num).round(), reste: (j['reste'] as num).round(), prochain: (j['prochain'] as num).round(),
         echeancier: [for (final v in j['echeancier'] as List) (v as num).round()],
-        versements: [for (final v in (j['versements'] as List? ?? const [])) Versement.fromJson(Map<String, dynamic>.from(v))]);
+        versements: [for (final v in (j['versements'] as List? ?? const [])) Versement.fromJson(Map<String, dynamic>.from(v))],
+        declarations: [for (final v in (j['declarations'] as List? ?? const [])) Declaration.fromJson(Map<String, dynamic>.from(v))]);
+
+  /// Paiements Wave ou Orange Money déclarés par l'élève et pas encore vérifiés.
+  List<Declaration> get enVerification => declarations.where((d) => d.statut == 'a_verifier').toList();
 }

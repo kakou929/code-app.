@@ -2,422 +2,793 @@
  {
   "id": "danger",
   "titre": "Danger",
-  "aide": "Triangle bordé de rouge, pointe en haut : un danger approche. Ralentissez.",
+  "aide": "Triangle à bord rouge : un danger arrive. Il prévient environ 150 m avant en rase campagne et 50 m avant en ville. Je ralentis.",
   "signs": [
-   {
-    "id": "autres-dangers",
-    "nom": "Autres dangers",
-    "forme": "danger",
-    "picto": "exclamation",
-    "texte": "Danger non précisé, souvent complété par un panonceau. Ralentissez et soyez prêt à vous arrêter."
-   },
    {
     "id": "virage-droite",
     "nom": "Virage à droite",
     "forme": "danger",
     "picto": "virage-droite",
-    "texte": "Virage dangereux à droite. Réduisez votre vitesse avant d'entrer dans le virage."
+    "texte": "La route tourne à droite. Le virage peut cacher ce qui arrive.",
+    "faire": "Je ralentis avant le virage et je reste bien à droite."
    },
    {
     "id": "virage-gauche",
     "nom": "Virage à gauche",
     "forme": "danger",
     "picto": "virage-gauche",
-    "texte": "Virage dangereux à gauche. Restez bien à droite de la chaussée."
-   },
-   {
-    "id": "priorite-droite",
-    "nom": "Intersection, priorité à droite",
-    "forme": "danger",
-    "picto": "intersection",
-    "texte": "Carrefour où vous devez céder le passage aux véhicules venant de droite."
-   },
-   {
-    "id": "dos-ane",
-    "nom": "Dos-d'âne, ralentisseur",
-    "forme": "danger",
-    "picto": "dos-ane",
-    "texte": "Cassis ou ralentisseur. Franchissez-le lentement."
-   },
-   {
-    "id": "glissant",
-    "nom": "Chaussée glissante",
-    "forme": "danger",
-    "picto": "glissant",
-    "texte": "Route qui peut glisser, surtout sous la pluie. Pas de freinage ni de coup de volant brusque."
-   },
-   {
-    "id": "pietons",
-    "nom": "Passage pour piétons",
-    "forme": "danger",
-    "picto": "pietons",
-    "texte": "Passage piéton proche. Soyez prêt à laisser traverser."
-   },
-   {
-    "id": "enfants",
-    "nom": "Endroit fréquenté par des enfants",
-    "forme": "danger",
-    "picto": "enfants",
-    "texte": "École ou aire de jeux. Les enfants peuvent surgir."
-   },
-   {
-    "id": "travaux",
-    "nom": "Travaux",
-    "forme": "danger",
-    "picto": "travaux",
-    "texte": "Chantier sur la route. Ralentissez et suivez la signalisation provisoire."
-   },
-   {
-    "id": "feux",
-    "nom": "Feux tricolores",
-    "forme": "danger",
-    "picto": "feux",
-    "texte": "Signaux lumineux proches. Préparez-vous à vous arrêter."
-   },
-   {
-    "id": "animaux",
-    "nom": "Passage d'animaux",
-    "forme": "danger",
-    "picto": "animaux",
-    "texte": "Troupeaux ou animaux domestiques peuvent traverser."
-   },
-   {
-    "id": "retrecissement",
-    "nom": "Chaussée rétrécie",
-    "forme": "danger",
-    "picto": "retrecissement",
-    "texte": "La route devient plus étroite. Ralentissez, croisez avec prudence."
-   },
-   {
-    "id": "rond-point-danger",
-    "nom": "Carrefour à sens giratoire",
-    "forme": "danger",
-    "picto": "rond-point",
-    "texte": "Rond-point annoncé. En général, on cède le passage aux véhicules déjà dans l'anneau."
+    "texte": "La route tourne à gauche. On voit mal ce qui arrive en face.",
+    "faire": "Je ralentis avant le virage et je ne coupe pas la ligne du milieu."
    },
    {
     "id": "double-virage-droite",
-    "nom": "Succession de virages, le premier à droite",
+    "nom": "Virages, le premier à droite",
     "forme": "danger",
     "picto": "double-virage-droite",
-    "texte": "Plusieurs virages se suivent, le premier tourne à droite. Ralentissez avant le premier et gardez une vitesse basse jusqu'à la fin."
+    "texte": "Plusieurs virages se suivent. Le premier tourne à droite.",
+    "faire": "Je ralentis avant le premier virage et je garde une vitesse basse jusqu’au dernier."
    },
    {
     "id": "double-virage-gauche",
-    "nom": "Succession de virages, le premier à gauche",
+    "nom": "Virages, le premier à gauche",
     "forme": "danger",
     "picto": "double-virage-gauche",
-    "texte": "Plusieurs virages se suivent, le premier tourne à gauche. Restez bien à droite de la chaussée, sans couper les virages."
+    "texte": "Plusieurs virages se suivent. Le premier tourne à gauche.",
+    "faire": "Je ralentis avant le premier virage et je reste à droite."
    },
    {
     "id": "chaussee-deformee",
     "nom": "Chaussée déformée",
     "forme": "danger",
     "picto": "chaussee-deformee",
-    "texte": "La route est abîmée : trous, bosses ou ondulations. Ralentissez pour garder le contrôle et ne pas casser le véhicule."
+    "texte": "La route est abîmée : trous, bosses ou vagues.",
+    "faire": "Je ralentis pour garder le contrôle du véhicule."
+   },
+   {
+    "id": "dos-ane",
+    "nom": "Cassis ou dos-d’âne",
+    "forme": "danger",
+    "picto": "dos-ane",
+    "texte": "Il y a une bosse sur la route (dos-d’âne) ou un creux (cassis).",
+    "faire": "Je ralentis beaucoup avant de passer dessus."
+   },
+   {
+    "id": "glissant",
+    "nom": "Chaussée glissante",
+    "forme": "danger",
+    "picto": "glissant",
+    "texte": "La route peut glisser, surtout quand il pleut ou s’il y a de l’huile.",
+    "faire": "Je ralentis, je freine doucement et je tourne le volant sans geste brusque."
+   },
+   {
+    "id": "retrecissement",
+    "nom": "Chaussée rétrécie",
+    "forme": "danger",
+    "picto": "retrecissement",
+    "texte": "La route devient plus étroite des deux côtés.",
+    "faire": "Je ralentis et je laisse passer celui qui arrive en face si la place manque."
    },
    {
     "id": "retrecissement-droite",
     "nom": "Chaussée rétrécie par la droite",
     "forme": "danger",
     "picto": "retrecissement-droite",
-    "texte": "La route se rétrécit sur votre droite. Serrez à gauche sans gêner ceux qui viennent en face."
+    "texte": "La route devient plus étroite sur ma droite.",
+    "faire": "Je ralentis et je me décale un peu sans gêner ceux d’en face."
    },
    {
     "id": "retrecissement-gauche",
     "nom": "Chaussée rétrécie par la gauche",
     "forme": "danger",
     "picto": "retrecissement-gauche",
-    "texte": "La route se rétrécit sur votre gauche. Restez à droite et ralentissez si un véhicule arrive en face."
-   },
-   {
-    "id": "pont-mobile",
-    "nom": "Pont mobile",
-    "forme": "danger",
-    "picto": "pont-mobile",
-    "texte": "Un pont peut se lever ou tourner pour laisser passer des bateaux. Soyez prêt à vous arrêter."
-   },
-   {
-    "id": "passage-niveau-barrieres",
-    "nom": "Passage à niveau avec barrières",
-    "forme": "danger",
-    "picto": "passage-niveau-barrieres",
-    "texte": "Une voie ferrée croise la route, protégée par des barrières. Ne vous engagez jamais quand elles se baissent ou que le feu clignote."
-   },
-   {
-    "id": "passage-niveau-sans",
-    "nom": "Passage à niveau sans barrière",
-    "forme": "danger",
-    "picto": "passage-niveau-sans",
-    "texte": "Une voie ferrée croise la route sans barrière. Ralentissez, regardez des deux côtés et écoutez avant de traverser."
-   },
-   {
-    "id": "traversee-bus",
-    "nom": "Traversée de bus",
-    "forme": "danger",
-    "picto": "traversee-bus",
-    "texte": "Des bus peuvent couper la route à cet endroit. Ralentissez et laissez-les passer."
-   },
-   {
-    "id": "traversee-tram",
-    "nom": "Traversée de tramway",
-    "forme": "danger",
-    "picto": "traversee-tram",
-    "texte": "Un tramway peut traverser la route. Il est prioritaire et ne peut pas s'arrêter vite : laissez-le passer."
+    "texte": "La route devient plus étroite sur ma gauche.",
+    "faire": "Je reste bien à droite et je ralentis."
    },
    {
     "id": "descente",
     "nom": "Descente dangereuse",
     "forme": "danger",
     "picto": "descente",
-    "texte": "Forte pente en descente (le chiffre donne la pente). Ralentissez et utilisez le frein moteur en rétrogradant."
+    "texte": "La route descend fort. Le chiffre donne la pente.",
+    "faire": "Je ralentis et je passe une vitesse plus basse pour freiner avec le moteur."
+   },
+   {
+    "id": "chute-pierres",
+    "nom": "Chute de pierres",
+    "forme": "danger",
+    "picto": "chute-pierres",
+    "texte": "Des pierres peuvent tomber ou être sur la route.",
+    "faire": "Je ralentis et je regarde loin devant."
+   },
+   {
+    "id": "pietons",
+    "nom": "Passage pour piétons",
+    "forme": "danger",
+    "picto": "pietons",
+    "texte": "Un passage pour piétons arrive.",
+    "faire": "Je ralentis et je m’arrête pour laisser traverser les piétons."
+   },
+   {
+    "id": "enfants",
+    "nom": "Enfants",
+    "forme": "danger",
+    "picto": "enfants",
+    "texte": "Une école ou un lieu avec des enfants est proche.",
+    "faire": "Je roule très doucement : un enfant peut traverser sans regarder."
+   },
+   {
+    "id": "cyclistes",
+    "nom": "Cyclistes",
+    "forme": "danger",
+    "picto": "cyclistes",
+    "texte": "Des cyclistes peuvent arriver sur la route.",
+    "faire": "Je ralentis et je laisse au moins 1 mètre quand je dépasse un cycliste."
+   },
+   {
+    "id": "animaux",
+    "nom": "Animaux domestiques",
+    "forme": "danger",
+    "picto": "animaux",
+    "texte": "Des animaux de ferme (bœufs, moutons, chèvres) peuvent traverser.",
+    "faire": "Je ralentis et je suis prêt à m’arrêter. Je ne klaxonne pas fort près d’eux."
+   },
+   {
+    "id": "animaux-sauvages",
+    "nom": "Animaux sauvages",
+    "forme": "danger",
+    "picto": "animaux-sauvages",
+    "texte": "Des animaux sauvages peuvent traverser, surtout le soir et la nuit.",
+    "faire": "Je ralentis et je regarde bien les bords de la route."
+   },
+   {
+    "id": "travaux",
+    "nom": "Travaux",
+    "forme": "danger",
+    "picto": "travaux",
+    "texte": "Des travaux sont en cours. Des ouvriers ou des engins peuvent être sur la route.",
+    "faire": "Je ralentis fortement et je suis les panneaux et les ouvriers."
+   },
+   {
+    "id": "feux",
+    "nom": "Feux tricolores",
+    "forme": "danger",
+    "picto": "feux",
+    "texte": "Des feux rouge, orange et vert arrivent.",
+    "faire": "Je ralentis pour pouvoir m’arrêter si le feu passe au rouge."
+   },
+   {
+    "id": "autres-dangers",
+    "nom": "Autres dangers",
+    "forme": "danger",
+    "picto": "autres-dangers",
+    "texte": "Il y a un danger que le dessin ne précise pas. Un petit panneau en dessous peut l’expliquer.",
+    "faire": "Je ralentis et je reste prêt à m’arrêter."
+   },
+   {
+    "id": "priorite-droite",
+    "nom": "Intersection : priorité à droite",
+    "forme": "danger",
+    "picto": "priorite-droite",
+    "texte": "Un croisement arrive. Ceux qui viennent de ma droite passent avant moi.",
+    "faire": "Je ralentis et je laisse passer les véhicules qui arrivent par la droite."
+   },
+   {
+    "id": "rond-point-danger",
+    "nom": "Carrefour à sens giratoire",
+    "forme": "danger",
+    "picto": "rond-point-danger",
+    "texte": "Un rond-point arrive.",
+    "faire": "Je ralentis et je laisse passer ceux qui tournent déjà dans le rond-point."
    },
    {
     "id": "double-sens",
     "nom": "Circulation dans les deux sens",
     "forme": "danger",
     "picto": "double-sens",
-    "texte": "Après une portion à sens unique, les véhicules circulent de nouveau dans les deux sens. Restez bien à droite."
+    "texte": "Après une route à sens unique, les voitures roulent de nouveau dans les deux sens.",
+    "faire": "Je reste bien à droite : des véhicules arrivent en face."
    },
    {
-    "id": "chute-pierres",
-    "nom": "Risque de chute de pierres",
+    "id": "passage-niveau-barrieres",
+    "nom": "Passage à niveau avec barrières",
     "forme": "danger",
-    "picto": "chute-pierres",
-    "texte": "Des pierres peuvent tomber ou se trouver sur la route. Ralentissez et regardez loin devant."
+    "picto": "passage-niveau-barrieres",
+    "texte": "Une voie ferrée croise la route, avec des barrières.",
+    "faire": "Je ne m’engage jamais quand les barrières descendent ou que le feu rouge clignote."
+   },
+   {
+    "id": "passage-niveau-sans",
+    "nom": "Passage à niveau sans barrière",
+    "forme": "danger",
+    "picto": "passage-niveau-sans",
+    "texte": "Une voie ferrée croise la route, sans barrière.",
+    "faire": "Je ralentis, je regarde des deux côtés et j’écoute. Le train passe toujours en premier."
+   },
+   {
+    "id": "traversee-tram",
+    "nom": "Traversée de tramway",
+    "forme": "danger",
+    "picto": "traversee-tram",
+    "texte": "Un tramway peut couper la route.",
+    "faire": "Je le laisse passer : il ne peut pas s’arrêter vite."
+   },
+   {
+    "id": "traversee-bus",
+    "nom": "Débouché de bus",
+    "forme": "danger",
+    "picto": "traversee-bus",
+    "texte": "Des bus peuvent sortir et couper la route.",
+    "faire": "Je ralentis et je les laisse passer."
    },
    {
     "id": "berge",
     "nom": "Débouché sur un quai ou une berge",
     "forme": "danger",
     "picto": "berge",
-    "texte": "La route arrive au bord de l'eau (quai, berge, bac). Ralentissez et soyez prêt à vous arrêter."
+    "texte": "La route arrive au bord de l’eau (quai, berge, bac).",
+    "faire": "Je ralentis et je suis prêt à m’arrêter."
    },
    {
-    "id": "cyclistes",
-    "nom": "Débouché de cyclistes",
+    "id": "pont-mobile",
+    "nom": "Pont mobile",
     "forme": "danger",
-    "picto": "cyclistes",
-    "texte": "Des cyclistes peuvent sortir d'une piste et couper la route. Ralentissez et laissez-leur de la place."
+    "picto": "pont-mobile",
+    "texte": "Un pont peut se lever pour laisser passer les bateaux.",
+    "faire": "Je ralentis et je m’arrête si le pont se lève."
    },
    {
     "id": "avions",
-    "nom": "Passage d'avions à basse altitude",
+    "nom": "Passage d’avions à basse altitude",
     "forme": "danger",
     "picto": "avions",
-    "texte": "Des avions passent bas, près d'un aéroport. Le bruit peut surprendre : gardez le contrôle et ne freinez pas brusquement."
+    "texte": "Des avions passent très bas, près d’un aéroport.",
+    "faire": "Je ne freine pas brusquement si le bruit me surprend."
+   },
+   {
+    "id": "vent-lateral",
+    "nom": "Vent latéral",
+    "forme": "danger",
+    "picto": "vent-lateral",
+    "texte": "Un vent fort peut souffler sur le côté et pousser le véhicule.",
+    "faire": "Je tiens bien le volant et je ralentis."
    }
   ],
-  "source": "Liste établie d'après Wikipédia (article « Road signs in France », licence CC BY-SA). Dessins et textes : Code."
+  "source": "Dessins Ovolant d’après les familles officielles de panneaux (convention de Vienne, appliquée en Côte d’Ivoire, décret n° 2016-864, art. 50)."
  },
  {
   "id": "priorite",
-  "titre": "Priorité",
-  "aide": "Ces panneaux disent qui passe en premier aux intersections.",
+  "titre": "Intersection et priorité",
+  "aide": "Ces panneaux disent qui passe en premier aux croisements et dans les passages étroits.",
   "signs": [
    {
     "id": "cedez",
     "nom": "Cédez le passage",
     "forme": "cedez",
-    "picto": "aucun",
-    "texte": "Cédez le passage aux véhicules de la route que vous abordez. Arrêtez-vous si nécessaire."
+    "picto": "cedez",
+    "texte": "Au croisement, les autres passent avant moi.",
+    "faire": "Je ralentis, je regarde et je laisse passer. Je m’arrête seulement si quelqu’un arrive."
    },
    {
     "id": "stop",
-    "nom": "Stop",
+    "nom": "Arrêt obligatoire (STOP)",
     "forme": "stop",
-    "picto": "STOP",
-    "texte": "Arrêt obligatoire à la ligne, puis cédez le passage."
+    "picto": "stop",
+    "texte": "Je dois m’arrêter complètement avant le croisement.",
+    "faire": "Je m’arrête à la ligne blanche, même si personne ne vient. Je repars quand la voie est libre."
    },
    {
     "id": "route-prioritaire",
     "nom": "Route prioritaire",
-    "forme": "prioritaire",
-    "picto": "aucun",
-    "texte": "Vous êtes prioritaire aux prochaines intersections."
+    "forme": "losange",
+    "picto": "route-prioritaire",
+    "texte": "Je suis sur une route prioritaire : aux croisements, je passe avant les autres.",
+    "faire": "Je reste prudent : un autre conducteur peut ne pas respecter ma priorité."
    },
    {
     "id": "fin-prioritaire",
     "nom": "Fin de route prioritaire",
-    "forme": "fin-prioritaire",
-    "picto": "aucun",
-    "texte": "Vous n'êtes plus prioritaire : la règle de la priorité à droite reprend."
+    "forme": "losange",
+    "picto": "fin-prioritaire",
+    "texte": "Ma route n’est plus prioritaire.",
+    "faire": "Aux prochains croisements, je laisse passer ceux qui viennent de droite, sauf panneau contraire."
+   },
+   {
+    "id": "intersection-prioritaire",
+    "nom": "Croisement avec une route non prioritaire",
+    "forme": "danger",
+    "picto": "intersection-prioritaire",
+    "texte": "Au prochain croisement, je suis prioritaire sur la route qui coupe la mienne.",
+    "faire": "Je passe en premier mais je surveille ceux qui arrivent sur les côtés."
+   },
+   {
+    "id": "priorite-sens-inverse",
+    "nom": "Priorité aux véhicules d’en face",
+    "forme": "interdiction",
+    "picto": "priorite-sens-inverse",
+    "texte": "Le passage est étroit : ceux qui arrivent en face passent avant moi.",
+    "faire": "Je m’arrête et j’attends que le passage soit libre."
+   },
+   {
+    "id": "priorite-sur-sens-inverse",
+    "nom": "Priorité sur les véhicules d’en face",
+    "forme": "indication",
+    "picto": "priorite-sur-sens-inverse",
+    "texte": "Dans ce passage étroit, je passe avant ceux qui arrivent en face.",
+    "faire": "Je passe, mais doucement et en restant attentif."
    }
-  ]
+  ],
+  "source": "Dessins Ovolant d’après les familles officielles de panneaux (convention de Vienne, appliquée en Côte d’Ivoire, décret n° 2016-864, art. 50)."
  },
  {
   "id": "interdiction",
   "titre": "Interdiction",
-  "aide": "Rond bordé de rouge : ce qui est dessiné est interdit.",
+  "aide": "Cercle rouge : quelque chose est interdit à partir du panneau.",
   "signs": [
    {
     "id": "sens-interdit",
     "nom": "Sens interdit",
     "forme": "interdiction",
-    "picto": "barre",
-    "texte": "Accès interdit à tous les véhicules dans ce sens."
+    "picto": "sens-interdit",
+    "texte": "Je n’ai pas le droit d’entrer dans cette rue : les voitures viennent en sens contraire.",
+    "faire": "Je n’entre pas et je prends une autre rue."
    },
    {
     "id": "interdit-circulation",
-    "nom": "Circulation interdite",
+    "nom": "Interdit à tous les véhicules",
     "forme": "interdiction",
-    "picto": "aucun",
-    "texte": "Interdit à tout véhicule, dans les deux sens."
+    "picto": "interdit-circulation",
+    "texte": "Aucun véhicule n’a le droit de passer, dans les deux sens.",
+    "faire": "Je ne passe pas avec mon véhicule."
    },
    {
-    "id": "vitesse-50",
-    "nom": "Vitesse limitée à 50 km/h",
+    "id": "interdit-voitures",
+    "nom": "Interdit aux voitures",
     "forme": "interdiction",
-    "picto": "vitesse-50",
-    "texte": "Ne dépassez pas la vitesse indiquée."
+    "picto": "interdit-voitures",
+    "texte": "Les voitures n’ont pas le droit de passer.",
+    "faire": "Avec une voiture, je prends un autre chemin."
    },
    {
-    "id": "vitesse-30",
-    "nom": "Vitesse limitée à 30 km/h",
+    "id": "interdit-camions",
+    "nom": "Interdit aux camions",
     "forme": "interdiction",
-    "picto": "vitesse-30",
-    "texte": "Souvent près des écoles et des marchés."
+    "picto": "interdit-camions",
+    "texte": "Les camions et véhicules de marchandises lourds n’ont pas le droit de passer.",
+    "faire": "Avec un camion, je prends un autre chemin."
    },
    {
-    "id": "depassement-interdit",
-    "nom": "Dépassement interdit",
+    "id": "interdit-motos",
+    "nom": "Interdit aux motos",
     "forme": "interdiction",
-    "picto": "voitures",
-    "texte": "Interdit de dépasser les véhicules à moteur."
+    "picto": "interdit-motos",
+    "texte": "Les motos n’ont pas le droit de passer.",
+    "faire": "À moto, je prends un autre chemin."
+   },
+   {
+    "id": "interdit-cycles",
+    "nom": "Interdit aux vélos",
+    "forme": "interdiction",
+    "picto": "interdit-cycles",
+    "texte": "Les vélos n’ont pas le droit de passer.",
+    "faire": "À vélo, je prends un autre chemin."
+   },
+   {
+    "id": "interdit-pietons",
+    "nom": "Interdit aux piétons",
+    "forme": "interdiction",
+    "picto": "interdit-pietons",
+    "texte": "Les piétons n’ont pas le droit de passer à pied ici.",
+    "faire": "À pied, je prends un autre passage."
    },
    {
     "id": "tourner-gauche",
-    "nom": "Interdit de tourner à gauche",
+    "nom": "Interdiction de tourner à gauche",
     "forme": "interdiction",
     "picto": "tourner-gauche",
-    "texte": "Interdit de tourner à gauche à la prochaine intersection."
+    "texte": "Au prochain croisement, je n’ai pas le droit de tourner à gauche.",
+    "faire": "Je continue tout droit ou je tourne à droite."
+   },
+   {
+    "id": "tourner-droite",
+    "nom": "Interdiction de tourner à droite",
+    "forme": "interdiction",
+    "picto": "tourner-droite",
+    "texte": "Au prochain croisement, je n’ai pas le droit de tourner à droite.",
+    "faire": "Je continue tout droit ou je tourne à gauche."
    },
    {
     "id": "demi-tour",
     "nom": "Demi-tour interdit",
     "forme": "interdiction",
     "picto": "demi-tour",
-    "texte": "Interdit de faire demi-tour jusqu'à la prochaine intersection."
+    "texte": "Je n’ai pas le droit de faire demi-tour ici.",
+    "faire": "Je continue et je fais demi-tour plus loin, là où c’est permis."
+   },
+   {
+    "id": "depassement-interdit",
+    "nom": "Dépassement interdit",
+    "forme": "interdiction",
+    "picto": "depassement-interdit",
+    "texte": "Je n’ai pas le droit de dépasser les voitures (les deux-roues, si).",
+    "faire": "Je reste derrière le véhicule devant moi jusqu’au panneau de fin."
+   },
+   {
+    "id": "depassement-camions-interdit",
+    "nom": "Dépassement interdit aux camions",
+    "forme": "interdiction",
+    "picto": "depassement-camions-interdit",
+    "texte": "Les camions de plus de 3,5 tonnes n’ont pas le droit de dépasser.",
+    "faire": "En camion, je reste derrière jusqu’au panneau de fin."
+   },
+   {
+    "id": "vitesse-30",
+    "nom": "Vitesse limitée à 30 km/h",
+    "forme": "interdiction",
+    "picto": "vitesse-30",
+    "texte": "Je n’ai pas le droit de rouler à plus de 30 km/h.",
+    "faire": "Je regarde mon compteur et je ralentis si besoin. Moins vite, c’est permis."
+   },
+   {
+    "id": "vitesse-50",
+    "nom": "Vitesse limitée à 50 km/h",
+    "forme": "interdiction",
+    "picto": "vitesse-50",
+    "texte": "Je n’ai pas le droit de rouler à plus de 50 km/h.",
+    "faire": "Je regarde mon compteur et je ralentis si besoin. Moins vite, c’est permis."
+   },
+   {
+    "id": "vitesse-70",
+    "nom": "Vitesse limitée à 70 km/h",
+    "forme": "interdiction",
+    "picto": "vitesse-70",
+    "texte": "Je n’ai pas le droit de rouler à plus de 70 km/h.",
+    "faire": "Je regarde mon compteur et je ralentis si besoin. Moins vite, c’est permis."
+   },
+   {
+    "id": "vitesse-90",
+    "nom": "Vitesse limitée à 90 km/h",
+    "forme": "interdiction",
+    "picto": "vitesse-90",
+    "texte": "Je n’ai pas le droit de rouler à plus de 90 km/h.",
+    "faire": "Je regarde mon compteur et je ralentis si besoin. Moins vite, c’est permis."
+   },
+   {
+    "id": "vitesse-110",
+    "nom": "Vitesse limitée à 110 km/h",
+    "forme": "interdiction",
+    "picto": "vitesse-110",
+    "texte": "Je n’ai pas le droit de rouler à plus de 110 km/h.",
+    "faire": "Je regarde mon compteur et je ralentis si besoin. Moins vite, c’est permis."
    },
    {
     "id": "klaxon",
-    "nom": "Signaux sonores interdits",
+    "nom": "Klaxon interdit",
     "forme": "interdiction",
     "picto": "klaxon",
-    "texte": "Klaxon interdit, sauf danger immédiat."
+    "texte": "Je n’ai pas le droit de klaxonner ici (près d’un hôpital par exemple).",
+    "faire": "Je klaxonne seulement pour éviter un accident."
+   },
+   {
+    "id": "poids-limite",
+    "nom": "Poids limité",
+    "forme": "interdiction",
+    "picto": "poids-limite",
+    "texte": "Les véhicules qui pèsent plus que le chiffre (ici 5,5 tonnes) n’ont pas le droit de passer.",
+    "faire": "Si mon véhicule est plus lourd, je prends un autre chemin."
+   },
+   {
+    "id": "hauteur-limitee",
+    "nom": "Hauteur limitée",
+    "forme": "interdiction",
+    "picto": "hauteur-limitee",
+    "texte": "Les véhicules plus hauts que le chiffre (ici 3,5 mètres) ne passent pas : un pont ou un toit est bas.",
+    "faire": "Si mon véhicule est plus haut, je fais demi-tour avant."
+   },
+   {
+    "id": "largeur-limitee",
+    "nom": "Largeur limitée",
+    "forme": "interdiction",
+    "picto": "largeur-limitee",
+    "texte": "Les véhicules plus larges que le chiffre (ici 2 mètres) ne passent pas.",
+    "faire": "Si mon véhicule est plus large, je prends un autre chemin."
    },
    {
     "id": "stationnement-interdit",
     "nom": "Stationnement interdit",
-    "forme": "interdiction-bleu",
-    "picto": "stationnement",
-    "texte": "Stationnement interdit. L'arrêt bref reste possible."
+    "forme": "interdiction",
+    "picto": "stationnement-interdit",
+    "texte": "Je n’ai pas le droit de garer mon véhicule ici. Je peux m’arrêter un court instant (déposer quelqu’un).",
+    "faire": "Je ne laisse pas mon véhicule et je vais me garer ailleurs."
    },
    {
     "id": "arret-interdit",
     "nom": "Arrêt et stationnement interdits",
-    "forme": "interdiction-bleu",
-    "picto": "arret",
-    "texte": "Ni arrêt ni stationnement."
+    "forme": "interdiction",
+    "picto": "arret-interdit",
+    "texte": "Je n’ai pas le droit de m’arrêter ici, même un instant.",
+    "faire": "Je continue sans m’arrêter."
+   },
+   {
+    "id": "douane",
+    "nom": "Douane : arrêt obligatoire",
+    "forme": "interdiction",
+    "picto": "douane",
+    "texte": "Un poste de douane arrive.",
+    "faire": "Je m’arrête au poste et je présente mes papiers si on me le demande."
+   },
+   {
+    "id": "police",
+    "nom": "Arrêt au poste de police",
+    "forme": "interdiction",
+    "picto": "police",
+    "texte": "Un poste de contrôle (police ou gendarmerie) arrive.",
+    "faire": "Je ralentis, je m’arrête et je suis les gestes des agents."
    }
-  ]
- },
- {
-  "id": "obligation",
-  "titre": "Obligation",
-  "aide": "Rond bleu : ce qui est dessiné est obligatoire.",
-  "signs": [
-   {
-    "id": "obligation-droite",
-    "nom": "Direction obligatoire à droite",
-    "forme": "obligation",
-    "picto": "fleche-droite",
-    "texte": "Tournez à droite à la prochaine intersection."
-   },
-   {
-    "id": "obligation-tout-droit",
-    "nom": "Tout droit obligatoire",
-    "forme": "obligation",
-    "picto": "fleche-haut",
-    "texte": "Continuez tout droit."
-   },
-   {
-    "id": "contournement",
-    "nom": "Contournement par la droite",
-    "forme": "obligation",
-    "picto": "contournement-droite",
-    "texte": "Passez à droite de l'obstacle, du terre-plein ou du refuge."
-   },
-   {
-    "id": "giratoire",
-    "nom": "Carrefour giratoire",
-    "forme": "obligation",
-    "picto": "giratoire",
-    "texte": "Tournez dans le sens indiqué par les flèches."
-   }
-  ]
+  ],
+  "source": "Dessins Ovolant d’après les familles officielles de panneaux (convention de Vienne, appliquée en Côte d’Ivoire, décret n° 2016-864, art. 50)."
  },
  {
   "id": "fin",
-  "titre": "Fin d'interdiction",
-  "aide": "Rond blanc barré : la règle précédente s'arrête.",
+  "titre": "Fin d’interdiction",
+  "aide": "Cercle blanc barré de noir : l’interdiction s’arrête ici.",
   "signs": [
    {
     "id": "fin-50",
-    "nom": "Fin de limitation à 50 km/h",
+    "nom": "Fin de la limitation à 50 km/h",
     "forme": "fin",
     "picto": "fin-50",
-    "texte": "La limitation à 50 km/h s'arrête. La règle générale du lieu s'applique."
+    "texte": "La limite de 50 km/h s’arrête ici.",
+    "faire": "Je reprends la vitesse normale de la route, sans jamais dépasser le maximum permis."
+   },
+   {
+    "id": "fin-depassement",
+    "nom": "Fin de l’interdiction de dépasser",
+    "forme": "fin",
+    "picto": "fin-depassement",
+    "texte": "J’ai de nouveau le droit de dépasser.",
+    "faire": "Je dépasse seulement si je vois bien et que la voie est libre."
    },
    {
     "id": "fin-tout",
     "nom": "Fin de toutes les interdictions",
     "forme": "fin",
     "picto": "fin-tout",
-    "texte": "Toutes les interdictions signalées pour les véhicules en marche prennent fin."
+    "texte": "Toutes les interdictions signalées avant (vitesse, dépassement) s’arrêtent.",
+    "faire": "Je reprends les règles normales de la route."
    }
-  ]
+  ],
+  "source": "Dessins Ovolant d’après les familles officielles de panneaux (convention de Vienne, appliquée en Côte d’Ivoire, décret n° 2016-864, art. 50)."
+ },
+ {
+  "id": "obligation",
+  "titre": "Obligation",
+  "aide": "Cercle bleu : je dois faire ce que montre le dessin.",
+  "signs": [
+   {
+    "id": "obligation-tout-droit",
+    "nom": "Obligation d’aller tout droit",
+    "forme": "obligation",
+    "picto": "obligation-tout-droit",
+    "texte": "Au prochain croisement, je dois aller tout droit.",
+    "faire": "Je ne tourne ni à gauche ni à droite."
+   },
+   {
+    "id": "obligation-droite",
+    "nom": "Obligation de tourner à droite",
+    "forme": "obligation",
+    "picto": "obligation-droite",
+    "texte": "Au prochain croisement, je dois tourner à droite.",
+    "faire": "Je me place à droite et je tourne à droite."
+   },
+   {
+    "id": "obligation-gauche",
+    "nom": "Obligation de tourner à gauche",
+    "forme": "obligation",
+    "picto": "obligation-gauche",
+    "texte": "Au prochain croisement, je dois tourner à gauche.",
+    "faire": "Je me place à gauche de ma voie et je tourne à gauche."
+   },
+   {
+    "id": "tout-droit-ou-droite",
+    "nom": "Tout droit ou à droite",
+    "forme": "obligation",
+    "picto": "tout-droit-ou-droite",
+    "texte": "Je peux aller tout droit ou tourner à droite. Pas à gauche.",
+    "faire": "Je choisis l’une des deux directions."
+   },
+   {
+    "id": "tout-droit-ou-gauche",
+    "nom": "Tout droit ou à gauche",
+    "forme": "obligation",
+    "picto": "tout-droit-ou-gauche",
+    "texte": "Je peux aller tout droit ou tourner à gauche. Pas à droite.",
+    "faire": "Je choisis l’une des deux directions."
+   },
+   {
+    "id": "contournement",
+    "nom": "Contournement par la droite",
+    "forme": "obligation",
+    "picto": "contournement",
+    "texte": "Je dois passer à droite de l’obstacle (îlot, travaux).",
+    "faire": "Je contourne l’obstacle par la droite."
+   },
+   {
+    "id": "contournement-gauche",
+    "nom": "Contournement par la gauche",
+    "forme": "obligation",
+    "picto": "contournement-gauche",
+    "texte": "Je dois passer à gauche de l’obstacle.",
+    "faire": "Je contourne l’obstacle par la gauche."
+   },
+   {
+    "id": "giratoire",
+    "nom": "Sens giratoire obligatoire",
+    "forme": "obligation",
+    "picto": "giratoire",
+    "texte": "Je dois tourner autour du rond-point dans le sens des flèches.",
+    "faire": "Je tourne en laissant le centre du rond-point à ma gauche."
+   },
+   {
+    "id": "piste-cyclable",
+    "nom": "Piste cyclable obligatoire",
+    "forme": "obligation",
+    "picto": "piste-cyclable",
+    "texte": "Cette voie est réservée aux vélos. Les cyclistes doivent l’utiliser.",
+    "faire": "En voiture ou à moto, je ne roule pas dessus."
+   },
+   {
+    "id": "chemin-pietons",
+    "nom": "Chemin pour piétons",
+    "forme": "obligation",
+    "picto": "chemin-pietons",
+    "texte": "Ce chemin est réservé aux piétons.",
+    "faire": "Avec un véhicule, je ne l’emprunte pas."
+   },
+   {
+    "id": "vitesse-minimale",
+    "nom": "Vitesse minimale obligatoire",
+    "forme": "obligation",
+    "picto": "vitesse-minimale",
+    "texte": "Je dois rouler au moins à 30 km/h, si la route le permet.",
+    "faire": "Je ne roule pas trop lentement pour ne pas gêner."
+   },
+   {
+    "id": "feux-allumes",
+    "nom": "Feux de croisement obligatoires",
+    "forme": "obligation",
+    "picto": "feux-allumes",
+    "texte": "Je dois allumer mes feux de croisement (par exemple dans un tunnel).",
+    "faire": "J’allume mes feux de croisement, même de jour."
+   }
+  ],
+  "source": "Dessins Ovolant d’après les familles officielles de panneaux (convention de Vienne, appliquée en Côte d’Ivoire, décret n° 2016-864, art. 50)."
  },
  {
   "id": "indication",
   "titre": "Indication",
-  "aide": "Carré ou rectangle bleu : une information utile.",
+  "aide": "Carré ou rectangle : une information utile (parking, hôpital, sens unique…).",
   "signs": [
    {
     "id": "parking",
     "nom": "Parking",
     "forme": "indication",
-    "picto": "P",
-    "texte": "Lieu aménagé pour stationner."
-   },
-   {
-    "id": "hopital",
-    "nom": "Hôpital",
-    "forme": "indication",
-    "picto": "H",
-    "texte": "Hôpital proche : évitez le bruit, le klaxon."
+    "picto": "parking",
+    "texte": "Un lieu pour garer les véhicules.",
+    "faire": "Je peux m’y garer en respectant les places."
    },
    {
     "id": "sens-unique",
     "nom": "Sens unique",
     "forme": "indication",
     "picto": "sens-unique",
-    "texte": "La circulation se fait dans un seul sens."
+    "texte": "Tous les véhicules roulent dans le même sens dans cette rue.",
+    "faire": "J’entre dans le sens de la flèche. Aucun véhicule ne vient en face."
    },
    {
     "id": "impasse",
     "nom": "Impasse",
     "forme": "indication",
     "picto": "impasse",
-    "texte": "Voie sans issue."
+    "texte": "La route est sans issue : elle s’arrête plus loin.",
+    "faire": "Je n’y entre que si je vais là-bas. Il faudra faire demi-tour."
    },
    {
     "id": "passage-pieton-ind",
     "nom": "Passage pour piétons",
     "forme": "indication",
     "picto": "passage-pieton-ind",
-    "texte": "Indique l'emplacement exact du passage piéton."
+    "texte": "Un passage pour piétons est ici.",
+    "faire": "Je laisse traverser les piétons qui sont engagés ou qui attendent."
+   },
+   {
+    "id": "hopital",
+    "nom": "Hôpital",
+    "forme": "indication",
+    "picto": "hopital",
+    "texte": "Un hôpital est proche.",
+    "faire": "Je roule calmement, je ne klaxonne pas et je laisse passer les ambulances."
+   },
+   {
+    "id": "arret-bus",
+    "nom": "Arrêt de bus",
+    "forme": "indication",
+    "picto": "arret-bus",
+    "texte": "Les bus s’arrêtent ici pour prendre des passagers.",
+    "faire": "Je ne me gare pas sur l’arrêt et je fais attention aux piétons."
+   },
+   {
+    "id": "station-service",
+    "nom": "Station-service",
+    "forme": "indication",
+    "picto": "station-service",
+    "texte": "Une station où l’on peut acheter du carburant.",
+    "faire": "Je ralentis et je mets mon clignotant avant d’y entrer."
+   },
+   {
+    "id": "poste-secours",
+    "nom": "Poste de secours",
+    "forme": "indication",
+    "picto": "poste-secours",
+    "texte": "On peut trouver des premiers secours ici.",
+    "faire": "J’y vais en cas de blessé ou de malaise."
+   },
+   {
+    "id": "telephone",
+    "nom": "Téléphone d’urgence",
+    "forme": "indication",
+    "picto": "telephone",
+    "texte": "Un téléphone pour appeler les secours.",
+    "faire": "J’appelle les secours en cas d’accident ou de panne."
+   },
+   {
+    "id": "ralentisseur",
+    "nom": "Ralentisseur",
+    "forme": "indication",
+    "picto": "ralentisseur",
+    "texte": "Un ralentisseur (dos-d’âne) est sur la route.",
+    "faire": "Je ralentis beaucoup avant de passer."
+   },
+   {
+    "id": "voie-bus",
+    "nom": "Voie réservée aux bus",
+    "forme": "indication",
+    "picto": "voie-bus",
+    "texte": "Cette voie est réservée aux bus.",
+    "faire": "Avec une voiture, je ne roule pas dessus."
+   },
+   {
+    "id": "autoroute",
+    "nom": "Début d’autoroute",
+    "forme": "indication",
+    "picto": "autoroute",
+    "texte": "Une autoroute commence. Les piétons, vélos et cyclomoteurs y sont interdits.",
+    "faire": "Je roule à droite, je dépasse par la gauche et je ne m’arrête jamais sur la chaussée."
+   },
+   {
+    "id": "fin-autoroute",
+    "nom": "Fin d’autoroute",
+    "forme": "indication",
+    "picto": "fin-autoroute",
+    "texte": "L’autoroute se termine.",
+    "faire": "Je ralentis et je reprends les règles d’une route normale."
+   },
+   {
+    "id": "agglomeration",
+    "nom": "Entrée d’agglomération",
+    "forme": "indication",
+    "picto": "agglomeration",
+    "texte": "J’entre dans une ville ou un village.",
+    "faire": "Je ralentis à la vitesse permise en ville et je fais attention aux piétons."
+   },
+   {
+    "id": "fin-agglomeration",
+    "nom": "Sortie d’agglomération",
+    "forme": "indication",
+    "picto": "fin-agglomeration",
+    "texte": "Je sors de la ville ou du village.",
+    "faire": "Je peux reprendre la vitesse permise hors de la ville, si les panneaux le permettent."
    }
-  ]
+  ],
+  "source": "Dessins Ovolant d’après les familles officielles de panneaux (convention de Vienne, appliquée en Côte d’Ivoire, décret n° 2016-864, art. 50)."
  }
 ]

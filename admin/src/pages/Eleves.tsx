@@ -3,6 +3,7 @@ import { FileDown } from 'lucide-react'
 import { dateFr, dateHeure, duree, fcfa, telFr, type Eleve, type AutoEcole, type FicheEleve } from '../api'
 import { useLoad, Loading, Err, Table, Modal, PageHead } from '../ui'
 import { releve } from '../pdf'
+import { NotesEleve } from './Notes'
 
 export default function Eleves() {
   const { data, error, reload } = useLoad<Eleve[]>('/gestion/eleves')
@@ -42,6 +43,7 @@ function FicheEleveModal({ id, onClose }: { id: string; onClose: () => void }) {
             </div>
             <button className="btn accent" onClick={() => releve(e)}><FileDown size={16} /> Relevé PDF</button>
           </div>
+          <NotesEleve eleve={{ id: e.id, autoEcoleId: e.autoEcoleId }} />
           {e.resume ? (
             <>
               <div className="stats" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', marginTop: 14 }}>

@@ -29,3 +29,24 @@ Elles doivent être confirmées par un moniteur agréé ou la DGTTC.
 ## Ajouts du 27 décembre (panneaux de danger et leçons)
 - 16 panneaux de danger ajoutés d'après la liste de l'article Wikipédia « Road signs in France » (signalisation française, proche de celle de la Côte d'Ivoire, convention de Vienne). À faire vérifier : traversée de bus et de tramway, pont mobile, avions à basse altitude sont peu utiles à Abidjan. Dessins et textes écrits pour Code.
 - Leçons ajoutées : panneaux de danger, passages à niveau, pluie et nuit, panne ou accident (triangle à environ 30 m), ceinture, casque et enfants. À faire relire par un moniteur, surtout : distance du triangle, siège enfant et âge pour l'avant, casque du passager de moto.
+
+## Contenu officiel du 29 décembre (cours et panneaux)
+
+Sources utilisées :
+- Décret n° 2016-864 du 3 novembre 2016 relatif à l'usage des voies routières ouvertes à la circulation publique (dépassement, priorités, giratoire, stop, passages à niveau, feux, stationnement, autoroute, permis, piétons).
+- Décret n° 2022-631 du 3 août 2022 (montants des amendes).
+- Ministère des Transports (transports.gouv.ci) : permis à points, entré en vigueur le 1er mars 2023 (12 points, retraits de 2, 3, 4 ou 6 points, récupération).
+
+Non trouvés dans un texte officiel, à faire confirmer par un moniteur :
+- Les vitesses maximales par type de route citées dans les cours (ville, route, autoroute).
+- Les règles sur la ceinture, le casque et le transport des enfants (sauf l'amende enfant de moins de 5 ans sur un deux-roues, décret 2022-631).
+- Le format de l'examen (40 questions, 35 bonnes réponses).
+- Les numéros d'urgence (180 pompiers, 185 SAMU, 110/111/170 police).
+- Les dessins des 93 panneaux suivent le modèle international (Convention de Vienne) utilisé en Côte d'Ivoire ; un moniteur doit relire chaque explication simple avant la publication.
+
+## Paiement Wave et Orange Money
+- Les numéros affichés dans l'aperçu sont des exemples. Il faut ouvrir un compte marchand Wave Business et un compte marchand Orange Money, puis saisir les numéros dans l'espace admin > Réglages.
+- Aujourd'hui l'élève paie lui-même puis envoie la référence ; l'équipe vérifie sur son compte marchand et valide dans l'espace admin > Paiements (reçu, notification et reste à payer automatiques). Un paiement validé automatiquement demanderait l'API marchande de Wave ou d'Orange, avec contrat.
+
+## Photos
+- Les sites de photos libres (Unsplash, Pexels, Wikimedia) ne sont pas joignables depuis l'environnement de travail. Les photos des encarts se changent dans l'espace admin > Images des rubriques.

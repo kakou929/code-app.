@@ -12,6 +12,9 @@ import 'package:code_eleves/state/app_state.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:code_eleves/screens/conduite/nos_offres.dart';
+import 'package:code_eleves/screens/conduite/paiement.dart';
+import 'package:code_eleves/screens/conduite/notes.dart';
+import 'package:code_eleves/screens/cours/theorie.dart';
 import 'package:code_eleves/theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -108,11 +111,16 @@ void main() {
     expect(find.text('Indication'), findsOneWidget);
     await capture('04-panneaux');
     await toucher(tester, 'Danger');
-    expect(find.textContaining('Triangle bordé de rouge'), findsOneWidget);
+    expect(find.textContaining('Triangle à bord rouge'), findsOneWidget);
+    expect(find.text('Touchez pour voir l’explication'), findsWidgets);
+    await tester.tap(find.text('Virage à droite'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ce que je fais'), findsOneWidget);
+    expect(find.textContaining('Je ralentis avant le virage et je reste bien à droite'), findsOneWidget);
     await capture('04b-panneaux-danger');
     await tester.tap(find.text('Virage à droite'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Réduisez votre vitesse'), findsOneWidget);
+    expect(find.text('Fermer'), findsOneWidget);
   });
 
   testWidgets('onglet Offres : encart photo, sticker 35 000 F, formules ABCDE, AB et A, paiement en 3 fois', (tester) async {
@@ -288,5 +296,62 @@ void main() {
     expect(find.text('Numéros d\'urgence'), findsOneWidget);
     expect(find.text('185'), findsOneWidget);
     await capture('08-profil');
+  });
+
+  testWidgets('paiement Wave : référence envoyée, vérifiée, reçu et reste à payer ; notes et texte officiel', (tester) async {
+    final s = await demarrer(tester);
+    await tester.runAsync(() async {
+      await s.inscription(prenom: 'Awa', nom: 'Koné', telephone: '0701020304', motDePasse: 'essai1234', categorie: 'B');
+      await s.choisirFormule('abcde', '3x');
+      await s.rafraichirEchanges();
+    });
+    await tester.pumpAndSettle();
+    final ctx = tester.element(find.byType(Scaffold).first);
+    ouvrir(ctx, const PaiementScreen());
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pumpAndSettle();
+    expect(find.text('Choisissez votre moyen de paiement'), findsOneWidget);
+    await tester.ensureVisible(find.text('Wave'));
+    await tester.pumpAndSettle();
+    await capture('13-moyens-paiement');
+    await tester.tap(find.text('Wave'));
+    await tester.pumpAndSettle();
+    expect(find.text('Saisissez la référence'), findsOneWidget);
+    await capture('14-payer-wave');
+    final champs = find.byType(TextField);
+    await tester.enterText(champs.at(champs.evaluate().length - 2), 'TX12345678');
+    await tester.enterText(champs.last, '07 01 02 03 04');
+    await tester.pumpAndSettle();
+    await toucher(tester, 'J’ai payé, envoyer la référence');
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pumpAndSettle();
+    expect(find.text('Paiement envoyé pour vérification'), findsOneWidget);
+    await toucher(tester, 'Terminé');
+    // L'équipe « vérifie » au bout de 12 s dans le serveur simulé.
+    await tester.pump(const Duration(seconds: 13));
+    await tester.runAsync(() async {
+      await s.rafraichirPaiements();
+      await s.rafraichirEchanges();
+    });
+    await tester.pumpAndSettle();
+    expect(s.notifications.first.titre, 'Paiement reçu');
+    expect(s.notifications.first.message, contains('Reste à payer : 60 000 F'));
+    Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
+    await tester.pumpAndSettle();
+
+    ouvrir(tester.element(find.byType(Scaffold).first), const MesNotes());
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pumpAndSettle();
+    expect(find.text('Mes notes'), findsWidgets);
+    expect(find.textContaining('rétroviseurs'), findsOneWidget);
+    await capture('15-mes-notes');
+    Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
+    await tester.pumpAndSettle();
+
+    ouvrir(tester.element(find.byType(Scaffold).first), const LeconScreen(id: 'pri-droite'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Texte officiel'), 300, scrollable: find.byType(Scrollable).last);
+    expect(find.textContaining('2016-864'), findsWidgets);
+    await capture('16-lecon-loi');
   });
 }

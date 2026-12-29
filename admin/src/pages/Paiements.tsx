@@ -1,8 +1,8 @@
 // Paiements des élèves : formules choisies dans l'appli, versements enregistrés, reçus PDF.
 // Enregistrer un versement crée le reçu et ouvre l'accès illimité de l'élève dans l'appli.
 import { useState } from 'react'
-import { FileDown, Plus } from 'lucide-react'
-import { api, dateFr, fcfa, telFr, MOYENS, type Commande } from '../api'
+import { FileDown, Plus, Check, X } from 'lucide-react'
+import { api, dateFr, fcfa, telFr, MOYENS, type Commande, type Declaration } from '../api'
 import { useLoad, Loading, Err, Table, Modal, Msg, PageHead } from '../ui'
 import { recu } from '../pdf'
 
@@ -19,7 +19,8 @@ export default function Paiements() {
   return (
     <>
       <PageHead trail={['Paiements', 'Liste']} title="Paiements et reçus" sub={<>Encaissé : <b>{fcfa(encaisse)}</b> · Reste à encaisser : <b>{fcfa(attendu)}</b></>} />
-      <p className="muted" style={{ marginTop: -14, marginBottom: 20 }}>Quand un élève a payé, enregistrez le versement : son reçu est créé et son accès illimité s'ouvre dans l'appli.</p>
+      <p className="muted" style={{ marginTop: -14, marginBottom: 20 }}>Quand un élève a payé, enregistrez le versement : son reçu est créé, il reçoit une notification avec le reste à payer, et son accès illimité s'ouvre dans l'appli.</p>
+      <Declarations onDone={reload} />
       <Table rows={data} onRow={setFiche} search={(c) => `${c.eleveNom} ${c.eleveTelephone} ${c.formule}`} filtres={[{ label: 'Statut', options: [['en_attente', 'En attente'], ['en_cours', 'En cours'], ['payee', 'Payée']], test: (c, v) => c.statut === v }]} empty="Les formules choisies par les élèves dans l'appli apparaîtront ici." cols={[
         { h: 'Élève', c: (c) => <><b>{c.eleveNom}</b><div className="muted" style={{ fontSize: 13 }}>{telFr(c.eleveTelephone)}</div></> },
         { h: 'Formule', c: (c) => <>{c.formule}<div className="muted" style={{ fontSize: 13 }}>{c.mode === '3x' ? `En ${c.echeancier.length} fois` : 'En une fois'}</div></> },
@@ -78,5 +79,50 @@ function FicheCommande({ c, onClose, onDone }: { c: Commande; onClose: () => voi
         </>
       ) : <><Msg msg={msg} /><p className="muted">Formule entièrement payée.</p></>}
     </Modal>
+  )
+}
+
+/** Paiements Wave et Orange Money déclarés par les élèves dans l'appli, à vérifier sur le relevé du compte marchand. */
+function Declarations({ onDone }: { onDone: () => void }) {
+  const { data, reload } = useLoad<Declaration[]>('/gestion/declarations')
+  const [busy, setBusy] = useState<string | null>(null)
+  const [msg, setMsg] = useState<{ text: string; err?: boolean } | null>(null)
+  if (!data) return null
+  const attente = data.filter((d) => d.statut === 'a_verifier')
+  const traiter = async (d: Declaration, decision: 'valider' | 'refuser') => {
+    const motif = decision === 'refuser' ? window.prompt('Motif à envoyer à l\'élève (facultatif)', 'Référence introuvable sur notre compte.') : undefined
+    if (motif === null) return
+    setBusy(d.id); setMsg(null)
+    try {
+      const r = await api<{ versement?: { recu: string } }>(`/gestion/declarations/${d.id}`, 'POST', { decision, motif: motif || undefined })
+      setMsg({ text: decision === 'valider' ? `Paiement validé : reçu ${r.versement?.recu}. L'élève est prévenu.` : 'Paiement refusé. L\'élève est prévenu.' })
+      reload(); onDone()
+    } catch (e) { setMsg({ text: (e as Error).message, err: true }) } finally { setBusy(null) }
+  }
+  return (
+    <div className="card" style={{ marginBottom: 24 }}>
+      <div className="row between" style={{ marginBottom: 10 }}>
+        <h2 style={{ margin: 0, fontSize: 18 }}>Paiements déclarés à vérifier</h2>
+        <span className={`badge ${attente.length ? 'b-yellow' : 'b-green'}`}>{attente.length ? `${attente.length} à vérifier` : 'Rien à vérifier'}</span>
+      </div>
+      <p className="muted" style={{ marginTop: 0 }}>Vérifiez chaque référence sur le relevé de votre compte marchand Wave ou Orange Money avant de valider.</p>
+      <Msg msg={msg} />
+      {attente.length === 0 ? <p className="muted" style={{ margin: 0 }}>Les paiements Wave et Orange Money déclarés par les élèves apparaîtront ici.</p> : (
+        <div style={{ display: 'grid', gap: 8 }}>
+          {attente.map((d) => (
+            <div key={d.id} className="row between card" style={{ padding: 12, gap: 12, flexWrap: 'wrap' }}>
+              <div>
+                <b>{d.eleve}</b> · {fcfa(d.montant)} par <b>{d.moyen}</b>
+                <div className="muted" style={{ fontSize: 13 }}>Référence <b>{d.reference}</b> · payé depuis le {telFr(d.telephone)} · {dateFr(d.le)} · {d.formule}, reste {fcfa(d.reste)}</div>
+              </div>
+              <div className="row" style={{ gap: 8 }}>
+                <button className="btn" disabled={busy === d.id} onClick={() => traiter(d, 'refuser')}><X size={16} /> Refuser</button>
+                <button className="btn accent" disabled={busy === d.id} onClick={() => traiter(d, 'valider')}><Check size={16} /> Valider et créer le reçu</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }

@@ -12,6 +12,7 @@ import 'conditions.dart';
 import 'edit_profil.dart';
 import 'echanges.dart';
 import 'releve.dart';
+import '../conduite/notes.dart';
 import '../conduite/nos_offres.dart';
 import '../conduite/paiement.dart';
 
@@ -96,6 +97,8 @@ class _ProfilHomeState extends State<ProfilHome> {
         ],
         const Section('Ma progression'),
         RowTile(illus: 'ilChart', title: 'Mon relevé', subtitle: 'Résultats, temps passé, panneaux et leçons vus', onTap: () => ouvrir(context, const ReleveScreen())),
+        if (s.enLigne)
+          RowTile(illus: 'ilStar', title: 'Mes notes', subtitle: s.moyenneNotes == null ? 'Données par votre moniteur après vos leçons' : 'Moyenne ${noteFr(s.moyenneNotes!)}/20 sur ${s.notes.length} note${s.notes.length > 1 ? 's' : ''}', onTap: () => ouvrir(context, const MesNotes())),
         CCard(
           padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: S.sm),
           child: Column(children: [

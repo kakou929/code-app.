@@ -14,7 +14,7 @@ export const questionsDefaut = () => (_q ??= lire('questions-defaut.json').map((
 export const seriesDefaut = () => (_s ??= lire('series-defaut.json').map((s, i) => ({ ...s, ordre: i + 1, actif: true })));
 
 export const ICONES_SERIES = ['traffic', 'driver', 'road', 'speed', 'priority', 'danger', 'firstAid', 'shield', 'key', 'doc', 'cours', 'conduite', 'bus', 'flag', 'pin', 'clock', 'bulb', 'star', 'users', 'rain'];
-export const TYPES_NOTIF = ['general', 'promo', 'rappel', 'examen'];
+export const TYPES_NOTIF = ['general', 'promo', 'rappel', 'examen', 'paiement', 'note'];
 const idOk = (v) => typeof v === 'string' && /^[a-z0-9-]{1,60}$/.test(v);
 const parOrdre = (a, b) => (a.ordre ?? 0) - (b.ordre ?? 0);
 

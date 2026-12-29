@@ -169,65 +169,35 @@ class GrandeAnnonce extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: S.xxl + 26),
-                Stack(
-                  clipBehavior: Clip.none,
+                const SizedBox(height: S.xl),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(S.xl, S.xl, S.xl, S.xl),
-                      decoration: BoxDecoration(
-                        color: K.primary,
-                        borderRadius: BorderRadius.circular(R.lg),
-                        boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 24, offset: Offset(0, 10))],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(right: 96),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Promotion\nexceptionnelle',
-                                  style: TextStyle(fontFamily: 'Outfit', color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800, height: 1.0, letterSpacing: -0.6),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'avec ${App.nom}',
-                                  style: const TextStyle(fontFamily: 'Outfit', color: K.accent, fontSize: 26, fontWeight: FontWeight.w800, height: 1.05, letterSpacing: -0.6),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: S.lg),
-                          SizedBox(
-                            height: 54,
-                            child: Material(
-                              color: K.ink,
-                              borderRadius: BorderRadius.circular(R.pill),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(R.pill),
-                                onTap: onInscription,
-                                child: const Center(
-                                  child: Text(
-                                    "Je m'inscris à la promo",
-                                    style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800),
-                                  ),
-                                ),
+                    Expanded(
+                      child: SizedBox(
+                        height: 58,
+                        child: Material(
+                          color: K.accent,
+                          borderRadius: BorderRadius.circular(R.pill),
+                          elevation: 6,
+                          shadowColor: const Color(0x66000000),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(R.pill),
+                            onTap: onInscription,
+                            child: const Center(
+                              child: Text(
+                                "Je m'inscris à la promo",
+                                style: TextStyle(color: K.ink, fontSize: 17, fontWeight: FontWeight.w800),
                               ),
                             ),
                           ),
-                        ],
+                        ),
                       ),
                     ),
-                    Positioned(
-                      right: -6,
-                      top: -52,
-                      child: StickerPromo(
-                        prix: st.prixFormule,
-                        onTap: () => ouvrirPleinEcran(context, const ChoixFormule(id: 'code-conduite')),
-                      ),
+                    const SizedBox(width: S.md),
+                    StickerPromo(
+                      prix: st.prixFormule,
+                      onTap: () => ouvrirPleinEcran(context, const ChoixFormule(id: 'code-conduite')),
                     ),
                   ],
                 ),

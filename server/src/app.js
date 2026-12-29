@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { readUser, requireRole, signToken, verifyPassword, hashPassword, ROLES_EQUIPE } from './auth.js';
 import { validate, rules, ValidationError } from './validate.js';
 import { installerExtras } from './extras.js';
+import { installerSuivi, notifierEleve } from './suivi.js';
 
 const now = () => new Date().toISOString();
 const tel = (v) => {
@@ -147,11 +148,12 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
 
   // ——— Public ———
   app.get('/api/sante', (_req, res) => res.json({ ok: true }));
-  app.get('/api/config', (_req, res) => res.json({ telephoneAide: db().config.telephoneAide ?? '', emailAide: db().config.emailAide ?? '', lienPaiement: db().config.lienPaiement ?? '', prixFormule: db().config.prixFormule ?? 35000, formules: formules(), prixPriseEnCharge: db().config.prixPriseEnCharge ?? 1000, prixKm: db().config.prixKm ?? 300 }));
+  app.get('/api/config', (_req, res) => res.json({ telephoneAide: db().config.telephoneAide ?? '', emailAide: db().config.emailAide ?? '', lienPaiement: db().config.lienPaiement ?? '', prixFormule: db().config.prixFormule ?? 35000, formules: formules(), prixPriseEnCharge: db().config.prixPriseEnCharge ?? 1000, prixKm: db().config.prixKm ?? 300,
+    paiement: { wave: { numero: db().config.waveNumero ?? '', lien: db().config.waveLien ?? '' }, orange: { numero: db().config.orangeNumero ?? '' } } }));
 
   // ——— Cours de théorie : modifiables depuis l'espace admin, sinon ceux livrés avec l'appli ———
   const ICONES_COURS = ['danger', 'priority', 'speed', 'firstAid', 'driver', 'road', 'traffic', 'rain', 'shield', 'key', 'doc', 'cours', 'conduite', 'bus', 'flag', 'pin', 'clock', 'bulb', 'star', 'users'];
-  const TYPES_BLOCS = ['p', 'list', 'tip', 'warn', 'signs'];
+  const TYPES_BLOCS = ['p', 'list', 'tip', 'warn', 'signs', 'loi'];
   const tousLesCours = () => db().cours ?? coursDefaut();
   const cleImageOk = (cle) => RUBRIQUES.some((r) => r.cle === cle)
     || (/^cours-[a-z0-9-]{1,60}$/.test(cle) && tousLesCours().some((c) => `cours-${c.id}` === cle))
@@ -186,7 +188,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
         if (!Array.isArray(l.blocks) || l.blocks.length > 40) return `Leçon ${l.id} : 40 blocs au plus.`;
         for (const b of l.blocks) {
           if (!TYPES_BLOCS.includes(b?.t)) return `Leçon ${l.id} : type de bloc inconnu.`;
-          if (['p', 'tip', 'warn'].includes(b.t) && !txt(b.text, 3000)) return `Leçon ${l.id} : un bloc de texte est vide ou trop long.`;
+          if (['p', 'tip', 'warn', 'loi'].includes(b.t) && !txt(b.text, 3000)) return `Leçon ${l.id} : un bloc de texte est vide ou trop long.`;
           if (b.t === 'list' && (!Array.isArray(b.items) || b.items.length === 0 || b.items.length > 30 || !b.items.every((x) => txt(x, 500)))) return `Leçon ${l.id} : une liste est vide ou trop longue.`;
           if (b.t === 'signs' && (!Array.isArray(b.ids) || b.ids.length === 0 || b.ids.length > 20 || !b.ids.every((x) => typeof x === 'string' && /^[a-z0-9-]{1,60}$/.test(x)))) return `Leçon ${l.id} : liste de panneaux invalide.`;
         }
@@ -321,6 +323,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
       data.messages = (data.messages ?? []).filter((m) => m.eleveId !== req.user.id);
       data.attestations = (data.attestations ?? []).filter((x) => x.eleveId !== req.user.id);
       data.notifications = (data.notifications ?? []).filter((n) => n.eleveId !== req.user.id);
+      data.notes = (data.notes ?? []).filter((n) => n.eleveId !== req.user.id);
       for (const n of data.notifications) if (n.lues) delete n.lues[req.user.id];
       // Les reçus déjà émis sont gardés (comptabilité), sans lien vers le compte supprimé.
       data.commandes = data.commandes.filter((c) => !(c.eleveId === req.user.id && c.versements.length === 0)).map((c) => (c.eleveId === req.user.id ? { ...c, eleveId: null } : c));
@@ -410,6 +413,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   app.use('/api/gestion', (req, res, next) => (moi(req)?.aChanger ? res.status(403).json({ erreur: 'Changez d\'abord votre mot de passe provisoire.', code: 'MOT_DE_PASSE_A_CHANGER' }) : next()));
   const monEcole = (req) => (req.user.role === 'ecole' ? moi(req).autoEcoleId : null);
   extras = installerExtras(app, { store, db, now, journal, moi, monEcole, listeImages: () => listeImages() });
+  installerSuivi(app, { store, db, now, journal, moi, monEcole, commandeVue, enregistrerVersement: (...a) => enregistrerVersement(...a) });
 
   /** Courbes du tableau de bord : 14 derniers jours et répartition de la préparation. */
   function series(eleves, commandes, resumes) {
@@ -443,6 +447,8 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
       promoARappeler: e ? null : (db().inscriptionsPromo ?? []).filter((i) => i.statut === 'a_rappeler').length,
       messagesNonLus: (() => { const ids = new Set(eleves.map((u) => u.id)); return (db().messages ?? []).filter((m) => m.de === 'eleve' && !m.lu && ids.has(m.eleveId)).length; })(),
       attestations: (db().attestations ?? []).filter((x) => eleves.some((u) => u.id === x.eleveId)).length,
+      paiementsDeclares: e ? null : db().commandes.reduce((s, c) => s + (c.declarations ?? []).filter((d) => d.statut === 'a_verifier').length, 0),
+      noteMoyenne: (() => { const ids = new Set(eleves.map((u) => u.id)); const l = (db().notes ?? []).filter((n) => ids.has(n.eleveId)); return l.length ? Math.round((l.reduce((a, n) => a + n.note, 0) / l.length) * 10) / 10 : null; })(),
       ...series(eleves, e ? null : db().commandes, resumes),
       dernieresDemandes: dem.sort((a, b) => b.creeLe.localeCompare(a.creeLe)).slice(0, 5).map((d) => ({ id: d.id, type: d.type, statut: d.statut, date: d.date, creneau: d.creneau, autoEcole: db().autoEcoles.find((a) => a.id === d.autoEcoleId)?.nom ?? '', eleve: (() => { const u = db().utilisateurs.find((x) => x.id === d.eleveId); return u ? `${u.prenom} ${u.nom}` : ''; })() })),
     });
@@ -506,6 +512,19 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   });
 
   // ——— Paiements (administrateur et gestionnaire) ———
+  /** Enregistre un versement : reçu numéroté, accès illimité dès le premier, notification « Paiement reçu » à l'élève. */
+  const enregistrerVersement = (data, req, c, { montant, moyen, reference }) => {
+    data.compteurRecus = (data.compteurRecus ?? 0) + 1;
+    const v = { recu: `OVO-${new Date().getFullYear()}-${String(data.compteurRecus).padStart(5, '0')}`, montant, moyen, reference: reference ?? '', le: now(), par: req.user.id };
+    c.versements.push(v);
+    const u = data.utilisateurs.find((x) => x.id === c.eleveId);
+    if (u) u.acces = true;
+    const reste = commandeVue(c).reste;
+    const f = (n) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} F`;
+    if (c.eleveId) notifierEleve(data, now, c.eleveId, 'Paiement reçu', `Nous avons bien reçu ${f(montant)} (${moyen}). Reçu ${v.recu}. ${reste > 0 ? `Reste à payer : ${f(reste)}.` : 'Votre formule est entièrement payée.'}`, 'paiement');
+    journal(data, req, `versement ${v.recu} (${montant} FCFA)`, c.eleveId);
+    return v;
+  };
   const caisse = requireRole('admin', 'gestionnaire');
   app.get('/api/gestion/paiements', caisse, (_req, res) => res.json(db().commandes.slice().sort((a, b) => b.creeLe.localeCompare(a.creeLe)).map(commandeVue)));
   app.post('/api/gestion/paiements/:id/versements', caisse, async (req, res) => {
@@ -515,13 +534,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
     if (b.montant > commandeVue(c0).reste) throw new ValidationError({ montant: `${commandeVue(c0).reste} FCFA au plus (reste à payer)` });
     const r = await store.update((data) => {
       const c = data.commandes.find((x) => x.id === req.params.id);
-      data.compteurRecus = (data.compteurRecus ?? 0) + 1;
-      const v = { recu: `OVO-${new Date().getFullYear()}-${String(data.compteurRecus).padStart(5, '0')}`, montant: b.montant, moyen: b.moyen, reference: b.reference ?? '', le: now(), par: req.user.id };
-      c.versements.push(v);
-      // Accès illimité à la formation dès le premier versement.
-      const u = data.utilisateurs.find((x) => x.id === c.eleveId);
-      if (u) u.acces = true;
-      journal(data, req, `versement ${v.recu} (${v.montant} FCFA)`, c.eleveId);
+      const v = enregistrerVersement(data, req, c, b);
       return { commande: commandeVue(c), versement: v };
     });
     res.status(201).json(r);
@@ -561,6 +574,9 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
       prixFormule: rules.int(0, 5_000_000, { required: false }),
       prixPriseEnCharge: rules.int(0, 1_000_000, { required: false }),
       prixKm: rules.int(0, 100_000, { required: false }),
+      waveNumero: (v) => (v === '' || v === undefined ? v : rules.phoneCI()(v)),
+      waveLien: lienOk,
+      orangeNumero: (v) => (v === '' || v === undefined ? v : rules.phoneCI()(v)),
     });
     const c = await store.update((data) => {
       data.config.telephoneAide = b.telephoneAide ? `225${tel(b.telephoneAide)}` : '';
@@ -569,6 +585,9 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
       if (b.prixFormule !== undefined) data.config.prixFormule = b.prixFormule;
       if (b.prixPriseEnCharge !== undefined) data.config.prixPriseEnCharge = b.prixPriseEnCharge;
       if (b.prixKm !== undefined) data.config.prixKm = b.prixKm;
+      if (b.waveNumero !== undefined) data.config.waveNumero = b.waveNumero ? tel(b.waveNumero) : '';
+      if (b.waveLien !== undefined) data.config.waveLien = b.waveLien;
+      if (b.orangeNumero !== undefined) data.config.orangeNumero = b.orangeNumero ? tel(b.orangeNumero) : '';
       journal(data, req, 'réglages modifiés', null);
       return data.config;
     });

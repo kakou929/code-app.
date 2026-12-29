@@ -1,129 +1,571 @@
 [
  {
-  "id": "signalisation",
-  "titre": "La signalisation",
-  "icon": "danger",
+  "id": "conducteur",
+  "titre": "Le conducteur et le permis",
+  "icon": "driver",
+  "couleur": "#1E5BB8",
   "lessons": [
    {
-    "id": "sig-formes",
-    "titre": "Formes et couleurs des panneaux",
+    "id": "cond-permis",
+    "titre": "Les catégories de permis",
     "minutes": 4,
     "blocks": [
      {
       "t": "p",
-      "text": "Un panneau se lit d'abord par sa forme et sa couleur, avant même son dessin. Retenir ces familles vous fait gagner du temps à l'examen et sur la route."
+      "text": "Le permis dit quels véhicules vous avez le droit de conduire. Chaque lettre correspond à un type de véhicule."
      },
      {
       "t": "list",
       "items": [
-       "Triangle bordé de rouge, pointe en haut : danger.",
-       "Rond bordé de rouge : interdiction.",
-       "Rond bleu : obligation.",
-       "Rond blanc barré : fin d'interdiction.",
-       "Carré ou rectangle bleu : indication."
-      ]
-     },
-     {
-      "t": "signs",
-      "ids": [
-       "autres-dangers",
-       "sens-interdit",
-       "obligation-droite",
-       "fin-tout",
-       "parking"
+       "A1 (dès 16 ans) : cyclomoteur de moins de 50 cm³.",
+       "A2 (dès 18 ans) : moto ou tricycle de 50 à 125 cm³.",
+       "A3 (dès 18 ans) : moto de plus de 125 cm³.",
+       "B (dès 18 ans) : voiture de 8 places au plus en plus du conducteur, ou camionnette de 3 500 kg au plus.",
+       "C (dès 21 ans) : camion de plus de 3 500 kg.",
+       "D (dès 21 ans) : véhicule qui transporte plus de 8 passagers.",
+       "E : remorque de plus de 750 kg, après le permis B, C ou D.",
+       "F : véhicule adapté à un conducteur handicapé."
       ]
      },
      {
       "t": "tip",
-      "text": "Les panneaux de danger sont placés avant le danger, souvent à environ 150 mètres hors agglomération et plus près en ville."
+      "text": "Avec le permis B, vous pouvez tirer une petite remorque de 750 kg au plus."
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, articles 134 et 139."
      }
-    ]
+    ],
+    "ordre": 1,
+    "actif": true
    },
    {
-    "id": "sig-feux",
-    "titre": "Les feux et les agents",
+    "id": "cond-obtenir",
+    "titre": "Passer le permis",
     "minutes": 3,
     "blocks": [
      {
       "t": "p",
-      "text": "Le feu rouge impose l'arrêt à la ligne. Le feu jaune fixe impose aussi l'arrêt, sauf si vous êtes trop près pour vous arrêter sans danger. Le feu vert autorise le passage si le carrefour est libre."
+      "text": "Pour avoir le permis, il faut d’abord s’inscrire dans une auto-école agréée et y suivre la formation."
+     },
+     {
+      "t": "list",
+      "items": [
+       "Un certificat médical d’un médecin agréé.",
+       "Un examen théorique : le code de la route, avec des questions sur l’alcool et la drogue.",
+       "Un examen pratique : conduire sur la route avec un examinateur."
+      ]
      },
      {
       "t": "p",
-      "text": "Le feu jaune clignotant demande de passer avec une prudence particulière, en respectant les règles de priorité."
+      "text": "Le permis A et B est valable 10 ans. Pour le renouveler, il faut une nouvelle visite médicale."
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, articles 131, 132, 143 et 144."
+     }
+    ],
+    "ordre": 2,
+    "actif": true
+   },
+   {
+    "id": "cond-papiers",
+    "titre": "Les papiers à avoir sur soi",
+    "minutes": 3,
+    "blocks": [
+     {
+      "t": "p",
+      "text": "Quand un agent vous arrête, vous devez pouvoir montrer ces papiers :"
+     },
+     {
+      "t": "list",
+      "items": [
+       "Votre permis de conduire.",
+       "La carte grise du véhicule.",
+       "L’attestation d’assurance.",
+       "La carte de visite technique.",
+       "La vignette de l’année.",
+       "Pour un transport de personnes ou de marchandises : la carte de transport et le CACR du conducteur."
+      ]
      },
      {
       "t": "warn",
-      "text": "Les gestes d'un agent de la circulation passent avant les feux et les panneaux."
+      "text": "Sans assurance ni visite technique valable, le véhicule peut être immobilisé."
      },
      {
-      "t": "signs",
-      "ids": [
-       "feux"
-      ]
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, article 148."
      }
-    ]
+    ],
+    "ordre": 3,
+    "actif": true
    },
    {
-    "id": "sig-marquages",
-    "titre": "Les marquages au sol",
-    "minutes": 3,
-    "blocks": [
-     {
-      "t": "p",
-      "text": "Une ligne continue ne se franchit pas et ne se chevauche pas. Une ligne discontinue peut être franchie pour dépasser ou tourner, si la manœuvre est sûre."
-     },
-     {
-      "t": "list",
-      "items": [
-       "Ligne d'arrêt : là où l'on s'arrête au stop ou au feu.",
-       "Bandes blanches : passage pour piétons.",
-       "Flèches de rabattement : la ligne va devenir continue, terminez votre dépassement."
-      ]
-     }
-    ]
-   },
-   {
-    "id": "sig-danger",
-    "titre": "Les panneaux de danger",
+    "id": "cond-points",
+    "titre": "Le permis à points",
     "minutes": 4,
     "blocks": [
      {
       "t": "p",
-      "text": "Un panneau de danger est un triangle blanc bordé de rouge, pointe en haut. Il annonce un danger à l'avance : en ville, il est placé environ 50 m avant ; hors agglomération, environ 150 m avant."
+      "text": "Depuis le 1er mars 2023, chaque permis a 12 points. Une faute fait perdre des points. À zéro point, le permis est retiré et il faut le repasser."
      },
      {
       "t": "list",
       "items": [
-       "La route elle-même : virages, chaussée rétrécie, déformée ou glissante, descente.",
-       "Les croisements : intersection, giratoire, passage à niveau, tramway.",
-       "Les autres usagers : piétons, enfants, cyclistes, animaux.",
-       "Les dangers du lieu : travaux, chutes de pierres, bord de l'eau, avions."
+       "2 points : téléphone tenu en main en conduisant, feux absents quand il faut les allumer, petit excès de vitesse.",
+       "3 points : plus de 25 km/h au-dessus de la limite en ville, refus de s’arrêter quand la police le demande.",
+       "4 points : plus de 40 km/h au-dessus de la limite sur route, ou plus de 50 km/h sur autoroute.",
+       "6 points : alcool dans le sang au-dessus de 0,8 gramme par litre."
+      ]
+     },
+     {
+      "t": "p",
+      "text": "Pour récupérer des points : après 2 ans sans nouvelle faute (si on a perdu 4 points ou moins), ou par un stage dans un centre agréé (100 000 F, 4 points, un stage par an au plus)."
+     },
+     {
+      "t": "loi",
+      "text": "Ministère des Transports, permis à points, en vigueur le 1er mars 2023. Décret n° 2016-864 du 3 novembre 2016, article 145."
+     }
+    ],
+    "ordre": 4,
+    "actif": true
+   },
+   {
+    "id": "cond-etat",
+    "titre": "Être en état de conduire",
+    "minutes": 4,
+    "blocks": [
+     {
+      "t": "p",
+      "text": "Le conducteur doit pouvoir faire toutes les manœuvres tout de suite et sans gêne. Rien ne doit cacher sa vue : passagers, objets ou vitres trop foncées."
+     },
+     {
+      "t": "list",
+      "items": [
+       "Alcool : au-dessus de 0,8 g par litre de sang, vous perdez 6 points.",
+       "Téléphone : le tenir en main en conduisant fait perdre 2 points.",
+       "Fatigue : arrêtez-vous toutes les 2 heures, ou dès que vos yeux piquent.",
+       "Médicaments : lisez la notice, certains donnent envie de dormir."
+      ]
+     },
+     {
+      "t": "tip",
+      "text": "Attachez toujours votre ceinture et faites-la attacher à vos passagers. À moto, portez toujours un casque attaché."
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, article 6. Ministère des Transports, liste des infractions du permis à points."
+     }
+    ],
+    "ordre": 5,
+    "actif": true
+   }
+  ],
+  "ordre": 1,
+  "actif": true
+ },
+ {
+  "id": "circulation",
+  "titre": "Circuler sur la route",
+  "icon": "road",
+  "couleur": "#0E7C66",
+  "lessons": [
+   {
+    "id": "circ-droite",
+    "titre": "Rouler à droite",
+    "minutes": 3,
+    "blocks": [
+     {
+      "t": "p",
+      "text": "En Côte d’Ivoire, on roule à droite. On croise par la droite et on dépasse par la gauche."
+     },
+     {
+      "t": "list",
+      "items": [
+       "Restez sur la voie la plus à droite quand vous roulez normalement.",
+       "Serrez à droite quand un véhicule arrive en face ou veut vous dépasser.",
+       "Un obstacle au milieu de la route (borne, îlot) se contourne par la droite, sauf panneau contraire."
       ]
      },
      {
       "t": "signs",
       "ids": [
-       "double-virage-droite",
-       "chaussee-deformee",
-       "passage-niveau-sans",
-       "descente",
-       "chute-pierres",
-       "cyclistes"
+       "contournement",
+       "double-sens"
+      ]
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, articles 11, 14 et 15."
+     }
+    ],
+    "ordre": 1,
+    "actif": true
+   },
+   {
+    "id": "circ-lignes",
+    "titre": "Les lignes sur la route",
+    "minutes": 3,
+    "blocks": [
+     {
+      "t": "p",
+      "text": "Une ligne continue ne se franchit pas et ne se chevauche pas. Une ligne discontinue peut être franchie pour dépasser ou tourner, si c’est sans danger."
+     },
+     {
+      "t": "list",
+      "items": [
+       "Ligne d’arrêt : là où l’on s’arrête au stop ou au feu rouge.",
+       "Bandes blanches : passage pour piétons.",
+       "Flèches de rabattement : la ligne va devenir continue, finissez votre dépassement.",
+       "Zone près d’une voie ferrée : 3 mètres de chaque côté, on n’y roule pas sauf au passage à niveau."
+      ]
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, articles 7 et 36."
+     }
+    ],
+    "ordre": 2,
+    "actif": true
+   },
+   {
+    "id": "circ-manoeuvres",
+    "titre": "Tourner et changer de voie",
+    "minutes": 4,
+    "blocks": [
+     {
+      "t": "p",
+      "text": "Avant de tourner ou de changer de voie, je vérifie que c’est sans danger, puis je préviens les autres."
+     },
+     {
+      "t": "list",
+      "items": [
+       "Je regarde dans mes rétroviseurs et par-dessus mon épaule (angle mort).",
+       "Je mets mon clignotant assez tôt.",
+       "Je me place à droite pour tourner à droite, au milieu pour tourner à gauche.",
+       "Je ne gêne jamais ceux qui arrivent en face."
+      ]
+     },
+     {
+      "t": "p",
+      "text": "Sans clignotant, on fait des signes avec le bras gauche : tendu à l’horizontale pour tourner à gauche, levé pour tourner à droite, baissé pour ralentir ou s’arrêter."
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, articles 8, 27, 28, 29 et 30."
+     }
+    ],
+    "ordre": 3,
+    "actif": true
+   },
+   {
+    "id": "circ-sortir",
+    "titre": "Sortir d’une cour ou d’un parking",
+    "minutes": 2,
+    "blocks": [
+     {
+      "t": "p",
+      "text": "En sortant d’une maison, d’un garage ou d’un chemin privé, je laisse passer tous ceux qui sont déjà sur la route."
+     },
+     {
+      "t": "list",
+      "items": [
+       "Je roule très doucement, prêt à m’arrêter sur place.",
+       "Je regarde à gauche, à droite, puis encore à gauche.",
+       "Je fais attention aux piétons sur le trottoir."
+      ]
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, article 9."
+     }
+    ],
+    "ordre": 4,
+    "actif": true
+   },
+   {
+    "id": "circ-voies",
+    "titre": "Voies réservées et autoroute",
+    "minutes": 3,
+    "blocks": [
+     {
+      "t": "p",
+      "text": "Chaque usager prend la voie faite pour lui : trottoir pour les piétons, piste pour les vélos, chaussée pour les véhicules."
+     },
+     {
+      "t": "list",
+      "items": [
+       "Interdits sur l’autoroute : piétons, vélos, animaux, véhicules non immatriculés, tracteurs.",
+       "Interdits sur l’autoroute : leçons de conduite, essais et courses.",
+       "On ne s’arrête pas sur la chaussée ni sur le terre-plein du milieu, sauf panne."
+      ]
+     },
+     {
+      "t": "signs",
+      "ids": [
+       "autoroute",
+       "voie-bus",
+       "piste-cyclable"
+      ]
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, articles 53, 54, 57 et 58."
+     }
+    ],
+    "ordre": 5,
+    "actif": true
+   }
+  ],
+  "ordre": 2,
+  "actif": true
+ },
+ {
+  "id": "vitesse",
+  "titre": "Vitesse et distances",
+  "icon": "speed",
+  "couleur": "#C2410C",
+  "lessons": [
+   {
+    "id": "vit-maitrise",
+    "titre": "Rester maître de sa vitesse",
+    "minutes": 3,
+    "blocks": [
+     {
+      "t": "p",
+      "text": "Le conducteur doit toujours pouvoir s’arrêter devant un obstacle qu’il voit. Il adapte sa vitesse à la route, au temps et à la circulation."
+     },
+     {
+      "t": "list",
+      "items": [
+       "En ville et dans les villages.",
+       "Près des écoles et quand il y a des enfants.",
+       "Dans les virages et aux carrefours.",
+       "Quand on voit mal : pluie, nuit, poussière."
       ]
      },
      {
       "t": "tip",
-      "text": "Devant un panneau de danger, la bonne réaction est presque toujours la même : ralentir, regarder loin devant et être prêt à s'arrêter."
+      "text": "Dans ces cas, ralentissez même si le panneau permet d’aller plus vite."
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, articles 12 et 13."
      }
-    ]
+    ],
+    "ordre": 1,
+    "actif": true
+   },
+   {
+    "id": "vit-limites",
+    "titre": "Les limitations de vitesse",
+    "minutes": 3,
+    "blocks": [
+     {
+      "t": "p",
+      "text": "La vitesse maximale est donnée par les panneaux ronds bordés de rouge. Le chiffre est la vitesse à ne jamais dépasser, en km/h."
+     },
+     {
+      "t": "signs",
+      "ids": [
+       "vitesse-30",
+       "vitesse-50",
+       "vitesse-90",
+       "fin-50"
+      ]
+     },
+     {
+      "t": "list",
+      "items": [
+       "1 à 5 km/h de trop : 2 000 F d’amende.",
+       "5 à 10 km/h de trop : 3 000 F.",
+       "10 à 20 km/h de trop : 5 000 F.",
+       "Plus de 20 km/h de trop : 10 000 F, et des points en moins."
+      ]
+     },
+     {
+      "t": "warn",
+      "text": "La police, les pompiers et les ambulances en mission peuvent aller plus vite : laissez-les passer."
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2022-631 du 3 août 2022 (amendes). Décret n° 2016-864 du 3 novembre 2016, article 13."
+     }
+    ],
+    "ordre": 2,
+    "actif": true
+   },
+   {
+    "id": "vit-distances",
+    "titre": "Les distances de sécurité",
+    "minutes": 3,
+    "blocks": [
+     {
+      "t": "p",
+      "text": "Laisser de la place devant soi donne le temps de réagir si le véhicule de devant freine."
+     },
+     {
+      "t": "list",
+      "items": [
+       "Gardez au moins 2 secondes entre vous et le véhicule devant, le double s’il pleut.",
+       "Hors agglomération, les camions de plus de 3 500 kg ou de plus de 12 m qui roulent à la même vitesse laissent au moins 50 m entre eux.",
+       "En dépassant, laissez au moins 50 cm avec une voiture et 1 m avec un piéton, un cycliste ou un animal."
+      ]
+     },
+     {
+      "t": "tip",
+      "text": "Pour compter 2 secondes : quand la voiture de devant passe un poteau, dites « un, deux ». Vous ne devez pas l’atteindre avant la fin."
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, articles 10 et 16."
+     }
+    ],
+    "ordre": 3,
+    "actif": true
+   },
+   {
+    "id": "vit-pluie-nuit",
+    "titre": "Pluie, nuit et brouillard",
+    "minutes": 3,
+    "blocks": [
+     {
+      "t": "p",
+      "text": "Quand on voit mal, on ralentit et on se fait voir."
+     },
+     {
+      "t": "list",
+      "items": [
+       "De la tombée de la nuit au lever du jour, les feux doivent être allumés, même si la route est éclairée.",
+       "Dans le brouillard, feux de croisement ou de brouillard, de jour comme de nuit.",
+       "En face d’un autre véhicule, je passe des feux de route aux feux de croisement pour ne pas l’éblouir.",
+       "Sous la pluie, la route glisse : je freine plus tôt et plus doucement."
+      ]
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, article 47."
+     }
+    ],
+    "ordre": 4,
+    "actif": true
    }
-  ]
+  ],
+  "ordre": 3,
+  "actif": true
+ },
+ {
+  "id": "depasser",
+  "titre": "Dépasser et croiser",
+  "icon": "traffic",
+  "couleur": "#7C3AED",
+  "lessons": [
+   {
+    "id": "dep-regles",
+    "titre": "Bien dépasser",
+    "minutes": 4,
+    "blocks": [
+     {
+      "t": "p",
+      "text": "On dépasse par la gauche, seulement si c’est sans danger."
+     },
+     {
+      "t": "list",
+      "items": [
+       "Je vérifie que la voie de gauche est libre assez loin.",
+       "Je regarde dans mes rétroviseurs et je mets mon clignotant gauche.",
+       "Je laisse au moins 50 cm avec une voiture et 1 m avec un piéton ou un cycliste.",
+       "Je reviens à droite dès que je peux, sans gêner celui que j’ai dépassé."
+      ]
+     },
+     {
+      "t": "p",
+      "text": "Quand on me dépasse, je serre à droite et je n’accélère pas."
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, articles 16, 22 et 23."
+     }
+    ],
+    "ordre": 1,
+    "actif": true
+   },
+   {
+    "id": "dep-interdit",
+    "titre": "Où dépasser est interdit",
+    "minutes": 3,
+    "blocks": [
+     {
+      "t": "list",
+      "items": [
+       "Quand on ne voit pas assez loin devant.",
+       "Dans un virage ou en haut d’une côte.",
+       "À un croisement ou à un passage à niveau sans barrière.",
+       "Dans un tunnel ou sur un pont à double sens.",
+       "Sur une route à double sens de plus de 2 voies, par la voie la plus à gauche.",
+       "Un car ou un tram à l’arrêt, du côté où les passagers montent ou descendent."
+      ]
+     },
+     {
+      "t": "signs",
+      "ids": [
+       "depassement-interdit",
+       "fin-depassement"
+      ]
+     },
+     {
+      "t": "warn",
+      "text": "Un dépassement dans un virage ou en haut d’une côte coûte 10 000 F d’amende."
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, articles 19, 20 et 21. Décret n° 2022-631, catégories 09 et 10."
+     }
+    ],
+    "ordre": 2,
+    "actif": true
+   },
+   {
+    "id": "dep-droite",
+    "titre": "Dépasser par la droite, gros véhicules",
+    "minutes": 3,
+    "blocks": [
+     {
+      "t": "p",
+      "text": "Dépasser par la droite est permis quand le véhicule de devant a signalé qu’il tourne à gauche."
+     },
+     {
+      "t": "p",
+      "text": "Un véhicule de plus de 2 m de large ou 8 m de long ralentit, et s’arrête si besoin, pour laisser passer les plus petits."
+     },
+     {
+      "t": "p",
+      "text": "Dans un passage étroit bloqué d’un côté, celui qui a l’obstacle sur sa voie laisse passer ceux d’en face."
+     },
+     {
+      "t": "signs",
+      "ids": [
+       "priorite-sens-inverse",
+       "priorite-sur-sens-inverse"
+      ]
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, articles 17, 18 et 24."
+     }
+    ],
+    "ordre": 3,
+    "actif": true
+   }
+  ],
+  "ordre": 4,
+  "actif": true
  },
  {
   "id": "priorites",
   "titre": "Les priorités",
   "icon": "priority",
+  "couleur": "#B91C1C",
   "lessons": [
    {
     "id": "pri-droite",
@@ -132,7 +574,7 @@
     "blocks": [
      {
       "t": "p",
-      "text": "À une intersection sans panneau, sans feu et sans agent, vous cédez le passage au véhicule qui arrive par votre droite."
+      "text": "À un croisement sans panneau ni feu, je laisse passer les véhicules qui arrivent de ma droite."
      },
      {
       "t": "signs",
@@ -142,64 +584,146 @@
      },
      {
       "t": "tip",
-      "text": "Même prioritaire, restez prudent : à Abidjan, beaucoup de conducteurs forcent le passage. Mieux vaut céder que subir un choc."
+      "text": "Près d’un croisement, je ralentis d’autant plus que je vois mal."
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, articles 26 et 31."
      }
-    ]
+    ],
+    "ordre": 1,
+    "actif": true
    },
    {
     "id": "pri-stop-cedez",
-    "titre": "Stop, cédez le passage, route prioritaire",
-    "minutes": 4,
+    "titre": "Stop et cédez le passage",
+    "minutes": 3,
     "blocks": [
      {
       "t": "p",
-      "text": "Au panneau STOP, l'arrêt complet est obligatoire, à la ligne, même si personne n'arrive. Au panneau « Cédez le passage », on ralentit et on s'arrête seulement si c'est nécessaire."
+      "text": "Au STOP, je m’arrête complètement à la ligne, même si personne ne vient. Ensuite je laisse passer tout le monde."
+     },
+     {
+      "t": "p",
+      "text": "Au « Cédez le passage », je ralentis et je laisse passer. Je m’arrête seulement si quelqu’un arrive."
      },
      {
       "t": "signs",
       "ids": [
        "stop",
-       "cedez",
-       "route-prioritaire",
-       "fin-prioritaire"
+       "cedez"
       ]
      },
      {
-      "t": "p",
-      "text": "Sur une route prioritaire, vous passez avant les véhicules des routes qui la croisent, jusqu'au panneau de fin."
+      "t": "warn",
+      "text": "Ne pas respecter un STOP coûte une amende de 2 000 F et vous met en danger."
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, article 34. Décret n° 2022-631, catégorie 18."
      }
-    ]
+    ],
+    "ordre": 2,
+    "actif": true
    },
    {
     "id": "pri-giratoire",
-    "titre": "Ronds-points et véhicules prioritaires",
+    "titre": "Le rond-point",
     "minutes": 3,
     "blocks": [
      {
       "t": "p",
-      "text": "Dans la plupart des ronds-points, vous cédez le passage aux véhicules déjà engagés dans l'anneau, qui laissent le centre à leur gauche."
+      "text": "À l’entrée d’un rond-point, je laisse passer ceux qui tournent déjà dedans."
+     },
+     {
+      "t": "list",
+      "items": [
+       "Je ralentis avant d’entrer.",
+       "Je tourne en laissant le centre à ma gauche.",
+       "Je mets le clignotant droit avant de sortir."
+      ]
      },
      {
       "t": "signs",
       "ids": [
        "rond-point-danger",
-       "giratoire"
+       "giratoire",
+       "cedez"
       ]
      },
      {
-      "t": "warn",
-      "text": "Ambulances, pompiers et police en intervention, sirène en marche, passent avant tout le monde. Rangez-vous dès que possible."
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, article 32."
      }
-    ]
+    ],
+    "ordre": 3,
+    "actif": true
+   },
+   {
+    "id": "pri-route",
+    "titre": "Route prioritaire",
+    "minutes": 2,
+    "blocks": [
+     {
+      "t": "p",
+      "text": "Hors agglomération, je laisse passer ceux qui roulent sur une route à grande circulation. Le losange jaune m’indique que c’est moi qui suis prioritaire."
+     },
+     {
+      "t": "signs",
+      "ids": [
+       "route-prioritaire",
+       "fin-prioritaire",
+       "intersection-prioritaire"
+      ]
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, article 33."
+     }
+    ],
+    "ordre": 4,
+    "actif": true
+   },
+   {
+    "id": "pri-urgence",
+    "titre": "Véhicules d’urgence et cortèges",
+    "minutes": 2,
+    "blocks": [
+     {
+      "t": "p",
+      "text": "Je laisse passer la police, la gendarmerie, les pompiers, les ambulances et les corbillards qui signalent leur arrivée (sirène, gyrophare)."
+     },
+     {
+      "t": "list",
+      "items": [
+       "Je serre à droite et je ralentis, je m’arrête si besoin.",
+       "Je ne coupe jamais un cortège ou une colonne militaire ou de police."
+      ]
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, articles 10, 24 et 35."
+     }
+    ],
+    "ordre": 5,
+    "actif": true
    },
    {
     "id": "pri-passage-niveau",
-    "titre": "Les passages à niveau",
+    "titre": "Le passage à niveau",
     "minutes": 3,
     "blocks": [
      {
       "t": "p",
-      "text": "Le train est toujours prioritaire : il ne peut ni dévier, ni s'arrêter vite. Il lui faut parfois plus d'un kilomètre pour freiner."
+      "text": "Le train est toujours prioritaire. Il ne peut pas s’arrêter vite."
+     },
+     {
+      "t": "list",
+      "items": [
+       "Sans barrière : je ralentis, je regarde et j’écoute avant de traverser.",
+       "Je ne m’arrête jamais sur les rails.",
+       "Je ne dépasse pas à l’approche d’un passage à niveau."
+      ]
      },
      {
       "t": "signs",
@@ -209,133 +733,323 @@
       ]
      },
      {
-      "t": "list",
-      "items": [
-       "Avec barrières : arrêtez-vous dès que le feu rouge clignote ou que les barrières bougent.",
-       "Sans barrière : ralentissez, regardez des deux côtés, écoutez, puis traversez sans vous arrêter sur les rails.",
-       "Ne vous engagez que si vous pouvez dégager complètement la voie de l'autre côté."
-      ]
-     },
-     {
-      "t": "warn",
-      "text": "Si votre véhicule cale sur les rails, faites sortir tout le monde tout de suite et éloignez-vous, puis prévenez les secours."
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, articles 20, 36 et 37."
      }
-    ]
+    ],
+    "ordre": 6,
+    "actif": true
    }
-  ]
+  ],
+  "ordre": 5,
+  "actif": true
  },
  {
-  "id": "vitesse",
-  "titre": "Vitesse et distances",
-  "icon": "speed",
+  "id": "signalisation",
+  "titre": "La signalisation",
+  "icon": "danger",
+  "couleur": "#D97706",
   "lessons": [
    {
-    "id": "vit-limites",
-    "titre": "Les limitations de vitesse",
-    "minutes": 3,
-    "blocks": [
-     {
-      "t": "p",
-      "text": "En agglomération, la vitesse est limitée à 50 km/h, sauf panneau contraire. Hors agglomération et sur autoroute, les limites dépendent de la route et du type de véhicule : suivez toujours les panneaux."
-     },
-     {
-      "t": "signs",
-      "ids": [
-       "vitesse-50",
-       "vitesse-30",
-       "fin-50"
-      ]
-     },
-     {
-      "t": "p",
-      "text": "Le décret de 2022 classe les excès de vitesse en quatre niveaux d'amende, de quelques milliers de FCFA à 10 000 FCFA et plus selon le dépassement."
-     },
-     {
-      "t": "warn",
-      "text": "La limite est un maximum. Pluie, nuit, foule ou route abîmée imposent de rouler moins vite."
-     }
-    ]
-   },
-   {
-    "id": "vit-arret",
-    "titre": "Distance de réaction et de freinage",
+    "id": "sig-formes",
+    "titre": "Formes et couleurs des panneaux",
     "minutes": 4,
     "blocks": [
      {
       "t": "p",
-      "text": "Il faut environ une seconde pour réagir. À 50 km/h, vous parcourez près de 14 mètres avant même de toucher le frein."
+      "text": "Un panneau se reconnaît d’abord à sa forme et à sa couleur, avant son dessin."
      },
      {
       "t": "list",
       "items": [
-       "Distance d'arrêt = distance de réaction + distance de freinage.",
-       "La distance de freinage augmente beaucoup plus vite que la vitesse.",
-       "Sur route mouillée, elle peut presque doubler."
+       "Triangle bordé de rouge : danger.",
+       "Rond bordé de rouge : interdiction.",
+       "Rond bleu : obligation.",
+       "Rond blanc barré de noir : fin d’interdiction.",
+       "Carré ou rectangle : indication.",
+       "Losange jaune, triangle à l’envers, octogone STOP : priorité."
       ]
-     },
-     {
-      "t": "tip",
-      "text": "Gardez au moins deux secondes entre vous et le véhicule qui vous précède. Davantage sous la pluie."
-     }
-    ]
-   },
-   {
-    "id": "vit-depasser",
-    "titre": "Bien dépasser",
-    "minutes": 3,
-    "blocks": [
-     {
-      "t": "p",
-      "text": "Avant de dépasser : vérifier que c'est autorisé, que la voie est libre assez loin, regarder dans les rétroviseurs et l'angle mort, mettre le clignotant."
      },
      {
       "t": "signs",
       "ids": [
-       "depassement-interdit"
+       "autres-dangers",
+       "sens-interdit",
+       "obligation-droite",
+       "fin-tout",
+       "parking",
+       "cedez"
+      ]
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, article 50 : la signalisation est fixée par arrêté des ministres."
+     }
+    ],
+    "ordre": 1,
+    "actif": true
+   },
+   {
+    "id": "sig-danger",
+    "titre": "Les panneaux de danger",
+    "minutes": 3,
+    "blocks": [
+     {
+      "t": "p",
+      "text": "Le panneau de danger annonce un danger plus loin : environ 50 m avant en ville et 150 m avant hors de la ville."
+     },
+     {
+      "t": "signs",
+      "ids": [
+       "virage-droite",
+       "chaussee-deformee",
+       "enfants",
+       "travaux",
+       "passage-niveau-sans",
+       "animaux"
+      ]
+     },
+     {
+      "t": "tip",
+      "text": "Devant un panneau de danger, la réponse est presque toujours la même : ralentir, regarder loin devant et être prêt à s’arrêter."
+     }
+    ],
+    "ordre": 2,
+    "actif": true
+   },
+   {
+    "id": "sig-feux",
+    "titre": "Les feux tricolores et les agents",
+    "minutes": 3,
+    "blocks": [
+     {
+      "t": "list",
+      "items": [
+       "Feu rouge : je m’arrête à la ligne.",
+       "Feu orange fixe : je m’arrête, sauf si je suis trop près pour m’arrêter sans danger.",
+       "Feu vert : je passe si le carrefour est libre.",
+       "Orange clignotant : je passe avec prudence en respectant les priorités."
       ]
      },
      {
       "t": "warn",
-      "text": "Ne dépassez jamais dans un virage, en haut d'une côte ou à l'approche d'un passage piéton."
+      "text": "Les gestes d’un agent de la circulation passent avant les feux et les panneaux."
+     },
+     {
+      "t": "signs",
+      "ids": [
+       "feux"
+      ]
      }
-    ]
+    ],
+    "ordre": 3,
+    "actif": true
    },
    {
-    "id": "vit-pluie-nuit",
-    "titre": "Pluie et conduite de nuit",
+    "id": "sig-marquages",
+    "titre": "Les marquages au sol",
     "minutes": 3,
     "blocks": [
      {
+      "t": "list",
+      "items": [
+       "Ligne continue : ne pas franchir.",
+       "Ligne discontinue : franchir seulement si c’est sans danger.",
+       "Ligne d’arrêt : là où l’on s’arrête.",
+       "Bandes blanches : passage pour piétons.",
+       "Flèches au sol : la direction de chaque voie."
+      ]
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, article 7."
+     }
+    ],
+    "ordre": 4,
+    "actif": true
+   }
+  ],
+  "ordre": 6,
+  "actif": true
+ },
+ {
+  "id": "feux-stationnement",
+  "titre": "Feux, klaxon et stationnement",
+  "icon": "key",
+  "couleur": "#0369A1",
+  "lessons": [
+   {
+    "id": "fx-feux",
+    "titre": "Allumer ses feux",
+    "minutes": 3,
+    "blocks": [
+     {
+      "t": "list",
+      "items": [
+       "Feux de position : pour être vu.",
+       "Feux de croisement : la nuit en ville et quand on croise quelqu’un.",
+       "Feux de route : la nuit sur une route sombre, sans personne devant ni en face.",
+       "Feux de brouillard : seulement dans le brouillard."
+      ]
+     },
+     {
       "t": "p",
-      "text": "Sous la pluie, la route glisse et il faut plus de distance pour s'arrêter. La nuit, on voit moins loin et on est vu moins vite."
+      "text": "Un véhicule garé la nuit sur une route sans éclairage doit être signalé par ses feux."
+     },
+     {
+      "t": "warn",
+      "text": "Les lumières en plus et les publicités lumineuses sur un véhicule sont interdites."
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, articles 47, 48 et 49."
+     }
+    ],
+    "ordre": 1,
+    "actif": true
+   },
+   {
+    "id": "fx-klaxon",
+    "titre": "Le klaxon",
+    "minutes": 2,
+    "blocks": [
+     {
+      "t": "p",
+      "text": "Le klaxon sert seulement à avertir quand c’est nécessaire."
      },
      {
       "t": "list",
       "items": [
-       "Pluie : ralentissez et doublez la distance avec le véhicule de devant.",
-       "Flaques : évitez de freiner fort, gardez le volant droit pour ne pas glisser (aquaplaning).",
-       "Nuit : allumez vos feux de croisement, passez en feux de route seulement si personne n'arrive en face.",
-       "Éblouissement : regardez le bord droit de la route jusqu'à ce que le véhicule soit passé."
+       "En ville : un coup court, et seulement si besoin.",
+       "La nuit : on avertit avec un appel de phares plutôt qu’au klaxon.",
+       "Les klaxons à plusieurs tons et les sirènes sont interdits."
       ]
      },
      {
       "t": "signs",
       "ids": [
-       "glissant"
+       "klaxon",
+       "hopital"
       ]
      },
      {
-      "t": "tip",
-      "text": "Pendant la saison des pluies à Abidjan, les premières minutes d'averse sont les plus dangereuses : la poussière et l'huile rendent la chaussée très glissante."
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, articles 38 à 42."
      }
-    ]
+    ],
+    "ordre": 2,
+    "actif": true
+   },
+   {
+    "id": "fx-stationner",
+    "titre": "S’arrêter et se garer",
+    "minutes": 3,
+    "blocks": [
+     {
+      "t": "list",
+      "items": [
+       "Je me gare en gênant le moins possible, sans bloquer l’entrée des maisons.",
+       "Je ne m’arrête pas dans un virage, en haut d’une côte ou près d’un croisement quand on voit mal.",
+       "Je ne m’arrête jamais sur un passage à niveau.",
+       "Avant d’ouvrir la portière, je regarde s’il arrive un vélo, une moto ou une voiture."
+      ]
+     },
+     {
+      "t": "signs",
+      "ids": [
+       "stationnement-interdit",
+       "arret-interdit",
+       "parking"
+      ]
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, articles 37, 43, 44, 45 et 46."
+     }
+    ],
+    "ordre": 3,
+    "actif": true
    }
-  ]
+  ],
+  "ordre": 7,
+  "actif": true
+ },
+ {
+  "id": "usagers",
+  "titre": "Piétons et deux-roues",
+  "icon": "users",
+  "couleur": "#15803D",
+  "lessons": [
+   {
+    "id": "usa-pietons",
+    "titre": "Les piétons",
+    "minutes": 3,
+    "blocks": [
+     {
+      "t": "p",
+      "text": "Le piéton marche sur le trottoir. Il traverse au passage pour piétons quand il y en a, après avoir vérifié qu’il n’y a pas de danger."
+     },
+     {
+      "t": "list",
+      "items": [
+       "Au volant, je ralentis près des passages pour piétons et je laisse traverser.",
+       "Je fais très attention aux enfants et aux personnes âgées.",
+       "Je laisse 1 m au moins quand je dépasse un piéton."
+      ]
+     },
+     {
+      "t": "signs",
+      "ids": [
+       "pietons",
+       "enfants",
+       "passage-pieton-ind"
+      ]
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, articles 16, 226, 227 et 228."
+     }
+    ],
+    "ordre": 1,
+    "actif": true
+   },
+   {
+    "id": "usa-deux-roues",
+    "titre": "Vélos, motos et enfants",
+    "minutes": 3,
+    "blocks": [
+     {
+      "t": "list",
+      "items": [
+       "Je laisse au moins 1 m quand je dépasse un cycliste.",
+       "À moto, je porte un casque attaché.",
+       "Un enfant de moins de 5 ans sur un vélo ou une moto doit avoir un siège avec une sangle (amende 2 000 F sinon)."
+      ]
+     },
+     {
+      "t": "signs",
+      "ids": [
+       "cyclistes",
+       "piste-cyclable"
+      ]
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, article 16. Décret n° 2022-631, catégorie 56."
+     }
+    ],
+    "ordre": 2,
+    "actif": true
+   }
+  ],
+  "ordre": 8,
+  "actif": true
  },
  {
   "id": "secours",
   "titre": "Accident et premiers secours",
   "icon": "firstAid",
+  "couleur": "#DC2626",
   "lessons": [
    {
     "id": "sec-pas",
@@ -344,165 +1058,193 @@
     "blocks": [
      {
       "t": "p",
-      "text": "Face à un accident, on suit toujours le même ordre : protéger pour éviter un deuxième accident, alerter les secours, puis secourir les victimes."
+      "text": "Face à un accident, on suit toujours cet ordre : protéger pour éviter un autre accident, alerter les secours, puis aider les blessés."
      },
      {
       "t": "list",
       "items": [
-       "Protéger : feux de détresse, triangle placé assez loin, gilet si vous en avez un.",
-       "Alerter : donner le lieu exact, le nombre de victimes, leur état et les dangers.",
-       "Secourir : rester auprès des victimes, les rassurer, ne pas leur donner à boire."
+       "Protéger : feux de détresse, triangle placé assez loin.",
+       "Alerter : dire le lieu exact, le nombre de blessés et leur état.",
+       "Secourir : rester près des blessés, les rassurer, ne pas leur donner à boire."
       ]
      }
-    ]
+    ],
+    "ordre": 1,
+    "actif": true
    },
    {
     "id": "sec-numeros",
-    "titre": "Les numéros d'urgence",
+    "titre": "Les numéros d’urgence",
     "minutes": 2,
     "blocks": [
      {
       "t": "list",
       "items": [
-       "Sapeurs-pompiers (GSPM) : 180",
+       "Sapeurs-pompiers : 180",
        "SAMU : 185",
        "Police secours : 110, 111 ou 170"
       ]
      },
      {
       "t": "tip",
-      "text": "Enregistrez ces numéros dans votre téléphone dès aujourd'hui."
+      "text": "Enregistrez ces numéros dans votre téléphone dès aujourd’hui."
      }
-    ]
+    ],
+    "ordre": 2,
+    "actif": true
    },
    {
     "id": "sec-gestes",
     "titre": "Les bons gestes",
-    "minutes": 4,
+    "minutes": 3,
     "blocks": [
      {
       "t": "p",
-      "text": "Ne déplacez une victime qu'en cas de danger immédiat, comme un incendie. Ne retirez pas le casque d'un motocycliste."
+      "text": "Ne déplacez un blessé qu’en cas de danger immédiat, comme un feu. N’enlevez pas le casque d’un motard."
      },
      {
       "t": "list",
       "items": [
-       "Saignement abondant : appuyez fortement sur la plaie.",
-       "Victime inconsciente qui respire : position latérale de sécurité.",
-       "Victime qui ne respire plus : alertez et pratiquez le massage cardiaque si vous avez été formé."
+       "Il saigne beaucoup : appuyez fort sur la plaie.",
+       "Il est inconscient mais respire : position latérale de sécurité.",
+       "Il ne respire plus : appelez et faites le massage cardiaque si vous avez appris."
       ]
-     },
-     {
-      "t": "tip",
-      "text": "Une formation aux premiers secours (Croix-Rouge, sapeurs-pompiers) vaut tous les cours écrits."
      }
-    ]
+    ],
+    "ordre": 3,
+    "actif": true
    },
    {
     "id": "sec-panne",
-    "titre": "Panne ou accident : se signaler",
+    "titre": "Panne : se signaler",
     "minutes": 3,
     "blocks": [
      {
-      "t": "p",
-      "text": "Un véhicule arrêté sur la route est un danger pour les autres. Il faut le signaler tout de suite."
-     },
-     {
       "t": "list",
       "items": [
-       "Allumez les feux de détresse (warnings).",
-       "Faites sortir les passagers du côté opposé à la circulation et mettez-les à l'abri.",
-       "Placez le triangle de présignalisation à environ 30 m en arrière, plus loin sur une route rapide ou après un virage.",
-       "Appelez les secours si quelqu'un est blessé : 185 (SAMU) ou 180 (sapeurs-pompiers)."
+       "J’allume les feux de détresse.",
+       "Je fais sortir les passagers du côté opposé à la circulation.",
+       "Je place le triangle à environ 30 m derrière le véhicule, plus loin sur une route rapide.",
+       "Si un obstacle tombe sur la route et ne peut pas être enlevé, je le signale."
       ]
      },
      {
       "t": "warn",
-      "text": "Ne restez jamais dans le véhicule ni debout sur la chaussée après un arrêt d'urgence."
+      "text": "Ne restez jamais debout sur la chaussée après une panne."
+     },
+     {
+      "t": "loi",
+      "text": "Décret n° 2016-864 du 3 novembre 2016, article 48."
      }
-    ]
+    ],
+    "ordre": 4,
+    "actif": true
    }
-  ]
+  ],
+  "ordre": 9,
+  "actif": true
  },
  {
-  "id": "conducteur",
-  "titre": "Le conducteur et la loi",
-  "icon": "driver",
+  "id": "pratique",
+  "titre": "Conduite pratique",
+  "icon": "conduite",
+  "couleur": "#0F766E",
   "lessons": [
    {
-    "id": "cond-alcool",
-    "titre": "Alcool, fatigue, téléphone",
+    "id": "pra-installer",
+    "titre": "S’installer au volant",
     "minutes": 3,
-    "blocks": [
-     {
-      "t": "p",
-      "text": "L'alcool ralentit les réflexes et rétrécit le champ de vision. Depuis décembre 2024, un conducteur contrôlé à 0,80 g/l ou plus est présenté au procureur."
-     },
-     {
-      "t": "warn",
-      "text": "Le téléphone tenu en main au volant est interdit. Arrêtez-vous dans un endroit sûr pour appeler."
-     },
-     {
-      "t": "tip",
-      "text": "Fatigue : une pause toutes les deux heures environ sur les longs trajets."
-     }
-    ]
-   },
-   {
-    "id": "cond-points",
-    "titre": "Le permis à points",
-    "minutes": 3,
-    "blocks": [
-     {
-      "t": "p",
-      "text": "Le permis de conduire est doté d'un capital de 12 points. Certaines infractions graves en retirent : alcool, gros excès de vitesse, téléphone en main, refus d'obtempérer."
-     },
-     {
-      "t": "p",
-      "text": "Quand le capital tombe à zéro, le permis n'est plus valable."
-     }
-    ]
-   },
-   {
-    "id": "cond-papiers",
-    "titre": "Les papiers à bord",
-    "minutes": 2,
     "blocks": [
      {
       "t": "list",
       "items": [
-       "Permis de conduire de la bonne catégorie",
-       "Carte grise du véhicule",
-       "Attestation d'assurance",
-       "Certificat de visite technique à jour"
+       "Je règle le siège : les jambes un peu pliées quand j’appuie à fond sur les pédales.",
+       "Je règle les rétroviseurs avant de partir.",
+       "J’attache ma ceinture et je vérifie celle des passagers.",
+       "Je tiens le volant à deux mains, comme les aiguilles à 9 h 15."
       ]
      }
-    ]
+    ],
+    "ordre": 1,
+    "actif": true
    },
    {
-    "id": "cond-ceinture",
-    "titre": "Ceinture, casque et enfants",
+    "id": "pra-demarrer",
+    "titre": "Démarrer et s’arrêter",
+    "minutes": 3,
+    "blocks": [
+     {
+      "t": "list",
+      "items": [
+       "Je vérifie que je suis au point mort, puis je démarre.",
+       "Je regarde dans les rétroviseurs et l’angle mort, je mets le clignotant.",
+       "Je relâche doucement l’embrayage en accélérant un peu.",
+       "Pour m’arrêter : je freine doucement, puis j’appuie sur l’embrayage juste avant l’arrêt."
+      ]
+     }
+    ],
+    "ordre": 2,
+    "actif": true
+   },
+   {
+    "id": "pra-regarder",
+    "titre": "Bien regarder autour de soi",
     "minutes": 3,
     "blocks": [
      {
       "t": "p",
-      "text": "La ceinture et le casque sauvent des vies : la plupart des blessures graves arrivent à moins de 50 km/h."
+      "text": "Un bon conducteur regarde loin devant, sur les côtés et derrière, tout le temps."
      },
      {
       "t": "list",
       "items": [
-       "La ceinture est obligatoire à toutes les places, devant et derrière.",
-       "Le conducteur est responsable des passagers de moins de 18 ans.",
-       "Les jeunes enfants voyagent à l'arrière, dans un siège adapté à leur taille.",
-       "À moto, le casque attaché est obligatoire pour le conducteur et le passager."
+       "Rétroviseur intérieur toutes les 5 à 8 secondes.",
+       "Coup d’œil dans l’angle mort avant de changer de voie.",
+       "Attention aux motos et aux piétons qui passent entre les voitures."
       ]
-     },
-     {
-      "t": "tip",
-      "text": "Bouclez votre ceinture avant de démarrer, même pour un trajet très court."
      }
-    ]
+    ],
+    "ordre": 3,
+    "actif": true
+   },
+   {
+    "id": "pra-ville",
+    "titre": "Conduire en ville",
+    "minutes": 3,
+    "blocks": [
+     {
+      "t": "list",
+      "items": [
+       "Je laisse de la place aux taxis et aux gbakas qui s’arrêtent souvent.",
+       "Je surveille les motos qui me dépassent des deux côtés.",
+       "Je ralentis près des marchés, des écoles et des gares.",
+       "Je ne m’arrête pas en double file."
+      ]
+     }
+    ],
+    "ordre": 4,
+    "actif": true
+   },
+   {
+    "id": "pra-garer",
+    "titre": "Se garer",
+    "minutes": 3,
+    "blocks": [
+     {
+      "t": "list",
+      "items": [
+       "Je choisis une place où le stationnement est permis.",
+       "Je mets le clignotant et je regarde derrière.",
+       "Je recule doucement en tournant le volant, en regardant autour.",
+       "Je serre le frein à main et je regarde avant d’ouvrir la portière."
+      ]
+     }
+    ],
+    "ordre": 5,
+    "actif": true
    }
-  ]
+  ],
+  "ordre": 10,
+  "actif": true
  }
 ]

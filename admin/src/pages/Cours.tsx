@@ -6,7 +6,7 @@ import { api, envoyerImage, urlImage } from '../api'
 import { useLoad, Loading, Err, Msg, Modal, Confirm, PageHead } from '../ui'
 import { reduire } from './Images'
 
-type Bloc = { t: 'p' | 'list' | 'tip' | 'warn' | 'signs'; text?: string; items?: string[]; ids?: string[] }
+type Bloc = { t: 'p' | 'list' | 'tip' | 'warn' | 'signs' | 'loi'; text?: string; items?: string[]; ids?: string[] }
 type Lecon = { id: string; titre: string; minutes: number; ordre: number; actif: boolean; image?: string | null; blocks: Bloc[] }
 type Chap = { id: string; titre: string; icon: string; couleur: string | null; ordre: number; actif: boolean; image?: string | null; lessons: Lecon[] }
 type Reponse = { icones: string[]; personnalises: boolean; cours: Chap[] }
@@ -16,7 +16,7 @@ const NOMS_ICONES: Record<string, string> = {
   rain: 'Pluie', shield: 'Sécurité', key: 'Clé', doc: 'Document', cours: 'Livre', conduite: 'Volant', bus: 'Bus', flag: 'Drapeau',
   pin: 'Lieu', clock: 'Horloge', bulb: 'Astuce', star: 'Étoile', users: 'Personnes',
 }
-const TYPES: [Bloc['t'], string][] = [['p', 'Paragraphe'], ['list', 'Liste (une ligne par point)'], ['tip', 'Astuce'], ['warn', 'Attention'], ['signs', 'Panneaux (identifiants séparés par des virgules)']]
+const TYPES: [Bloc['t'], string][] = [['p', 'Paragraphe'], ['list', 'Liste (une ligne par point)'], ['tip', 'Astuce'], ['warn', 'Attention'], ['loi', 'Texte officiel (référence)'], ['signs', 'Panneaux (identifiants séparés par des virgules)']]
 
 const slug = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'cours'
 const unique = (base: string, pris: Set<string>) => { let id = base, n = 2; while (pris.has(id)) id = `${base}-${n++}`; return id }

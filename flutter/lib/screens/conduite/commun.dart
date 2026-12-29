@@ -19,18 +19,21 @@ class Contact extends StatelessWidget {
     final ok = RegExp(r'^\d{8,15}$').hasMatch(tel);
     void ouvrirLien(String u) => launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication).catchError((_) => false);
     return Column(children: [
-      Row(children: [
-        Expanded(child: CButton('Appeler', icon: 'phone', disabled: !ok, onPressed: () => ouvrirLien('tel:+$tel'))),
-        const SizedBox(width: S.sm),
-        Expanded(
-          child: CButton('WhatsApp', icon: 'whatsapp', variant: BtnVariant.ghost, disabled: !ok,
-              onPressed: () => ouvrirLien('https://wa.me/$tel${message == null ? '' : '?text=${Uri.encodeComponent(message!)}'}')),
-        ),
-      ]),
+      CButton('Appeler', icon: 'phone', disabled: !ok, onPressed: () => ouvrirLien('tel:+$tel')),
+      const SizedBox(height: S.sm),
+      CButton('Écrire sur WhatsApp', icon: 'whatsapp', variant: BtnVariant.ghost, disabled: !ok,
+          onPressed: () => ouvrirLien('https://wa.me/$tel${message == null ? '' : '?text=${Uri.encodeComponent(message!)}'}')),
       const Gap(S.sm),
-      Text(ok ? '+$tel' : 'Numéro à renseigner avant la publication', textAlign: TextAlign.center, style: T.small),
+      Text(ok ? numeroAffiche(tel) : 'Numéro à renseigner avant la publication', textAlign: TextAlign.center, style: T.small.copyWith(fontWeight: FontWeight.w700)),
     ]);
   }
+}
+
+/// « 2250788005332 » → « 07 88 00 53 32 ».
+String numeroAffiche(String n) {
+  final d = n.replaceAll(RegExp(r'\D'), '');
+  final dix = d.length == 13 && d.startsWith('225') ? d.substring(3) : d;
+  return dix.length == 10 ? [for (var i = 0; i < 10; i += 2) dix.substring(i, i + 2)].join(' ') : '+$d';
 }
 
 String isoJour(DateTime d) => dayKey(d);

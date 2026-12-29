@@ -206,4 +206,33 @@ void main() {
     expect(vue.moniteur, isNotNull);
     expect(vue.vehicule, contains(vehs.first['immatriculation']));
   }, skip: skip, timeout: const Timeout(Duration(seconds: 40)));
+
+  test('paiement Wave déclaré par l\'élève, validé par l\'admin, notification, reçu et reste ; note du moniteur', () async {
+    final api = HttpBackend(url);
+    final s = AppState(content: contenu(), storage: Storage(), backend: api);
+    await s.charger();
+    final tel = '01${DateTime.now().millisecondsSinceEpoch % 100000000}'.padRight(10, '0');
+    await s.inscription(prenom: 'Aya', nom: 'Diallo', telephone: tel, motDePasse: 'essai1234', categorie: 'B');
+    final c = await s.choisirFormule('abcde', '3x');
+    await s.declarerPaiement(c, moyen: 'wave', montant: 50000, reference: 'TXW${DateTime.now().millisecondsSinceEpoch}', telephone: tel);
+    await s.rafraichirPaiements();
+    expect(s.commandeEnCours!.enVerification, isNotEmpty);
+
+    final admin = await api.call('POST', '/auth/connexion', body: {'telephone': Platform.environment['ADMIN_TELEPHONE'], 'motDePasse': Platform.environment['ADMIN_MOT_DE_PASSE']});
+    final decl = (await api.call('GET', '/gestion/declarations', jeton: admin['jeton']) as List).firstWhere((d) => d['commandeId'] == c.id);
+    await api.call('POST', '/gestion/declarations/${decl['id']}', body: {'decision': 'valider'}, jeton: admin['jeton']);
+    final me = await api.call('GET', '/moi', jeton: s.session!.jeton);
+    await api.call('POST', '/gestion/notes', body: {'eleveId': me['id'], 'note': 15.5, 'domaine': 'conduite', 'commentaire': 'Bonne leçon'}, jeton: admin['jeton']);
+
+    await s.rafraichirPaiements();
+    await s.rafraichirEchanges();
+    expect(s.accesIllimite, isTrue);
+    expect((s.commandeEnCours!.reste, s.commandeEnCours!.versements.single.moyen), (60000, 'Wave'));
+    final titres = s.notifications.map((n) => n.titre).toList();
+    expect(titres, containsAll(['Paiement reçu', 'Nouvelle note']));
+    expect(s.notifications.firstWhere((n) => n.titre == 'Paiement reçu').message, contains('60 000'));
+    expect(s.notes.single.note, 15.5);
+    expect(s.moyenneNotes, 15.5);
+    await s.supprimerCompte();
+  }, skip: skip, timeout: const Timeout(Duration(seconds: 60)));
 }

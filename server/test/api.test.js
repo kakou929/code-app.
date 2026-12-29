@@ -411,3 +411,62 @@ test('moniteurs et véhicules : par auto-école, affectés à une commande et vi
   assert.equal(vue.moniteur.prenom, mons.body[0].prenom);
   assert.equal(vue.moniteur.telephone, undefined);
 });
+
+test('notes données par l\'auto-école, visibles par l\'élève, avec notification', async () => {
+  const eco = { Authorization: `Bearer ${ecoleTok}` };
+  const el = await request(app).post('/api/auth/inscription').send({ prenom: 'Essai', nom: 'Notes', telephone: '0505050577', motDePasse: 'eleve-secret-9' });
+  const e = { Authorization: `Bearer ${el.body.jeton}` };
+  const id = el.body.utilisateur.id;
+  // Élève d'une autre auto-école : refusé.
+  assert.equal((await request(app).post('/api/gestion/notes').set(eco).send({ eleveId: id, note: 14, domaine: 'conduite' })).status, 400);
+  await request(app).patch('/api/moi').set(e).send({ autoEcoleId: 'lagune' });
+  assert.equal((await request(app).post('/api/gestion/notes').set(eco).send({ eleveId: id, note: 21, domaine: 'conduite' })).status, 400);
+  assert.equal((await request(app).post('/api/gestion/notes').set(eco).send({ eleveId: id, note: 13.3, domaine: 'conduite' })).status, 400);
+  const mon = (await request(app).get('/api/gestion/moniteurs').set(eco)).body[0];
+  const n = await request(app).post('/api/gestion/notes').set(eco).send({ eleveId: id, note: 14.5, domaine: 'manoeuvres', commentaire: 'Bon créneau, regarder plus les rétroviseurs.', moniteurId: mon.id });
+  assert.equal(n.status, 201);
+  const mes = (await request(app).get('/api/moi/notes').set(e)).body;
+  assert.equal(mes.length, 1);
+  assert.equal(mes[0].note, 14.5);
+  assert.equal(mes[0].parNom, `${mon.prenom} ${mon.nom}`);
+  const notifs = (await request(app).get('/api/moi/notifications').set(e)).body;
+  assert.ok(notifs.some((x) => x.type === 'note' && x.message.includes('14,5/20')));
+  assert.equal((await request(app).get('/api/gestion/notes').set(eco)).body.filter((x) => x.eleveId === id).length, 1);
+  assert.equal((await request(app).delete(`/api/gestion/notes/${n.body.id}`).set(eco)).status, 200);
+  assert.equal((await request(app).get('/api/moi/notes').set(e)).body.length, 0);
+});
+
+test('paiement Wave déclaré par l\'élève, validé dans l\'admin : reçu, notification et reste à payer', async () => {
+  const a = { Authorization: `Bearer ${adminTok}` };
+  await request(app).put('/api/gestion/config').set(a).send({ telephoneAide: '0788005332', waveNumero: '0707070707', waveLien: 'https://pay.wave.com/m/exemple', orangeNumero: '0707070708' });
+  const conf = (await request(app).get('/api/config')).body;
+  assert.equal(conf.paiement.wave.numero, '0707070707');
+  assert.equal(conf.telephoneAide, '2250788005332');
+  const el = await request(app).post('/api/auth/inscription').send({ prenom: 'Essai', nom: 'Wave', telephone: '0505050566', motDePasse: 'eleve-secret-7' });
+  const e = { Authorization: `Bearer ${el.body.jeton}` };
+  const c = await request(app).post('/api/moi/commandes').set(e).send({ formuleId: 'abcde', mode: '3x' });
+  assert.equal(c.status, 201);
+  const cid = c.body.id ?? c.body.commande?.id;
+  assert.equal((await request(app).post(`/api/moi/commandes/${cid}/declarations`).set(e).send({ moyen: 'wave', montant: 200000, reference: 'T1', telephone: '0505050566' })).status, 400);
+  const d = await request(app).post(`/api/moi/commandes/${cid}/declarations`).set(e).send({ moyen: 'wave', montant: 50000, reference: 'WAVE-ABC-123', telephone: '0505050566' });
+  assert.equal(d.status, 201);
+  assert.equal((await request(app).post(`/api/moi/commandes/${cid}/declarations`).set(e).send({ moyen: 'wave', montant: 50000, reference: 'wave-abc-123', telephone: '0505050566' })).status, 409);
+  const liste = (await request(app).get('/api/gestion/declarations').set(a)).body;
+  const x = liste.find((y) => y.reference === 'WAVE-ABC-123');
+  assert.equal(x.statut, 'a_verifier');
+  assert.equal((await request(app).get('/api/gestion/resume').set(a)).body.paiementsDeclares >= 1, true);
+  const v = await request(app).post(`/api/gestion/declarations/${x.id}`).set(a).send({ decision: 'valider' });
+  assert.equal(v.status, 200);
+  assert.equal(v.body.commande.reste, 60000);
+  assert.match(v.body.versement.recu, /^OVO-/);
+  assert.equal((await request(app).post(`/api/gestion/declarations/${x.id}`).set(a).send({ decision: 'valider' })).status, 409);
+  const notifs = (await request(app).get('/api/moi/notifications').set(e)).body;
+  assert.ok(notifs.some((n) => n.type === 'paiement' && n.message.includes('50 000 F') && n.message.includes('Reste à payer : 60 000 F')));
+  const p = (await request(app).get('/api/moi/paiements').set(e)).body;
+  assert.equal(p.acces, true);
+  // Une déclaration refusée prévient l'élève.
+  const d2 = await request(app).post(`/api/moi/commandes/${cid}/declarations`).set(e).send({ moyen: 'orange', montant: 30000, reference: 'OM-999', telephone: '0505050566' });
+  const r = await request(app).post(`/api/gestion/declarations/${d2.body.id}`).set(a).send({ decision: 'refuser', motif: 'Référence introuvable.' });
+  assert.equal(r.status, 200);
+  assert.ok((await request(app).get('/api/moi/notifications').set(e)).body.some((n) => n.titre === 'Paiement non confirmé'));
+});

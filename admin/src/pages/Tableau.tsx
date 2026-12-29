@@ -1,4 +1,4 @@
-import { Award, ClipboardList, GraduationCap, Building2, MessageSquareText, UsersRound, Trophy, Clock, Wallet, Megaphone } from 'lucide-react'
+import { Award, ClipboardList, GraduationCap, Building2, MessageSquareText, UsersRound, Trophy, Clock, Wallet, Megaphone, Star } from 'lucide-react'
 import { dateFr, duree, fcfa, type Resume } from '../api'
 import { useLoad, Loading, Err, Stat, Table, Statut, PageHead } from '../ui'
 import type { PageProps } from '../App'
@@ -22,6 +22,8 @@ export default function Tableau({ session, go }: PageProps) {
         {data.promoARappeler != null ? <Stat icon={<Megaphone size={18} />} label="Promo 35 000 F à rappeler" value={data.promoARappeler} hint="Inscriptions reçues depuis l'appli" /> : null}
         {data.encaisse != null ? <Stat icon={<Wallet size={18} />} label="Encaissé" value={fcfa(data.encaisse)} hint={`${data.paiementsEnAttente ?? 0} formule${(data.paiementsEnAttente ?? 0) > 1 ? 's' : ''} en attente de paiement`} /> : null}
         <Stat icon={<MessageSquareText size={18} />} label="Messages à lire" value={data.messagesNonLus ?? 0} hint="Écrits par les élèves dans l'appli" />
+        {data.paiementsDeclares != null ? <Stat icon={<Wallet size={18} />} label="Paiements à vérifier" value={data.paiementsDeclares} hint="Wave et Orange Money déclarés par les élèves" /> : null}
+        <Stat icon={<Star size={18} />} label="Moyenne des notes" value={data.noteMoyenne != null ? `${String(data.noteMoyenne).replace('.', ',')}/20` : '—'} hint="Notes données aux élèves" />
         <Stat icon={<Award size={18} />} label="Attestations délivrées" value={data.attestations ?? 0} hint="Formations terminées" />
       </div>
       <div className="grid2">

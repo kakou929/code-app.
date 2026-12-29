@@ -16,9 +16,8 @@ class App {
   static const slogan = 'Le code et la conduite, au même endroit';
 
   /// Numéro du service d'aide, au format international sans espaces, par exemple '2250700000000'.
-  /// Laisser vide tant qu'il n'est pas choisi : les boutons Appeler et WhatsApp restent grisés.
   /// Avec un serveur, le numéro saisi dans l'espace admin remplace celui-ci.
-  static const telephoneAide = '';
+  static const telephoneAide = '2250788005332';
   static const version = '1.0.0';
 
   /// Formule mise en avant sur la page « Nos offres ».

@@ -249,146 +249,138 @@ class GroupePanneaux extends StatelessWidget {
   const GroupePanneaux({super.key, required this.id});
   final String id;
 
-  void _detail(BuildContext context, Sign s) => showModalBottomSheet<void>(
-    context: context,
-    useRootNavigator: true,
-    backgroundColor: K.bg,
-    showDragHandle: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(R.lg)),
-    ),
-    builder: (ctx) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(S.xl, 0, S.xl, S.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SignView(s, size: 130),
-            const Gap(S.md),
-            Text(s.nom, textAlign: TextAlign.center, style: T.h2),
-            const Gap(S.sm),
-            Text(
-              s.texte,
-              textAlign: TextAlign.center,
-              style: T.body.copyWith(color: K.muted),
-            ),
-            const Gap(S.lg),
-            CButton(
-              'Fermer',
-              variant: BtnVariant.ghost,
-              onPressed: () => Navigator.of(ctx).pop(),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
     final st = context.watch<AppState>();
-    final content = st.content;
-    final c = content.signCategories.firstWhere((x) => x.id == id);
+    final c = st.content.signCategories.firstWhere((x) => x.id == id);
     final icone = iconeDuGroupe(c);
     return CScreen(
       title: c.titre,
+      subtitle: '${c.signs.length} panneaux',
       back: true,
       children: [
-        if (!st.accesIllimite)
-          BandeauGratuit(
-            restants: st.panneauxGratuitsRestants(c.id),
-            quoi: 'panneaux',
-            rubrique: 'groupe',
-          ),
+        if (!st.accesIllimite) BandeauGratuit(restants: st.panneauxGratuitsRestants(c.id), quoi: 'panneaux', rubrique: 'groupe'),
         CCard(
-          child: Row(
-            children: [
-              if (icone != null) ...[
-                SignView(icone, size: 44),
-                const SizedBox(width: S.md),
-              ],
-              Expanded(child: Text(c.aide, style: T.body)),
-            ],
-          ),
+          color: K.primarySoft,
+          border: K.primarySoft,
+          child: Row(children: [
+            if (icone != null) ...[SignView(icone, size: 52), const SizedBox(width: S.md)],
+            Expanded(child: Text(c.aide, style: T.body.copyWith(color: K.text))),
+          ]),
         ),
         const Gap(S.lg),
-        LayoutBuilder(
-          builder: (context, box) {
-            final largeur = (box.maxWidth - 2 * S.sm) / 3;
-            return Wrap(
-              spacing: S.sm,
-              runSpacing: S.sm,
-              children: [
-                for (final s in c.signs)
-                  if (st.peutVoirPanneau(s.id) case final ouvert)
-                    SizedBox(
-                      width: largeur,
-                      child: CCard(
-                        onTap: () {
-                          if (!ouvert) {
-                            montrerContenuFerme(context, 'panneaux', 'groupe');
-                            return;
-                          }
-                          st.voirPanneau(s.id);
-                          _detail(context, s);
-                        },
-                        label: ouvert ? s.nom : '${s.nom}, fermé',
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: S.sm,
-                          vertical: S.md,
-                        ),
-                        child: Column(
-                          children: [
-                            if (ouvert)
-                              SignView(s, size: 58)
-                            else
-                              SizedBox(
-                                width: 58,
-                                height: 58,
-                                child: Stack(
-                                  alignment: Alignment.center,
-                                  children: [
-                                    Opacity(
-                                      opacity: 0.18,
-                                      child: SignView(s, size: 58),
-                                    ),
-                                    const AppIcon(
-                                      'lock',
-                                      size: 26,
-                                      color: K.muted,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            const SizedBox(height: 8),
-                            SizedBox(
-                              height: 32,
-                              child: Text(
-                                s.nom,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: K.text,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  height: 1.3,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-              ],
-            );
-          },
-        ),
-        if (c.source != null) ...[
-          const Gap(S.lg),
-          Text(c.source!, style: T.small),
-        ],
+        for (final s in c.signs) CartePanneau(sign: s, ouvert: st.peutVoirPanneau(s.id), vu: st.accesIllimite || st.progress.signsSeen.containsKey(s.id)),
+        if (c.source != null) ...[const Gap(S.md), Text(c.source!, style: T.small)],
       ],
     );
+  }
+}
+
+/// Un panneau en grand avec son explication en dessous du nom : ce qu'il veut dire, ce que je fais.
+class CartePanneau extends StatelessWidget {
+  const CartePanneau({super.key, required this.sign, required this.ouvert, required this.vu});
+  final Sign sign;
+  final bool ouvert, vu;
+
+  void _agrandir(BuildContext context) => showModalBottomSheet<void>(
+        context: context,
+        useRootNavigator: true,
+        isScrollControlled: true,
+        backgroundColor: K.bg,
+        showDragHandle: true,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(R.lg))),
+        builder: (ctx) => SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(S.xl, 0, S.xl, S.xl),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Center(child: SignView(sign, size: 210)),
+              const Gap(S.lg),
+              Text(sign.nom, textAlign: TextAlign.center, style: T.h2),
+              const Gap(S.lg),
+              _Explication(sign: sign, grand: true),
+              const Gap(S.lg),
+              CButton('Fermer', variant: BtnVariant.ghost, onPressed: () => Navigator.of(ctx).pop()),
+            ]),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final st = context.read<AppState>();
+    void toucher() {
+      if (!ouvert) {
+        montrerContenuFerme(context, 'panneaux', 'groupe');
+        return;
+      }
+      st.voirPanneau(sign.id);
+      if (vu) _agrandir(context);
+    }
+
+    return CCard(
+      onTap: toucher,
+      label: ouvert ? sign.nom : '${sign.nom}, fermé',
+      margin: const EdgeInsets.only(bottom: S.md),
+      padding: const EdgeInsets.all(S.lg),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          width: 104,
+          height: 104,
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(R.md)),
+          child: ouvert
+              ? SignView(sign, size: 92)
+              : Stack(alignment: Alignment.center, children: [
+                  Opacity(opacity: 0.15, child: SignView(sign, size: 92)),
+                  const AppIcon('lock', size: 30, color: K.muted),
+                ]),
+        ),
+        const SizedBox(width: S.lg),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(sign.nom, style: T.h3.copyWith(height: 1.25)),
+            const SizedBox(height: 6),
+            if (!ouvert)
+              Text('Réservé aux élèves inscrits. Touchez pour voir les offres.', style: T.small)
+            else if (!vu)
+              Row(children: [
+                const AppIcon('bulb', size: 16, color: K.primary),
+                const SizedBox(width: 6),
+                Expanded(child: Text('Touchez pour voir l’explication', style: T.small.copyWith(color: K.primary, fontWeight: FontWeight.w700))),
+              ])
+            else
+              _Explication(sign: sign),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+class _Explication extends StatelessWidget {
+  const _Explication({required this.sign, this.grand = false});
+  final Sign sign;
+  final bool grand;
+  @override
+  Widget build(BuildContext context) {
+    final corps = (grand ? T.body : T.body.copyWith(fontSize: 14)).copyWith(color: K.text, height: 1.4);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Ce que ça veut dire', style: T.small.copyWith(color: K.muted, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 2),
+      Text(sign.texte, style: corps),
+      if (sign.faire != null) ...[
+        const SizedBox(height: 10),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(color: K.okSoft, borderRadius: BorderRadius.circular(R.sm)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Ce que je fais', style: T.small.copyWith(color: K.ok, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 2),
+            Text(sign.faire!, style: corps),
+          ]),
+        ),
+      ],
+    ]);
   }
 }

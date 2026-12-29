@@ -16,6 +16,7 @@ class DemoBackend implements Backend {
   final _promo = <String>{};
   final _messages = <String, List<Map<String, dynamic>>>{};
   final _notifsLues = <String>{};
+  final _notifs = <String, List<Map<String, dynamic>>>{};
   int _recus = 0;
 
   static const _formules = {
@@ -54,7 +55,7 @@ class DemoBackend implements Backend {
     final me = jeton == null ? null : _users.where((u) => u['id'] == _jetons[jeton]).firstOrNull;
     Map<String, dynamic> need() => me ?? (throw const ApiError('Connexion requise.', 401));
     final seg = path.split('/');
-    final key = '$method ${seg.length > 3 && seg[1] == 'moi' && seg[2] == 'demandes' ? '/moi/demandes/:id/${seg[4]}' : path}';
+    final key = '$method ${seg.length > 4 && seg[1] == 'moi' && (seg[2] == 'demandes' || seg[2] == 'commandes') ? '/moi/${seg[2]}/:id/${seg[4]}' : path}';
     switch (key) {
       case 'POST /promo/inscriptions':
         final t = '${b['telephone'] ?? ''}'.replaceAll(RegExp(r'\D'), '');
@@ -67,7 +68,10 @@ class DemoBackend implements Backend {
         // Aperçu : les cours livrés avec l'appli (ceux de l'espace admin n'existent que sur le vrai serveur).
         return {'cours': <dynamic>[], 'majLe': null};
       case 'GET /config':
-        return {'telephoneAide': '', 'emailAide': '', 'lienPaiement': '', 'prixFormule': 35000, 'formules': [
+        return {'telephoneAide': '2250788005332', 'emailAide': '', 'lienPaiement': '', 'prixFormule': 35000,
+          // Aperçu : numéros d'exemple ; les vrais numéros marchands se règlent dans l'espace admin.
+          'paiement': {'wave': {'numero': '0700000000', 'lien': ''}, 'orange': {'numero': '0700000001'}},
+          'formules': [
           for (final e in _formules.entries) {'id': e.key, 'nom': e.value.$1, 'prix': e.value.$2, 'versements': e.value.$3, 'details': [for (final f in formulesParDefaut) if (f.id == e.key) ...f.details]},
         ]};
       case 'GET /images':
@@ -117,15 +121,6 @@ class DemoBackend implements Backend {
         return _vue(c);
       case 'GET /moi/paiements':
         final u = need();
-        // Aperçu seulement : 20 secondes après le choix, l'auto-école « valide » le premier versement, pour montrer le reçu.
-        for (final c in _commandes.where((c) => c['eleveId'] == u['id'] && (c['versements'] as List).isEmpty)) {
-          if (DateTime.now().toUtc().difference(DateTime.parse(c['creeLe'])).inSeconds >= 20) {
-            _recus++;
-            (c['versements'] as List).add({'recu': 'OVO-${DateTime.now().year}-${_recus.toString().padLeft(5, '0')}', 'montant': (c['echeancier'] as List<int>).first,
-              'moyen': 'Wave', 'reference': 'Démonstration', 'le': _now()});
-            u['acces'] = true;
-          }
-        }
         return {'acces': u['acces'] == true, 'commandes': [for (final c in _commandes.where((c) => c['eleveId'] == u['id']).toList().reversed) _vue(c)]};
       case 'GET /moi/progression':
         return _progressions[need()['id']];
@@ -177,11 +172,44 @@ class DemoBackend implements Backend {
       case 'GET /moi/notifications':
         final u = need();
         return [
+          for (final n in (_notifs[u['id']] ?? const <Map<String, dynamic>>[]).reversed) Map.of(n),
           {'id': 'bienvenue', 'titre': 'Bienvenue sur Ovolant', 'message': "Commencez par la carte « Teste ton niveau », puis faites un examen blanc. (Notification de démonstration.)", 'type': 'general', 'creeLe': u['creeLe'] ?? _now(), 'lu': _notifsLues.contains(u['id'])},
         ];
       case 'POST /moi/notifications/lues':
-        _notifsLues.add(need()['id']);
+        final u = need();
+        _notifsLues.add(u['id']);
+        for (final n in _notifs[u['id']] ?? const <Map<String, dynamic>>[]) {
+          n['lu'] = true;
+        }
         return {'ok': true};
+      case 'GET /moi/notes':
+        need();
+        return [
+          {'id': 'n1', 'note': 14, 'domaine': 'conduite', 'commentaire': 'Bonne maîtrise du volant. Regardez plus souvent les rétroviseurs. (Note de démonstration.)', 'le': _now(), 'parNom': 'Moniteur Exemple 1'},
+          {'id': 'n2', 'note': 11.5, 'domaine': 'manoeuvres', 'commentaire': 'Le créneau est encore hésitant : entraînez-vous à reculer lentement.', 'le': _now(), 'parNom': 'Monitrice Exemple 2'},
+          {'id': 'n3', 'note': 16, 'domaine': 'code', 'commentaire': 'Très bon examen blanc.', 'le': _now(), 'parNom': 'Équipe Ovolant'},
+        ];
+      case 'POST /moi/commandes/:id/declarations':
+        final u = need();
+        final c = _commandes.where((x) => x['id'] == seg[3] && x['eleveId'] == u['id']).firstOrNull ?? (throw const ApiError('Formule introuvable.', 404));
+        final ref = '${b['reference'] ?? ''}'.trim();
+        if (ref.length < 4) throw const ApiError('Référence : requis', 400);
+        final d = <String, dynamic>{'id': _uid(), 'moyen': b['moyen'] == 'orange' ? 'Orange Money' : 'Wave', 'montant': b['montant'], 'reference': ref, 'le': _now(), 'statut': 'a_verifier'};
+        (c['declarations'] ??= <Map<String, dynamic>>[]).add(d);
+        // Aperçu seulement : l'équipe « vérifie » le paiement au bout de 12 secondes.
+        Timer(const Duration(seconds: 12), () {
+          if (d['statut'] != 'a_verifier') return;
+          d['statut'] = 'validee';
+          _recus++;
+          final v = {'recu': 'OVO-${DateTime.now().year}-${_recus.toString().padLeft(5, '0')}', 'montant': d['montant'], 'moyen': d['moyen'], 'reference': ref, 'le': _now()};
+          (c['versements'] as List).add(v);
+          d['recu'] = v['recu'];
+          u['acces'] = true;
+          final reste = _vue(c)['reste'] as int;
+          String f(num n) => '${n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ' ')} F';
+          _notifs.putIfAbsent(u['id'], () => []).add({'id': _uid(), 'titre': 'Paiement reçu', 'message': 'Nous avons bien reçu ${f(d['montant'] as num)} (${d['moyen']}). Reçu ${v['recu']}. ${reste > 0 ? 'Reste à payer : ${f(reste)}.' : 'Votre formule est entièrement payée.'}', 'type': 'paiement', 'creeLe': _now(), 'lu': false});
+        });
+        return Map.of(d);
       case 'GET /moi/messages':
         return [for (final m in _messages[need()['id']] ?? const <Map<String, dynamic>>[]) Map.of(m)];
       case 'POST /moi/messages':

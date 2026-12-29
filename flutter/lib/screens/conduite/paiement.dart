@@ -14,6 +14,7 @@ import '../../widgets/icon.dart';
 import '../../widgets/ui.dart';
 import 'commun.dart';
 import 'nos_offres.dart';
+import 'payer_mobile.dart';
 
 /// « 50 000 FCFA, puis 2 × 30 000 FCFA » ou « 3 versements : … ».
 String echeancierTexte(List<int> v) {
@@ -197,20 +198,43 @@ class _PaiementScreenState extends State<PaiementScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(fcfa(c.prochain), style: const TextStyle(fontFamily: 'Outfit', color: K.primary, fontSize: 32, fontWeight: FontWeight.w800)),
             Text(c.mode == '3x' ? 'Versement ${c.versements.length + 1} sur ${c.echeancier.length}' : 'Paiement en une fois', style: T.small),
-            const Gap(S.md),
-            CButton('Payer ${fcfa(c.prochain)}', icon: 'lock', variant: BtnVariant.accent, disabled: !ok,
-                onPressed: () => launchUrl(Uri.parse(s.lienPaiement), mode: LaunchMode.externalApplication).catchError((_) => false)),
-            const Gap(S.sm),
-            Text(
-              ok
-                  ? "Après votre paiement, l'auto-école l'enregistre. Votre reçu apparaît alors ici, et l'accès illimité s'ouvre."
-                  : "Le paiement en ligne sera bientôt disponible. Contactez-nous pour payer : votre reçu apparaîtra ici dès que l'auto-école aura enregistré le paiement.",
-              style: T.small,
-            ),
-            if (!ok) ...[const Gap(S.md), Contact(tel: s.telephoneAide, message: 'Bonjour, je souhaite payer ${fcfa(c.prochain)} pour la formule ${c.formule}.')],
+            const Gap(S.lg),
+            if (s.enLigne) ...[
+              const Text('Choisissez votre moyen de paiement', style: T.h3),
+              const Gap(S.md),
+              ChoixMoyenMobile(commande: c),
+              const Gap(S.md),
+              const Text("Après votre paiement, l'équipe le vérifie. Vous recevez alors une notification, votre reçu apparaît ici avec le reste à payer, et l'accès illimité s'ouvre.", style: T.small),
+            ],
+            if (ok) ...[
+              const Gap(S.md),
+              CButton('Autre moyen de paiement', variant: BtnVariant.ghost, onPressed: () => launchUrl(Uri.parse(s.lienPaiement), mode: LaunchMode.externalApplication).catchError((_) => false)),
+            ],
+            if (!s.enLigne) ...[const Gap(S.md), Contact(tel: s.telephoneAide, message: 'Bonjour, je souhaite payer ${fcfa(c.prochain)} pour la formule ${c.formule}.')],
           ]),
         ),
       ],
+      if (c.enVerification.isNotEmpty) ...[
+        const Section('Paiements en vérification'),
+        for (final d in c.enVerification)
+          CCard(
+            margin: const EdgeInsets.only(bottom: S.sm),
+            child: Row(children: [
+              const AppIcon('clock', size: 20, color: K.sun),
+              const SizedBox(width: S.md),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${fcfa(d.montant)} par ${d.moyen}', style: T.body.copyWith(fontWeight: FontWeight.w700)),
+                Text('Référence ${d.reference} · envoyé le ${dateCourte(d.le)}', style: T.small),
+              ])),
+              const CBadge('EN VÉRIFICATION', tone: BadgeTone.muted),
+            ]),
+          ),
+      ],
+      for (final d in c.declarations.where((x) => x.statut == 'refusee').take(1))
+        Padding(
+          padding: const EdgeInsets.only(top: S.sm),
+          child: Text('Le paiement ${d.moyen} référence ${d.reference} n’a pas été trouvé${(d.motif ?? '').isNotEmpty ? ' : ${d.motif}' : '.'} Contactez-nous si besoin.', style: T.small.copyWith(color: K.ko)),
+        ),
       const Section('Échéancier'),
       CCard(
         padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: S.sm),
@@ -256,6 +280,8 @@ class RecuScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.watch<AppState>().profil;
+    final avant = [...commande.versements]..sort((a, b) => a.le.compareTo(b.le));
+    final payeApres = avant.takeWhile((v) => v.recu != versement.recu).fold<int>(0, (s, v) => s + v.montant) + versement.montant;
     final lignes = [
       ('Reçu n°', versement.recu),
       ('Date', dateCourte(versement.le)),
@@ -265,8 +291,8 @@ class RecuScreen extends StatelessWidget {
       ('Moyen de paiement', versement.moyen),
       if (versement.reference.isNotEmpty) ('Référence', versement.reference),
       ('Total de la formule', fcfa(commande.total)),
-      ('Déjà payé', fcfa(commande.paye)),
-      ('Reste à payer', fcfa(commande.reste)),
+      ('Payé avec ce reçu', fcfa(payeApres)),
+      ('Reste à payer', fcfa((commande.total - payeApres).clamp(0, commande.total))),
     ];
     return CScreen(title: 'Reçu', back: true, children: [
       CCard(
@@ -290,6 +316,8 @@ class RecuScreen extends StatelessWidget {
               ]),
             ),
           const Gap(S.md),
+          Text(commande.total - payeApres > 0 ? 'Prochain versement à régler dans « Ma formule ».' : 'Formule entièrement payée. Merci !', style: T.small.copyWith(color: K.text, fontWeight: FontWeight.w700)),
+          const Gap(S.sm),
           const Text("Reçu émis par l'auto-école dans l'appli ${App.nom}. Montrez-le en cas de besoin.", style: T.small),
         ]),
       ),

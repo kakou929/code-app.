@@ -83,7 +83,7 @@ const db = {
   commandes: [
     { id: 'c1', eleveId: 'e0', eleveNom: 'Awa Koné', eleveTelephone: '0700000010', formuleId: 'abcde', formule: 'Catégories A, B, C, D et E', total: 110000, mode: '3x', echeancier: [50000, 30000, 30000], versements: [{ recu: 'OVO-2026-00001', montant: 50000, moyen: 'Wave', reference: 'Démonstration', le: ilYa(72) }], creeLe: ilYa(80) },
     { id: 'c2', eleveId: 'e3', eleveNom: 'Ibrahim Diallo', eleveTelephone: '0700000013', formuleId: 'ab', formule: 'Catégories A et B', total: 85000, mode: '1x', echeancier: [85000], versements: [{ recu: 'OVO-2026-00002', montant: 85000, moyen: 'Orange Money', reference: '', le: ilYa(40) }], creeLe: ilYa(41) },
-    { id: 'c3', eleveId: 'e2', eleveNom: 'Grâce Yao', eleveTelephone: '0700000012', formuleId: 'a', formule: 'Catégorie A', total: 65000, mode: '1x', echeancier: [65000], versements: [], creeLe: ilYa(3) },
+    { id: 'c3', eleveId: 'e2', eleveNom: 'Grâce Yao', eleveTelephone: '0700000012', formuleId: 'a', formule: 'Catégorie A', total: 65000, mode: '1x', echeancier: [65000], versements: [], declarations: [{ id: 'dc1', moyen: 'Wave', montant: 65000, reference: 'EXEMPLE-WAVE-0001', telephone: '2250700000012', le: ilYa(1), statut: 'a_verifier' }], creeLe: ilYa(3) },
   ] as Any[],
   recus: 2,
   ecoles: structuredClone(ecoles) as Any[],
@@ -100,7 +100,13 @@ const db = {
     { at: ilYa(20), par: 'u-supp', action: 'demande confirmee', cible: 'd3' },
     { at: ilYa(48), par: 'u-admin', action: 'membre ajouté (support)', cible: 'u-supp' },
   ] as Any[],
-  config: { telephoneAide: '', emailAide: '', lienPaiement: '', prixFormule: 35000, prixPriseEnCharge: 1000, prixKm: 300 } as Any,
+  config: { telephoneAide: '2250788005332', emailAide: '', lienPaiement: '', prixFormule: 35000, prixPriseEnCharge: 1000, prixKm: 300, paiement: { wave: { numero: '', lien: '' }, orange: { numero: '' } } } as Any,
+  notes: [
+    { id: 'no1', eleveId: 'e0', note: 14, sur: 20, domaine: 'conduite', commentaire: 'Bonne maîtrise du volant. Regarder plus souvent les rétroviseurs.', moniteurId: 'mon1', par: 'u-ecole', parNom: 'Auto-école Lagune', le: ilYa(30) },
+    { id: 'no2', eleveId: 'e0', note: 11.5, sur: 20, domaine: 'manoeuvres', commentaire: 'Le créneau est encore hésitant.', moniteurId: 'mon2', par: 'u-ecole', parNom: 'Auto-école Lagune', le: ilYa(80) },
+    { id: 'no3', eleveId: 'e1', note: 16, sur: 20, domaine: 'code', commentaire: 'Très bon examen blanc.', moniteurId: null, par: 'u-supp', parNom: 'Support', le: ilYa(12) },
+    { id: 'no4', eleveId: 'e4', note: 17.5, sur: 20, domaine: 'circulation', commentaire: 'Prête pour l\'examen.', moniteurId: 'mon1', par: 'u-ecole', parNom: 'Auto-école Lagune', le: ilYa(50) },
+  ] as Any[],
   images: {} as Record<string, { url: string; majLe: string }>,
   jetons: {} as Record<string, string>,
 }
@@ -129,6 +135,17 @@ const vue = (c: Any) => {
 }
 const membre = (u: Any) => ({ ...pub(u), actif: u.actif !== false, derniereConnexion: u.derniereConnexion ?? null, autoEcole: db.ecoles.find((a) => a.id === u.autoEcoleId)?.nom ?? null })
 const journal = (par: string, action: string, cible: string) => db.journal.push({ at: now(), par, action, cible })
+/** Versement : reçu numéroté et notification « Paiement reçu » envoyée à l'élève, comme sur le serveur. */
+const versement = (c: Any, montant: number, moyen: string, reference: string) => {
+  db.recus++
+  const v = { recu: `OVO-${new Date().getFullYear()}-${String(db.recus).padStart(5, '0')}`, montant, moyen, reference, le: now() }
+  c.versements.push(v)
+  const reste = vue(c).reste
+  const f = (n: number) => `${n.toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ')} F`
+  db.notifications.push({ id: uid(), titre: 'Paiement reçu', message: `Nous avons bien reçu ${f(montant)} (${moyen}). Reçu ${v.recu}. ${reste > 0 ? `Reste à payer : ${f(reste)}.` : 'Votre formule est entièrement payée.'}`, type: 'paiement', cible: 'eleve', autoEcoleId: null, eleveId: c.eleveId, creeLe: now(), par: null, lues: {} })
+  journal('u-admin', `versement ${v.recu} (${montant} FCFA)`, c.eleveId)
+  return v
+}
 
 export function previewApi(path: string, method: string, b: B, token: string | null): unknown {
   const me = token ? db.users.find((u) => u.id === db.jetons[token] && u.actif !== false) : undefined
@@ -139,8 +156,9 @@ export function previewApi(path: string, method: string, b: B, token: string | n
     return me!
   }
   const ecoleDe = (u: Any) => (u.role === 'ecole' ? u.autoEcoleId : null)
-  const [, , res, id, sub] = path.split('/')
-  const k = `${method} ${path.startsWith('/gestion') ? `/gestion/${res}${id ? (sub ? '/:id/' + sub : '/:id') : ''}` : path}`
+  const chemin = path.split('?')[0]
+  const [, , res, id, sub] = chemin.split('/')
+  const k = `${method} ${chemin.startsWith('/gestion') ? `/gestion/${res}${id ? (sub ? '/:id/' + sub : '/:id') : ''}` : chemin}`
 
   switch (k) {
     case 'POST /auth/connexion': {
@@ -177,6 +195,8 @@ export function previewApi(path: string, method: string, b: B, token: string | n
         promoARappeler: e ? null : db.inscriptionsPromo.filter((i: Any) => i.statut === 'a_rappeler').length,
         messagesNonLus: db.messages.filter((m) => m.de === 'eleve' && !m.lu && el.some((x) => x.id === m.eleveId)).length,
         attestations: db.attestations.filter((x) => el.some((y) => y.id === x.eleveId)).length,
+        paiementsDeclares: e ? null : db.commandes.reduce((s, c) => s + (c.declarations ?? []).filter((d: Any) => d.statut === 'a_verifier').length, 0),
+        noteMoyenne: (() => { const l = db.notes.filter((n) => el.some((x) => x.id === n.eleveId)); return l.length ? Math.round((l.reduce((a, n) => a + n.note, 0) / l.length) * 10) / 10 : null })(),
         ...(() => {
           const jours = Array.from({ length: 14 }, (_, i) => new Date(Date.now() - (13 - i) * 86400000).toISOString().slice(0, 10))
           const vs = e ? null : db.commandes.flatMap((c: Any) => c.versements ?? [])
@@ -257,10 +277,7 @@ export function previewApi(path: string, method: string, b: B, token: string | n
       const m = Number(b?.montant)
       if (!Number.isInteger(m) || m < 1) fail(400, 'Montant : nombre entier attendu.')
       if (m > vue(c!).reste) fail(400, `Montant : ${vue(c!).reste} FCFA au plus (reste à payer)`)
-      db.recus++
-      const v = { recu: `OVO-${new Date().getFullYear()}-${String(db.recus).padStart(5, '0')}`, montant: m, moyen: b?.moyen ?? 'Wave', reference: b?.reference ?? '', le: now() }
-      c!.versements.push(v)
-      journal(me!.id, `versement ${v.recu} (${m} FCFA)`, c!.eleveId)
+      const v = versement(c!, m, b?.moyen ?? 'Wave', b?.reference ?? '')
       return { commande: vue(c!), versement: v }
     }
     case 'GET /gestion/auto-ecoles': { const u = role('admin', 'gestionnaire', 'support', 'ecole'); const e = ecoleDe(u); return db.ecoles.filter((a) => !e || a.id === e) }
@@ -286,7 +303,11 @@ export function previewApi(path: string, method: string, b: B, token: string | n
       role('admin')
       const lien = String(b?.lienPaiement ?? '')
       if (lien && !/^https:\/\/\S+$/.test(lien)) fail(400, 'Lien de paiement : adresse https:// attendue.')
-      db.config = { telephoneAide: b?.telephoneAide ? `225${String(b.telephoneAide).replace(/\D/g, '').slice(-10)}` : '', emailAide: b?.emailAide ?? '', lienPaiement: lien, prixFormule: Number(b?.prixFormule ?? db.config.prixFormule), prixPriseEnCharge: Number(b?.prixPriseEnCharge ?? db.config.prixPriseEnCharge ?? 1000), prixKm: Number(b?.prixKm ?? db.config.prixKm ?? 300) }
+      const num = (v: unknown) => String(v ?? '').replace(/\D/g, '').slice(-10)
+      for (const [k, v] of [['Numéro marchand Wave', b?.waveNumero], ['Numéro Orange Money', b?.orangeNumero]] as const) if (v && num(v).length !== 10) fail(400, `${k} : numéro ivoirien à 10 chiffres attendu`)
+      if (b?.waveLien && !/^https:\/\/\S+$/.test(b.waveLien)) fail(400, 'Lien de paiement Wave : adresse https:// attendue.')
+      db.config = { telephoneAide: b?.telephoneAide ? `225${String(b.telephoneAide).replace(/\D/g, '').slice(-10)}` : '', emailAide: b?.emailAide ?? '', lienPaiement: lien, prixFormule: Number(b?.prixFormule ?? db.config.prixFormule), prixPriseEnCharge: Number(b?.prixPriseEnCharge ?? db.config.prixPriseEnCharge ?? 1000), prixKm: Number(b?.prixKm ?? db.config.prixKm ?? 300),
+        paiement: { wave: { numero: b?.waveNumero ? num(b.waveNumero) : '', lien: b?.waveLien ?? '' }, orange: { numero: b?.orangeNumero ? num(b.orangeNumero) : '' } } }
       journal(me!.id, 'réglages modifiés', '')
       return db.config
     }
@@ -427,6 +448,40 @@ export function previewApi(path: string, method: string, b: B, token: string | n
       if (id) { const x = liste.find((y) => y.id === id && (!e || y.autoEcoleId === e)) ?? fail(404, 'Introuvable.'); Object.assign(x, b); return x }
       const x = { id: uid(), ...b, actif: b?.actif ?? true }
       liste.push(x); journal(u.id, `${res === 'moniteurs' ? 'moniteur' : 'véhicule'} ajouté`, x.id); return x
+    }
+    case 'GET /gestion/notes': {
+      const u = role('admin', 'gestionnaire', 'support', 'ecole'); const e = ecoleDe(u)
+      const el = new Map(db.users.filter((x) => x.role === 'eleve' && (!e || x.autoEcoleId === e)).map((x) => [x.id, x]))
+      const q = new URLSearchParams(path.split('?')[1] ?? '').get('eleveId')
+      return db.notes.filter((n) => el.has(n.eleveId) && (!q || n.eleveId === q)).sort((a, c) => c.le.localeCompare(a.le)).map((n) => ({ ...n, eleve: `${el.get(n.eleveId)!.prenom} ${el.get(n.eleveId)!.nom}`, moniteur: db.moniteurs.find((m) => m.id === n.moniteurId) ?? null }))
+    }
+    case 'POST /gestion/notes': {
+      const u = role('admin', 'gestionnaire', 'support', 'ecole')
+      const note = Number(b?.note)
+      if (!(note >= 0 && note <= 20) || Math.round(note * 2) !== note * 2) fail(400, 'Note : entre 0 et 20, par demi-point')
+      if (!db.users.some((x) => x.id === b?.eleveId && x.role === 'eleve')) fail(400, 'Élève introuvable.')
+      const n = { id: uid(), eleveId: b!.eleveId, note, sur: 20, domaine: b?.domaine ?? 'conduite', commentaire: b?.commentaire ?? '', moniteurId: b?.moniteurId ?? null, par: u.id, parNom: `${u.prenom} ${u.nom}`, le: now() }
+      db.notes.push(n); journal(u.id, `note ${note}/20 (${n.domaine})`, n.eleveId)
+      return n
+    }
+    case 'DELETE /gestion/notes/:id': { role('admin', 'gestionnaire', 'support', 'ecole'); db.notes = db.notes.filter((n) => n.id !== id); return { ok: true } }
+    case 'GET /gestion/declarations': {
+      role('admin', 'gestionnaire')
+      const out: Any[] = []
+      for (const c of db.commandes) for (const d of c.declarations ?? []) out.push({ ...d, commandeId: c.id, formule: c.formule, eleveId: c.eleveId, eleve: c.eleveNom, reste: vue(c).reste })
+      return out.sort((a, c) => (a.statut === 'a_verifier' ? 0 : 1) - (c.statut === 'a_verifier' ? 0 : 1) || c.le.localeCompare(a.le))
+    }
+    case 'POST /gestion/declarations/:id': {
+      role('admin', 'gestionnaire')
+      const c = db.commandes.find((x) => (x.declarations ?? []).some((d: Any) => d.id === id)) ?? fail(404, 'Paiement déclaré introuvable.')
+      const d = c.declarations.find((x: Any) => x.id === id)
+      if (d.statut !== 'a_verifier') fail(409, 'Ce paiement a déjà été traité.')
+      d.traiteLe = now()
+      if (b?.decision === 'refuser') { d.statut = 'refusee'; d.motif = b?.motif ?? ''; journal(me!.id, `paiement déclaré refusé (${d.reference})`, c.eleveId); return { declaration: d, commande: vue(c) } }
+      if (d.montant > vue(c).reste) fail(400, `Montant : ${vue(c).reste} FCFA au plus (reste à payer)`)
+      d.statut = 'validee'
+      const v = versement(c, d.montant, d.moyen, d.reference); d.recu = v.recu
+      return { declaration: d, commande: vue(c), versement: v }
     }
     case 'GET /gestion/journal': {
       role('admin')

@@ -13,7 +13,9 @@ import '../profil/echanges.dart';
 import 'demandes.dart';
 import 'heures.dart';
 import 'livret.dart';
-import 'nos_offres.dart';
+import 'notes.dart';
+import '../cours/theorie.dart';
+import '../cours/panneaux.dart' show montrerContenuFerme;
 import 'vehicule.dart';
 
 class ConduiteHome extends StatelessWidget {
@@ -26,25 +28,16 @@ class ConduiteHome extends StatelessWidget {
     final ouvertes = c.demandes.where((d) => d.enCours).length;
     final acquis = s.content.competences.where((x) => c.competences[x.id] == 2).length;
     final total = s.content.competences.length;
+    final pratique = s.content.chapters.where((x) => x.id == 'pratique').firstOrNull;
     return CScreen(title: 'Conduite', children: [
-      HeroCard(
-        title: 'Permis de conduire',
-        text: 'Vos heures de conduite avec les auto-écoles partenaires de ${App.nom}.',
-        illus: 'ilCarFront',
-        child: Padding(
-          padding: const EdgeInsets.only(top: S.xl),
-          child: Row(children: [
-            Expanded(child: _Jauge(titre: 'Heures de conduite', valeur: '${nombreFr(c.heures)} h', sur: '/ ${c.objectifHeures} h', part: c.heures / c.objectifHeures)),
-            const SizedBox(width: S.xl),
-            Expanded(child: _Jauge(titre: 'Compétences acquises', valeur: '$acquis', sur: '/ $total', part: total == 0 ? 0 : acquis / total, couleur: K.sun)),
-          ]),
-        ),
-      ),
-      const Gap(S.lg),
+      CarteProgression(heures: c.heures, objectifHeures: c.objectifHeures, acquis: acquis, total: total),
+      const Section('Mon apprentissage'),
+      RowTile(illus: 'ilMemo', image: s.image('livret'), title: "Livret d'apprentissage", subtitle: '$acquis compétence${acquis > 1 ? 's' : ''} acquise${acquis > 1 ? 's' : ''} sur $total', onTap: () => ouvrir(context, const Livret())),
       CCard(
         color: K.accent,
         border: K.accent,
         label: 'Commander un véhicule',
+        margin: const EdgeInsets.only(bottom: S.sm),
         onTap: () => ouvrirPleinEcran(context, const VehiculeScreen()),
         child: Row(children: [
           Container(width: 52, height: 52, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)), clipBehavior: Clip.antiAlias, alignment: Alignment.center, child: s.image('vehicule') != null ? ImageRubrique(s.image('vehicule')!, width: 52, height: 52, radius: 16, repli: const AppIcon('ilCarFront', size: 36)) : const AppIcon('ilCarFront', size: 36)),
@@ -59,13 +52,29 @@ class ConduiteHome extends StatelessWidget {
           const AppIcon('chevronRight', size: 20, color: K.ink),
         ]),
       ),
-      const Section('Offres du moment'),
-      RowTile(illus: 'ilMegaphone', image: s.image('offres'), title: 'Nos offres', subtitle: '${App.formule} à ${fcfa(s.prixFormule)}, et les auto-écoles partenaires.', onTap: () => ouvrir(context, const NosOffres())),
+      RowTile(illus: 'ilCalendar', image: s.image('heures'), title: 'Mes heures de conduite', subtitle: '${nombreFr(c.heures)} h sur ${c.objectifHeures} h conseillées', onTap: () => ouvrir(context, const Heures())),
       if (c.demandes.isNotEmpty)
         RowTile(icon: 'calendar', title: 'Mes demandes', subtitle: '$ouvertes demande${ouvertes > 1 ? 's' : ''} en cours', onTap: () => ouvrir(context, const Demandes())),
-      const Section('Mon apprentissage'),
-      RowTile(illus: 'ilMemo', image: s.image('livret'), title: "Livret d'apprentissage", subtitle: 'Les compétences à acquérir, étape par étape', onTap: () => ouvrir(context, const Livret())),
-      RowTile(illus: 'ilCalendar', image: s.image('heures'), title: 'Mes heures de conduite', subtitle: 'Notez chaque leçon et suivez votre total', onTap: () => ouvrir(context, const Heures())),
+      if (pratique != null) ...[
+        const Section('Cours pour la conduite'),
+        for (final l in pratique.lessons)
+          Builder(builder: (_) {
+            final ouvert = s.peutVoirLecon(l.id);
+            return RowTile(
+              icon: ouvert ? 'cours' : 'lock',
+              title: l.titre,
+              subtitle: ouvert ? '${l.minutes} min de lecture' : 'Réservé aux élèves inscrits',
+              onTap: () {
+                if (!ouvert) {
+                  montrerContenuFerme(context, 'leçons', 'chapitre');
+                  return;
+                }
+                s.voirLecon(l.id);
+                ouvrir(context, LeconScreen(id: l.id));
+              },
+            );
+          }),
+      ],
       const Section("Besoin d'aide ?"),
       CCard(
         child: Column(children: [
@@ -89,19 +98,4 @@ class ConduiteHome extends StatelessWidget {
       ),
     ]);
   }
-}
-
-class _Jauge extends StatelessWidget {
-  const _Jauge({required this.titre, required this.valeur, required this.sur, required this.part, this.couleur = K.accent});
-  final String titre, valeur, sur;
-  final double part;
-  final Color couleur;
-  @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(titre, style: T.small.copyWith(color: const Color(0xFFDCE4FF))),
-        const SizedBox(height: 6),
-        Text.rich(TextSpan(text: '$valeur ', style: T.h2.copyWith(color: Colors.white), children: [TextSpan(text: sur, style: T.small.copyWith(color: const Color(0xFFDCE4FF)))])),
-        const SizedBox(height: 6),
-        CProgress(part, color: couleur, background: const Color(0x40FFFFFF)),
-      ]);
 }

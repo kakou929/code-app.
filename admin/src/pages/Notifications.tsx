@@ -1,7 +1,7 @@
 // Notifications envoyées aux élèves : elles apparaissent dans l'appli, onglet Profil.
 import { useState } from 'react'
 import { Eye, Send, Trash2 } from 'lucide-react'
-import { api, dateHeure, TYPES_NOTIF, type AutoEcole, type Eleve, type Notif } from '../api'
+import { api, dateHeure, TYPES_NOTIF, LIBELLE_NOTIF, type AutoEcole, type Eleve, type Notif } from '../api'
 import { useLoad, useAction, Loading, Err, Msg, Modal, PageHead, Table, Confirm, ilYa } from '../ui'
 
 export default function Notifications() {
@@ -16,10 +16,10 @@ export default function Notifications() {
         <button className="btn primary" onClick={() => setNouvelle(true)}><Send size={18} /> Envoyer une notification</button>
       </PageHead>
       <Table rows={data} onRow={setVoir} search={(n) => `${n.titre} ${n.message} ${n.destinataire}`} empty="Aucune notification envoyée"
-        filtres={[{ label: 'Type', options: Object.entries(TYPES_NOTIF), test: (n, v) => n.type === v }, { label: 'Destinataire', options: [['tous', 'Tous les élèves'], ['ecole', 'Une auto-école'], ['eleve', 'Un élève']], test: (n, v) => n.cible === v }]}
+        filtres={[{ label: 'Type', options: Object.entries(LIBELLE_NOTIF), test: (n, v) => n.type === v }, { label: 'Destinataire', options: [['tous', 'Tous les élèves'], ['ecole', 'Une auto-école'], ['eleve', 'Un élève']], test: (n, v) => n.cible === v }]}
         cols={[
           { h: 'Destinataire', c: (n) => n.destinataire, sort: (n) => n.destinataire },
-          { h: 'Type', c: (n) => <span className="badge b-gray">{TYPES_NOTIF[n.type]}</span> },
+          { h: 'Type', c: (n) => <span className="badge b-gray">{LIBELLE_NOTIF[n.type] ?? n.type}</span> },
           { h: 'Titre', c: (n) => <b>{n.titre}</b>, sort: (n) => n.titre },
           { h: 'Lue', c: (n) => <span className={n.destinataires && n.lues === n.destinataires ? 'ok-ico' : 'muted'}>{n.lues} / {n.destinataires}</span> },
           { h: 'Créée', c: (n) => <span title={dateHeure(n.creeLe)}>{ilYa(n.creeLe)}</span>, sort: (n) => n.creeLe },
@@ -37,7 +37,7 @@ function VoirNotif({ n, onClose, onSupprime }: { n: Notif; onClose: () => void; 
   return (
     <Modal title={n.titre} onClose={onClose}>
       <p style={{ whiteSpace: 'pre-wrap', marginTop: 0 }}>{n.message}</p>
-      <p className="muted">{TYPES_NOTIF[n.type]} · {n.destinataire} · envoyée le {dateHeure(n.creeLe)} par {n.parNom} · lue par {n.lues} sur {n.destinataires}</p>
+      <p className="muted">{LIBELLE_NOTIF[n.type] ?? n.type} · {n.destinataire} · envoyée le {dateHeure(n.creeLe)} par {n.parNom} · lue par {n.lues} sur {n.destinataires}</p>
       <Msg msg={msg} />
       <button className="btn danger" onClick={() => setSuppr(true)}><Trash2 size={15} /> Retirer de l'appli</button>
       {suppr ? <Confirm title="Retirer cette notification ?" text="Les élèves ne la verront plus dans l'appli." confirm="Retirer" danger onClose={() => setSuppr(false)} onOk={() => run(async () => { await api(`/gestion/notifications/${n.id}`, 'DELETE'); onSupprime() })} /> : null}
