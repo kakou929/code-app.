@@ -6,9 +6,11 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import '../config.dart';
 import '../content.dart';
+import '../logic/calendrier.dart';
 import '../logic/quiz.dart';
 import '../models.dart';
 import '../services/api.dart';
+import '../services/rappels.dart';
 import '../services/storage.dart';
 
 class Session {
@@ -33,13 +35,13 @@ class SuiviVehicule {
 }
 
 const formulesParDefaut = [
-  Formule('code-conduite', 'Code + conduite', 35000, details: ["Préparation complète au code dans l'appli", 'Leçons de conduite avec une auto-école partenaire']),
+  Formule('code-conduite', 'Code + conduite', 35000, details: ['Formation au code et à la conduite', 'Ouverture et suivi de ton dossier', "Plus rien d'autre à payer à l'auto-école"]),
   Formule('abcde', 'Catégories A, B, C, D et E', 110000, versements: [50000, 30000, 30000], details: ['Toutes les catégories de permis', 'Accès illimité à la formation']),
   Formule('ab', 'Catégories A et B', 85000, details: ['Permis moto et voiture', 'Accès illimité à la formation']),
   Formule('a', 'Catégorie A', 65000, details: ['Permis moto', 'Accès illimité à la formation']),
 ];
 
-const _cle = 'code.v1', _cleSession = 'code.session', _cleEcoles = 'code.ecoles', _cleImages = 'code.images', _cleConfig = 'code.config', _cleCours = 'code.cours', _cleQuestions = 'code.questions';
+const _cle = 'code.v1', _cleSession = 'code.session', _cleEcoles = 'code.ecoles', _cleImages = 'code.images', _cleConfig = 'code.config', _cleCours = 'code.cours', _cleQuestions = 'code.questions', _cleCalendrier = 'code.calendrier';
 
 class AppState extends ChangeNotifier {
   AppState({required this.content, required this.storage, Backend? backend}) : backend = backend ?? Backend.create();
@@ -60,6 +62,10 @@ class AppState extends ChangeNotifier {
 
   /// Numéros et lien des comptes marchands Wave et Orange Money (réglés dans l'espace admin).
   String waveNumero = '', waveLien = '', orangeNumero = '';
+  /// Frais du permis payés en dehors de l'auto-école, affichés sous la formule 35 000 F.
+  int fraisVisite = 21100, fraisPermis = 12500;
+  /// Dates de visite médicale, du code et de la conduite, et où en est l'élève aujourd'hui.
+  CalEtat calendrier = CalEtat.vide;
   /// Paiement automatique ouvert sur le serveur (clés du fournisseur réglées chez l'hébergeur).
   Map<String, bool> paiementAuto = const {'wave': false, 'orange': false};
 
@@ -102,6 +108,9 @@ class AppState extends ChangeNotifier {
     profil = d['profil'] == null ? null : Profil.fromJson(Map<String, dynamic>.from(d['profil']));
     conduite = Conduite.fromJson(d['conduite'] as Map<String, dynamic>?);
     majLe = (d['majLe'] as num?)?.round() ?? 0;
+    final cal = storage.lire<Map<String, dynamic>>(_cleCalendrier);
+    if (cal != null) calendrier = CalEtat.fromJson(cal);
+    unawaited(Rappels.planifier(calendrier, content));
     if (enLigne) {
       final s = storage.lire<Map<String, dynamic>>(_cleSession);
       session = s == null ? null : Session.fromJson(s);
@@ -182,10 +191,33 @@ class AppState extends ChangeNotifier {
       attestations = [for (final x in a) AttestationEleve.fromJson(Map<String, dynamic>.from(x))];
       final no = await _appel('GET', '/moi/notes') as List;
       notes = [for (final x in no) NoteEleve.fromJson(Map<String, dynamic>.from(x))];
+      final cal = await _appel('GET', '/moi/calendrier');
+      if (cal is Map) _appliquerCalendrier(CalEtat.fromJson(Map<String, dynamic>.from(cal)));
       notifyListeners();
     } catch (_) {
       // Hors connexion : on garde ce qui est affiché.
     }
+  }
+
+  void _appliquerCalendrier(CalEtat c) {
+    calendrier = c;
+    storage.ecrire(_cleCalendrier, c.toJson());
+    unawaited(Rappels.planifier(c, content));
+  }
+
+  /// Enregistre les dates : la visite fixe le code (+14 j), le code fixe la conduite (+10 j), sauf date donnée.
+  Future<void> enregistrerCalendrier({String? visite, String? code, String? conduite}) async {
+    if (enLigne && session != null && session!.role == 'eleve') {
+      final r = await _appel('PUT', '/moi/calendrier', {'visite': ?visite, 'code': ?code, 'conduite': ?conduite});
+      _appliquerCalendrier(CalEtat.fromJson(Map<String, dynamic>.from(r as Map)));
+      unawaited(rafraichirEchanges());
+    } else {
+      _appliquerCalendrier(calendrier.avec(visite: visite, code: code, conduite: conduite));
+    }
+    if (calendrier.code != null && profil != null) profil = profil!.copyWithExamen(calendrier.code);
+    _sauver();
+    notifyListeners();
+    unawaited(Rappels.demanderAutorisation());
   }
 
   Future<void> marquerNotificationsLues() async {
@@ -222,6 +254,8 @@ class AppState extends ChangeNotifier {
       waveLien = '${pm['wave']?['lien'] ?? ''}';
       orangeNumero = '${pm['orange']?['numero'] ?? ''}';
     }
+    fraisVisite = (c['fraisVisite'] as num?)?.round() ?? fraisVisite;
+    fraisPermis = (c['fraisPermis'] as num?)?.round() ?? fraisPermis;
     final pa = c['paiementAuto'];
     if (pa is Map) paiementAuto = {'wave': pa['wave'] == true, 'orange': pa['orange'] == true};
     if (c['formules'] is List && (c['formules'] as List).isNotEmpty) {

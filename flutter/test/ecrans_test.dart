@@ -19,6 +19,10 @@ import 'package:code_eleves/theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'helpers.dart';
+import 'package:code_eleves/services/rappels.dart';
+import 'package:code_eleves/screens/programme/programme.dart';
+import 'package:code_eleves/logic/calendrier.dart';
+import 'package:code_eleves/widgets/ouverture.dart';
 
 Future<void> chargerPolices() async {
   for (final famille in ['Inter', 'Outfit']) {
@@ -31,6 +35,7 @@ Future<void> chargerPolices() async {
 }
 
 Future<AppState> demarrer(WidgetTester tester) async {
+  Rappels.enTest = true;
   tester.view.physicalSize = const Size(390 * 2, 844 * 2);
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
@@ -42,7 +47,7 @@ Future<AppState> demarrer(WidgetTester tester) async {
     // Laisse le serveur simulé renvoyer les auto-écoles.
     await Future<void>.delayed(const Duration(milliseconds: 700));
   });
-  await tester.pumpWidget(CodeApp(state: state));
+  await tester.pumpWidget(CodeApp(state: state, ouverture: false));
   await tester.runAsync(() => precacheImage(const AssetImage('assets/images/promo.jpg'), tester.element(find.byType(Scaffold).first)));
   await tester.pump(const Duration(seconds: 1));
   // La plupart des tests partent de l'onglet Code.
@@ -391,5 +396,69 @@ void main() {
     expect(s.accesIllimite, isTrue);
     await capture('14c-paiement-recu');
     await toucher(tester, 'Voir mon reçu');
+  });
+
+  testWidgets('formule 35 000 F détaillée, calendrier et programme du jour, mot de bienvenue', (tester) async {
+    final s = await demarrer(tester);
+    await tester.runAsync(() async {
+      await s.inscription(prenom: 'Fatou', nom: 'Bamba', telephone: '0701020311', motDePasse: 'essai1234', categorie: 'B');
+      await s.rafraichirEchanges();
+    });
+    await tester.pumpAndSettle();
+    expect(s.notifications.any((n) => n.titre == 'Bienvenue sur Ovolant, Fatou !'), isTrue);
+
+    // Détail de la formule.
+    ouvrir(tester.element(find.byType(Scaffold).first), const NosOffres());
+    await tester.pumpAndSettle();
+    expect(find.text("Ce que comprend la formule 35\u202F000 F"), findsOneWidget);
+    expect(find.text('Budget total de ton permis'), findsOneWidget);
+    expect(find.text('68\u202F600 F'), findsOneWidget);
+    expect(find.text("Tu ne paies plus un seul franc à l'auto-école."), findsOneWidget);
+    await tester.ensureVisible(find.text("Ce que comprend la formule 35\u202F000 F"));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -120));
+    await tester.pumpAndSettle();
+    await capture('17-detail-formule');
+    Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
+    await tester.pumpAndSettle();
+
+    // Calendrier : visite aujourd'hui → code dans 14 jours, conduite 10 jours après.
+    expect(find.text('Ta visite médicale est faite ?'), findsOneWidget);
+    final auj = aujourdhui();
+    await tester.runAsync(() => s.enregistrerCalendrier(visite: auj));
+    await tester.pumpAndSettle();
+    expect(s.calendrier.code, ajouterJours(auj, 14));
+    expect(s.calendrier.conduite, ajouterJours(auj, 24));
+    expect(find.text('Jour 1 sur 14 avant le code'), findsOneWidget);
+    await tester.runAsync(() => s.rafraichirEchanges());
+    expect(s.notifications.any((n) => n.titre == 'Tes dates sont à jour'), isTrue);
+    await capture('18-carte-programme');
+
+    ouvrir(tester.element(find.byType(Scaffold).first), const CalendrierScreen());
+    await tester.pumpAndSettle();
+    expect(find.text('2. Examen du code'), findsOneWidget);
+    expect(find.textContaining('dans 14 jours'), findsOneWidget);
+    await capture('19-mon-calendrier');
+    await toucher(tester, 'Voir mon programme du jour');
+    expect(find.text('Tes 15 panneaux du jour'), findsOneWidget);
+    expect(find.text('Tes cours du jour'), findsOneWidget);
+    await capture('20-programme-du-jour');
+    await tester.scrollUntilVisible(find.text('20 h'), 300, scrollable: find.byType(Scrollable).last);
+    expect(find.text('8 h'), findsOneWidget);
+  });
+
+  testWidgets("écran d'ouverture : logo puis le slogan, puis l'appli", (tester) async {
+    tester.view.physicalSize = const Size(390 * 2, 844 * 2);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: Ouverture(duree: Duration(seconds: 2), child: Scaffold(body: Text('Appli')))));
+    await tester.runAsync(() => precacheImage(const AssetImage('assets/images/logo-ovolant-blanc.png'), tester.element(find.byType(Material).first)));
+    await tester.pump(const Duration(milliseconds: 1000));
+    expect(find.text('Le permis rapide et fiable'), findsOneWidget);
+    expect(find.text('Appli'), findsNothing);
+    await capture('00-ouverture');
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.text('Appli'), findsOneWidget);
   });
 }

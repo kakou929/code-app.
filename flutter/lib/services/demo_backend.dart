@@ -6,6 +6,7 @@ import '../content.dart';
 import 'api.dart';
 import '../logic/trajet.dart';
 import '../state/app_state.dart' show formulesParDefaut;
+import '../logic/calendrier.dart';
 
 class DemoBackend implements Backend {
   final _users = <Map<String, dynamic>>[];
@@ -19,6 +20,7 @@ class DemoBackend implements Backend {
   final _notifs = <String, List<Map<String, dynamic>>>{};
   int _recus = 0;
   final _enLigne = <String, Map<String, dynamic>>{};
+  final _calendriers = <String, Map<String, dynamic>>{};
 
   static const _formules = {
     'code-conduite': ('Code + conduite', 35000, <int>[]),
@@ -89,6 +91,7 @@ class DemoBackend implements Backend {
         final u = {'id': _uid(), 'role': 'eleve', 'prenom': '${b['prenom']}'.trim(), 'nom': '${b['nom']}'.trim(), 'telephone': t,
           'categorie': b['categorie'] ?? 'B', 'autoEcoleId': null, 'dateExamen': null, 'creeLe': _now(), 'acces': false, 'mdp': b['motDePasse']};
         _users.add(u);
+        _notifs.putIfAbsent(u['id'] as String, () => []).add({'id': _uid(), 'titre': 'Bienvenue sur Ovolant, ${u['prenom']} !', 'message': "Ton compte est prêt. Après ta visite médicale, renseigne sa date dans « Mon calendrier » : nous calculons tes dates d'examen et t'envoyons chaque jour ton programme pour réussir le code puis la conduite.", 'type': 'bienvenue', 'creeLe': _now(), 'lu': false});
         final j = _uid();
         _jetons[j] = u['id'] as String;
         return {'jeton': j, 'utilisateur': _pub(u)};
@@ -184,6 +187,25 @@ class DemoBackend implements Backend {
           n['lu'] = true;
         }
         return {'ok': true};
+      case 'GET /moi/calendrier':
+        final u = need();
+        return CalEtat.fromJson(Map<String, dynamic>.from(_calendriers[u['id']] ?? const {})).toJsonComplet();
+      case 'PUT /moi/calendrier':
+        final u = need();
+        for (final k in ['visite', 'code', 'conduite']) {
+          final v = b[k];
+          if (v != null && !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch('$v')) throw const ApiError('Date attendue au format AAAA-MM-JJ', 400);
+        }
+        final avant = CalEtat.fromJson(Map<String, dynamic>.from(_calendriers[u['id']] ?? const {}));
+        final c = avant.avec(visite: b['visite'], code: b['code'], conduite: b['conduite']);
+        _calendriers[u['id'] as String] = c.toJson();
+        String fr(String? j) => j == null ? '' : '${j.substring(8, 10)}/${j.substring(5, 7)}/${j.substring(0, 4)}';
+        final txt = [if (c.visite != null) 'visite médicale le ${fr(c.visite)}', if (c.code != null) 'code le ${fr(c.code)}', if (c.conduite != null) 'conduite le ${fr(c.conduite)}'].join(', ');
+        _notifs.putIfAbsent(u['id'] as String, () => []).add({'id': _uid(), 'titre': 'Tes dates sont à jour', 'message': 'Ton calendrier est enregistré : $txt. Tu recevras ton programme chaque jour.', 'type': 'calendrier', 'creeLe': _now(), 'lu': false});
+        if (c.phase == 'code' || c.phase == 'conduite') {
+          _notifs[u['id'] as String]!.add({'id': _uid(), 'titre': c.titre, 'message': 'Ton programme du jour est prêt : 15 panneaux à revoir et 3 cours toutes les 4 heures.', 'type': 'programme', 'creeLe': _now(), 'lu': false});
+        }
+        return c.toJsonComplet();
       case 'GET /moi/notes':
         need();
         return [

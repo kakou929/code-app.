@@ -241,6 +241,7 @@ class Profil {
         autoEcoleId: j['autoEcoleId'], dateExamen: j['dateExamen']);
   Json toJson() => {'prenom': prenom, 'nom': nom, 'telephone': telephone, 'categorie': categorie, 'autoEcoleId': autoEcoleId, 'dateExamen': dateExamen};
   String get initiales => '${prenom.isEmpty ? '' : prenom[0]}${nom.isEmpty ? '' : nom[0]}'.toUpperCase();
+  Profil copyWithExamen(String? d) => Profil(prenom: prenom, nom: nom, telephone: telephone, categorie: categorie, autoEcoleId: autoEcoleId, dateExamen: d);
 }
 
 enum TypeDemande { inscription, lecon, vehicule }

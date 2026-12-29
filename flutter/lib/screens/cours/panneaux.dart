@@ -282,7 +282,10 @@ class CartePanneau extends StatelessWidget {
   final Sign sign;
   final bool ouvert, vu;
 
-  void _agrandir(BuildContext context) => showModalBottomSheet<void>(
+  void _agrandir(BuildContext context) => agrandir(context, sign);
+
+  /// Le panneau en grand, avec son explication (aussi utilisé par le programme du jour).
+  static Future<void> agrandir(BuildContext context, Sign sign) => showModalBottomSheet<void>(
         context: context,
         useRootNavigator: true,
         isScrollControlled: true,

@@ -17,6 +17,7 @@ import 'notes.dart';
 import '../cours/theorie.dart';
 import '../cours/panneaux.dart' show montrerContenuFerme;
 import 'vehicule.dart';
+import '../programme/programme.dart';
 
 class ConduiteHome extends StatelessWidget {
   const ConduiteHome({super.key});
@@ -30,6 +31,7 @@ class ConduiteHome extends StatelessWidget {
     final total = s.content.competences.length;
     final pratique = s.content.chapters.where((x) => x.id == 'pratique').firstOrNull;
     return CScreen(title: 'Conduite', children: [
+      if (s.calendrier.renseigne) const CarteProgramme(),
       CarteProgression(heures: c.heures, objectifHeures: c.objectifHeures, acquis: acquis, total: total),
       const Section('Mon apprentissage'),
       RowTile(vignette: 'livret', image: s.image('livret'), title: "Livret d'apprentissage", subtitle: '$acquis compétence${acquis > 1 ? 's' : ''} acquise${acquis > 1 ? 's' : ''} sur $total', onTap: () => ouvrir(context, const Livret())),

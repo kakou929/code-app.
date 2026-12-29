@@ -13,6 +13,7 @@ import 'quiz.dart';
 import 'series.dart';
 import 'stats.dart';
 import 'theorie.dart';
+import '../programme/programme.dart';
 
 class CoursHome extends StatelessWidget {
   const CoursHome({super.key});
@@ -41,6 +42,7 @@ class CoursHome extends StatelessWidget {
             )
           : null,
       children: [
+        if (s.connecte || !s.enLigne) const CarteProgramme(),
         const Section('Quiz et entraînement'),
         RowTile(
           vignette: 'examen', image: s.image('examen'),

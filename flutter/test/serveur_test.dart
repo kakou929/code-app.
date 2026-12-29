@@ -13,6 +13,7 @@ import 'package:code_eleves/services/storage.dart';
 import 'package:code_eleves/state/app_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'helpers.dart';
+import 'package:code_eleves/logic/calendrier.dart';
 
 void main() {
   final url = Platform.environment['SERVEUR_URL'] ?? '';
@@ -187,7 +188,7 @@ void main() {
     await api.call('POST', '/gestion/messages/$moi', body: {'texte': 'Bonjour, nous vous rappelons.'}, jeton: ja);
     await api.call('POST', '/gestion/attestations', body: {'eleveId': moi, 'categorie': 'B', 'heures': 20, 'lecons': 15}, jeton: ja);
     await s.rafraichirEchanges();
-    expect(s.notificationsNonLues, 1);
+    expect(s.notificationsNonLues, 2); // le mot de bienvenue et la notification de l'équipe
     expect(s.messagesNonLus, 1);
     expect(s.attestations.single.numero, startsWith('OVO-ATT-'));
     await s.marquerNotificationsLues();
@@ -235,4 +236,25 @@ void main() {
     expect(s.moyenneNotes, 15.5);
     await s.supprimerCompte();
   }, skip: skip, timeout: const Timeout(Duration(seconds: 60)));
+
+  test('calendrier : visite médicale renseignée dans l\'appli, dates calculées par le serveur, vues et corrigées par l\'admin', () async {
+    final api = HttpBackend(url);
+    final s = AppState(content: contenu(), storage: Storage(), backend: api);
+    await s.charger();
+    final tel = '05${DateTime.now().millisecondsSinceEpoch % 100000000}'.padRight(10, '0');
+    await s.inscription(prenom: 'Koné', nom: 'Awa', telephone: tel, motDePasse: 'essai1234', categorie: 'B');
+    final auj = aujourdhui();
+    await s.enregistrerCalendrier(visite: auj);
+    expect((s.calendrier.code, s.calendrier.conduite, s.calendrier.phase), (ajouterJours(auj, 14), ajouterJours(auj, 24), 'code'));
+    await s.rafraichirEchanges();
+    expect(s.notifications.map((n) => n.titre), containsAll(['Bienvenue sur Ovolant, Koné !', 'Tes dates sont à jour']));
+    final admin = await api.call('POST', '/auth/connexion', body: {'telephone': Platform.environment['ADMIN_TELEPHONE'], 'motDePasse': Platform.environment['ADMIN_MOT_DE_PASSE']});
+    final cal = (await api.call('GET', '/gestion/calendrier', jeton: admin['jeton']) as List).firstWhere((l) => l['telephone'] == tel);
+    expect(cal['code'], ajouterJours(auj, 14));
+    final alertes = await api.call('GET', '/gestion/alertes', jeton: admin['jeton']) as List;
+    expect(alertes.any((a) => a['eleve'] == 'Koné Awa'), isTrue);
+    await api.call('PUT', '/gestion/calendrier/${cal['eleveId']}', body: {'code': ajouterJours(auj, 16)}, jeton: admin['jeton']);
+    await s.rafraichirEchanges();
+    expect((s.calendrier.code, s.calendrier.conduite), (ajouterJours(auj, 16), ajouterJours(auj, 26)));
+  }, skip: skip);
 }

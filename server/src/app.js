@@ -16,8 +16,9 @@ import { validate, rules, ValidationError } from './validate.js';
 import { installerExtras } from './extras.js';
 import { installerSuivi, notifierEleve } from './suivi.js';
 import { installerPaiementAuto } from './paiement-auto.js';
+import { installerCalendrier, etatCalendrier } from './calendrier.js';
 
-const now = () => new Date().toISOString();
+const maintenant = () => new Date().toISOString();
 const tel = (v) => {
   const d = String(v ?? '').replace(/\D/g, '');
   return d.length === 13 && d.startsWith('225') ? d.slice(3) : d;
@@ -62,7 +63,7 @@ const signatureOk = (buf, type) => (type === 'image/jpeg' && buf[0] === 0xff && 
   || (type === 'image/webp' && buf.subarray(0, 4).toString() === 'RIFF' && buf.subarray(8, 12).toString() === 'WEBP');
 /** Formules proposées dans l'appli. versements : paiement en plusieurs fois possible (premier versement d'abord). */
 export const FORMULES = [
-  { id: 'code-conduite', nom: 'Code + conduite', prix: 35000, details: ['Préparation complète au code dans l\'appli', 'Leçons de conduite avec une auto-école partenaire'] },
+  { id: 'code-conduite', nom: 'Code + conduite', prix: 35000, details: ['Formation au code et à la conduite', 'Ouverture et suivi de ton dossier', 'Plus rien d\'autre à payer à l\'auto-école'] },
   { id: 'abcde', nom: 'Catégories A, B, C, D et E', prix: 110000, versements: [50000, 30000, 30000], details: ['Toutes les catégories de permis', 'Accès illimité à la formation'] },
   { id: 'ab', nom: 'Catégories A et B', prix: 85000, details: ['Permis moto et voiture', 'Accès illimité à la formation'] },
   { id: 'a', nom: 'Catégorie A', prix: 65000, details: ['Permis moto', 'Accès illimité à la formation'] },
@@ -129,7 +130,8 @@ const ecoleSchema = {
   },
 };
 
-export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, staticDir = null, adminDir = null, forceHttps = false, paiement = { publicUrl: '', wave: null, cinetpay: null }, fetchImpl = fetch }) {
+export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, staticDir = null, adminDir = null, forceHttps = false, paiement = { publicUrl: '', wave: null, cinetpay: null }, fetchImpl = fetch, now: horloge = null }) {
+  const now = horloge ?? maintenant;
   const app = express();
   if (trustProxy) app.set('trust proxy', trustProxy);
   app.disable('x-powered-by');
@@ -172,6 +174,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   // ——— Public ———
   app.get('/api/sante', (_req, res) => res.json({ ok: true }));
   app.get('/api/config', (_req, res) => res.json({ telephoneAide: db().config.telephoneAide ?? '', emailAide: db().config.emailAide ?? '', lienPaiement: db().config.lienPaiement ?? '', prixFormule: db().config.prixFormule ?? 35000, formules: formules(), prixPriseEnCharge: db().config.prixPriseEnCharge ?? 1000, prixKm: db().config.prixKm ?? 300,
+    fraisVisite: db().config.fraisVisite ?? 21100, fraisPermis: db().config.fraisPermis ?? 12500,
     paiement: { wave: { numero: db().config.waveNumero ?? '', lien: db().config.waveLien ?? '' }, orange: { numero: db().config.orangeNumero ?? '' } }, paiementAuto: auto?.actif ?? { wave: false, orange: false } }));
 
   // ——— Cours de théorie : modifiables depuis l'espace admin, sinon ceux livrés avec l'appli ———
@@ -262,6 +265,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
     const user = await store.update((data) => {
       const u = { id: randomUUID(), role: 'eleve', prenom: b.prenom, nom: b.nom, telephone, categorie: b.categorie ?? 'B', motDePasse: hashPassword(b.motDePasse), actif: true, creeLe: now() };
       data.utilisateurs.push(u);
+      notifierEleve(data, now, u.id, `Bienvenue sur Ovolant, ${b.prenom} !`, "Ton compte est prêt. Après ta visite médicale, renseigne sa date dans « Mon calendrier » : nous calculons tes dates d'examen et t'envoyons chaque jour ton programme pour réussir le code puis la conduite.", 'bienvenue');
       return u;
     });
     res.status(201).json({ jeton: signToken(user, jwtSecret), utilisateur: publicUser(user) });
@@ -448,6 +452,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   const monEcole = (req) => (req.user.role === 'ecole' ? moi(req).autoEcoleId : null);
   extras = installerExtras(app, { store, db, now, journal, moi, monEcole, listeImages: () => listeImages() });
   installerSuivi(app, { store, db, now, journal, moi, monEcole, commandeVue, enregistrerVersement: (...a) => enregistrerVersement(...a) });
+  installerCalendrier(app, { store, db, now, journal, monEcole });
   auto = installerPaiementAuto(app, { store, db, now, journal, commandeVue, enregistrerVersement: (...a) => enregistrerVersement(...a), reglages: paiement, fetchImpl });
 
   /** Courbes du tableau de bord : 14 derniers jours et répartition de la préparation. */
@@ -483,6 +488,8 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
       messagesNonLus: (() => { const ids = new Set(eleves.map((u) => u.id)); return (db().messages ?? []).filter((m) => m.de === 'eleve' && !m.lu && ids.has(m.eleveId)).length; })(),
       attestations: (db().attestations ?? []).filter((x) => eleves.some((u) => u.id === x.eleveId)).length,
       paiementsDeclares: e ? null : db().commandes.reduce((s, c) => s + (c.declarations ?? []).filter((d) => d.statut === 'a_verifier').length, 0),
+      examens7Jours: (() => { const a = now().slice(0, 10); return eleves.reduce((s, u) => { const c = etatCalendrier(u.calendrier, a); return s + [c.joursAvantCode, c.joursAvantConduite].filter((j) => j !== null && j >= 0 && j <= 7).length; }, 0); })(),
+      alertesNonLues: (db().alertes ?? []).filter((x) => !x.lue && (!e || x.autoEcoleId === e)).length,
       noteMoyenne: (() => { const ids = new Set(eleves.map((u) => u.id)); const l = (db().notes ?? []).filter((n) => ids.has(n.eleveId)); return l.length ? Math.round((l.reduce((a, n) => a + n.note, 0) / l.length) * 10) / 10 : null; })(),
       ...series(eleves, e ? null : db().commandes, resumes),
       dernieresDemandes: dem.sort((a, b) => b.creeLe.localeCompare(a.creeLe)).slice(0, 5).map((d) => ({ id: d.id, type: d.type, statut: d.statut, date: d.date, creneau: d.creneau, autoEcole: db().autoEcoles.find((a) => a.id === d.autoEcoleId)?.nom ?? '', eleve: (() => { const u = db().utilisateurs.find((x) => x.id === d.eleveId); return u ? `${u.prenom} ${u.nom}` : ''; })() })),
@@ -609,6 +616,8 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
       prixFormule: rules.int(0, 5_000_000, { required: false }),
       prixPriseEnCharge: rules.int(0, 1_000_000, { required: false }),
       prixKm: rules.int(0, 100_000, { required: false }),
+      fraisVisite: rules.int(0, 1_000_000, { required: false }),
+      fraisPermis: rules.int(0, 1_000_000, { required: false }),
       waveNumero: (v) => (v === '' || v === undefined ? v : rules.phoneCI()(v)),
       waveLien: lienOk,
       orangeNumero: (v) => (v === '' || v === undefined ? v : rules.phoneCI()(v)),
@@ -620,6 +629,8 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
       if (b.prixFormule !== undefined) data.config.prixFormule = b.prixFormule;
       if (b.prixPriseEnCharge !== undefined) data.config.prixPriseEnCharge = b.prixPriseEnCharge;
       if (b.prixKm !== undefined) data.config.prixKm = b.prixKm;
+      if (b.fraisVisite !== undefined) data.config.fraisVisite = b.fraisVisite;
+      if (b.fraisPermis !== undefined) data.config.fraisPermis = b.fraisPermis;
       if (b.waveNumero !== undefined) data.config.waveNumero = b.waveNumero ? tel(b.waveNumero) : '';
       if (b.waveLien !== undefined) data.config.waveLien = b.waveLien;
       if (b.orangeNumero !== undefined) data.config.orangeNumero = b.orangeNumero ? tel(b.orangeNumero) : '';

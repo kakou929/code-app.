@@ -1,5 +1,6 @@
 import { createApp } from './app.js';
 import { reglagesPaiement } from './paiement-auto.js';
+import { tickCalendrier } from './calendrier.js';
 import { createStore } from './store.js';
 import { hashPassword } from './auth.js';
 import { randomUUID } from 'node:crypto';
@@ -35,6 +36,10 @@ const server = app.listen(port, () => console.log(`API Code sur le port ${port} 
 const sauvegarde = () => store.sauvegarder().then((n) => console.log(`Sauvegarde ${n}`)).catch((e) => console.error('Sauvegarde impossible', e));
 sauvegarde();
 const timer = setInterval(sauvegarde, 24 * 60 * 60 * 1000);
+// Programme du jour et jour des examens : vérifié tous les quarts d'heure, envoyé une fois par jour et par élève.
+const calendrier = () => tickCalendrier(store).catch((e) => console.error('Calendrier', e));
+calendrier();
+const timerCal = setInterval(calendrier, 15 * 60 * 1000);
 for (const sig of ['SIGTERM', 'SIGINT']) {
-  process.on(sig, () => { clearInterval(timer); server.close(async () => { await store.flush(); process.exit(0); }); });
+  process.on(sig, () => { clearInterval(timer); clearInterval(timerCal); server.close(async () => { await store.flush(); process.exit(0); }); });
 }

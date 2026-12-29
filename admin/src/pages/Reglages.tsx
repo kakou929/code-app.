@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, telFr } from '../api'
 import { useAction, Msg, PageHead } from '../ui'
 
-type Config = { telephoneAide: string; emailAide: string; lienPaiement: string; prixFormule: number; prixPriseEnCharge?: number; prixKm?: number; paiement?: { wave: { numero: string; lien: string }; orange: { numero: string } } }
+type Config = { telephoneAide: string; emailAide: string; lienPaiement: string; prixFormule: number; prixPriseEnCharge?: number; prixKm?: number; fraisVisite?: number; fraisPermis?: number; paiement?: { wave: { numero: string; lien: string }; orange: { numero: string } } }
 
 export default function Reglages() {
   const [tel, setTel] = useState('')
@@ -14,9 +14,11 @@ export default function Reglages() {
   const [waveNum, setWaveNum] = useState('')
   const [waveLien, setWaveLien] = useState('')
   const [orangeNum, setOrangeNum] = useState('')
+  const [visite, setVisite] = useState('21100')
+  const [permis, setPermis] = useState('12500')
   const a = useAction()
   useEffect(() => {
-    api<Config>('/config').then((c) => { setTel(c.telephoneAide ? telFr(c.telephoneAide) : ''); setMail(c.emailAide); setLien(c.lienPaiement ?? ''); setPrix(String(c.prixFormule ?? 35000)); setPrise(String(c.prixPriseEnCharge ?? 1000)); setParKm(String(c.prixKm ?? 300)); setWaveNum(c.paiement?.wave.numero ? telFr(c.paiement.wave.numero) : ''); setWaveLien(c.paiement?.wave.lien ?? ''); setOrangeNum(c.paiement?.orange.numero ? telFr(c.paiement.orange.numero) : '') }).catch(() => undefined)
+    api<Config>('/config').then((c) => { setTel(c.telephoneAide ? telFr(c.telephoneAide) : ''); setMail(c.emailAide); setLien(c.lienPaiement ?? ''); setPrix(String(c.prixFormule ?? 35000)); setPrise(String(c.prixPriseEnCharge ?? 1000)); setParKm(String(c.prixKm ?? 300)); setWaveNum(c.paiement?.wave.numero ? telFr(c.paiement.wave.numero) : ''); setWaveLien(c.paiement?.wave.lien ?? ''); setOrangeNum(c.paiement?.orange.numero ? telFr(c.paiement.orange.numero) : ''); setVisite(String(c.fraisVisite ?? 21100)); setPermis(String(c.fraisPermis ?? 12500)) }).catch(() => undefined)
   }, [])
   return (
     <>
@@ -29,6 +31,11 @@ export default function Reglages() {
         <label>Prix de la formule (FCFA)<input id="prixFormule" inputMode="numeric" value={prix} onChange={(e) => setPrix(e.target.value.replace(/\D/g, ''))} /></label>
         <label>Lien de paiement<input id="lienPaiement" type="url" value={lien} onChange={(e) => setLien(e.target.value.trim())} placeholder="https://…" /></label>
         <p className="muted" style={{ margin: 0 }}>L'adresse de votre page de paiement (Wave, Orange Money, MTN MoMo, banque…), commençant par https://. Elle active le bouton Payer de la page « Nos offres ». Laissez vide pour le griser.</p>
+        <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
+          <label style={{ flex: 1, minWidth: 180 }}>Visite médicale (FCFA)<input inputMode="numeric" value={visite} onChange={(e) => setVisite(e.target.value.replace(/\D/g, ''))} /></label>
+          <label style={{ flex: 1, minWidth: 180 }}>Retrait du permis (FCFA)<input inputMode="numeric" value={permis} onChange={(e) => setPermis(e.target.value.replace(/\D/g, ''))} /></label>
+        </div>
+        <p className="muted" style={{ margin: 0 }}>Frais payés en dehors de l'auto-école, affichés sous la formule dans l'appli avec le total du permis.</p>
         <h2 style={{ margin: '8px 0 0', fontSize: 17 }}>Wave et Orange Money</h2>
         <div className="grid2" style={{ gap: 12 }}>
           <label>Numéro marchand Wave<input id="waveNum" inputMode="tel" value={waveNum} onChange={(e) => setWaveNum(e.target.value)} placeholder="07 00 00 00 00" /></label>
@@ -44,7 +51,7 @@ export default function Reglages() {
         </div>
         <p className="muted" style={{ margin: 0 }}>Prix du trajet = prise en charge + prix par km × distance, arrondi à la centaine. Exemple pour 5 km : {(Math.ceil((Number(prise || 0) + 5 * Number(parKm || 0)) / 100) * 100).toLocaleString('fr-FR')} FCFA.</p>
         <Msg msg={a.msg} />
-        <button className="btn accent" style={{ justifySelf: 'start' }} disabled={a.busy} onClick={() => a.run(() => api('/gestion/config', 'PUT', { telephoneAide: tel.replace(/\D/g, ''), emailAide: mail, lienPaiement: lien, prixFormule: Number(prix || 0), prixPriseEnCharge: Number(prise || 0), prixKm: Number(parKm || 0), waveNumero: waveNum.replace(/\D/g, ''), waveLien, orangeNumero: orangeNum.replace(/\D/g, '') }), 'Réglages enregistrés. L\'appli les prendra à sa prochaine ouverture.')}>Enregistrer</button>
+        <button className="btn accent" style={{ justifySelf: 'start' }} disabled={a.busy} onClick={() => a.run(() => api('/gestion/config', 'PUT', { telephoneAide: tel.replace(/\D/g, ''), emailAide: mail, lienPaiement: lien, prixFormule: Number(prix || 0), prixPriseEnCharge: Number(prise || 0), prixKm: Number(parKm || 0), fraisVisite: Number(visite || 0), fraisPermis: Number(permis || 0), waveNumero: waveNum.replace(/\D/g, ''), waveLien, orangeNumero: orangeNum.replace(/\D/g, '') }), 'Réglages enregistrés. L\'appli les prendra à sa prochaine ouverture.')}>Enregistrer</button>
       </div>
     </>
   )

@@ -12,6 +12,7 @@ import '../../widgets/ui.dart';
 import 'offres.dart';
 import 'paiement.dart';
 import '../../models.dart';
+import '../offres/detail_formule.dart';
 
 /// Vrai si [lien] est une adresse https utilisable pour payer.
 bool lienPaiementOk(String lien) => RegExp(r'^https://\S+$').hasMatch(lien);
@@ -40,6 +41,7 @@ List<Widget> contenuOffres(BuildContext context, {bool avecImage = true, Key? cl
           padding: const EdgeInsets.only(bottom: S.lg),
           child: RowTile(icon: 'doc', title: 'Ma formule : ${s.commandeEnCours!.formule}', subtitle: 'Paiements, échéancier et reçus', onTap: () => ouvrir(context, const PaiementScreen())),
         ),
+      const DetailFormule(),
       KeyedSubtree(key: cleFormules, child: Section('Inscription à la promotion ${fcfa(principale.prix)}')),
       const InscriptionPromo(),
       const Gap(S.lg),

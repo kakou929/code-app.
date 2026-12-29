@@ -1,7 +1,8 @@
-import { Award, ClipboardList, GraduationCap, Building2, MessageSquareText, UsersRound, Trophy, Clock, Wallet, Megaphone, Star } from 'lucide-react'
+import { Award, CalendarDays, ClipboardList, GraduationCap, Building2, MessageSquareText, UsersRound, Trophy, Clock, Wallet, Megaphone, Star } from 'lucide-react'
 import { dateFr, duree, fcfa, type Resume } from '../api'
 import { useLoad, Loading, Err, Stat, Table, Statut, PageHead } from '../ui'
 import type { PageProps } from '../App'
+import { Alertes } from './Calendrier'
 
 export default function Tableau({ session, go }: PageProps) {
   const { data, error, reload } = useLoad<Resume>('/gestion/resume')
@@ -25,7 +26,9 @@ export default function Tableau({ session, go }: PageProps) {
         {data.paiementsDeclares != null ? <Stat icon={<Wallet size={18} />} label="Paiements à vérifier" value={data.paiementsDeclares} hint="Wave et Orange Money déclarés par les élèves" /> : null}
         <Stat icon={<Star size={18} />} label="Moyenne des notes" value={data.noteMoyenne != null ? `${String(data.noteMoyenne).replace('.', ',')}/20` : '—'} hint="Notes données aux élèves" />
         <Stat icon={<Award size={18} />} label="Attestations délivrées" value={data.attestations ?? 0} hint="Formations terminées" />
+        <Stat icon={<CalendarDays size={18} />} label="Examens dans les 7 jours" value={data.examens7Jours ?? 0} hint="Code et conduite, selon le calendrier" />
       </div>
+      <Alertes max={4} />
       <div className="grid2">
         {data.inscriptionsParJour ? <Barres titre="Inscriptions, 14 derniers jours" points={data.inscriptionsParJour.map((p) => ({ label: jourCourt(p.jour), tip: jourLong(p.jour), valeur: p.n }))} format={(n) => `${n} élève${n > 1 ? 's' : ''}`} /> : null}
         {data.encaissementsParJour ? <Barres titre="Encaissements, 14 derniers jours" points={data.encaissementsParJour.map((p) => ({ label: jourCourt(p.jour), tip: jourLong(p.jour), valeur: p.n }))} format={fcfa} /> : null}

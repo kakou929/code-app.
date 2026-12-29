@@ -15,6 +15,7 @@ import 'releve.dart';
 import '../conduite/notes.dart';
 import '../conduite/nos_offres.dart';
 import '../conduite/paiement.dart';
+import '../programme/programme.dart';
 
 class ProfilHome extends StatefulWidget {
   const ProfilHome({super.key});
@@ -96,6 +97,8 @@ class _ProfilHomeState extends State<ProfilHome> {
           if (s.attestations.isNotEmpty) AttestationsListe(attestations: s.attestations),
         ],
         const Section('Ma progression'),
+        RowTile(icon: 'calendar', title: 'Mon calendrier', subtitle: s.calendrier.renseigne ? [if (s.calendrier.code != null) 'Code le ${dateFr(s.calendrier.code!)}', if (s.calendrier.conduite != null) 'conduite le ${dateFr(s.calendrier.conduite!)}'].join(', ') : 'Visite médicale, code et conduite', onTap: () => ouvrir(context, const CalendrierScreen())),
+        if (s.calendrier.programmeActif) RowTile(icon: 'cours', title: 'Programme du jour', subtitle: s.calendrier.titre, onTap: () => ouvrir(context, const ProgrammeScreen())),
         RowTile(vignette: 'stats', title: 'Mon relevé', subtitle: 'Résultats, temps passé, panneaux et leçons vus', onTap: () => ouvrir(context, const ReleveScreen())),
         if (s.enLigne)
           RowTile(vignette: 'notes', image: s.image('notes'), title: 'Mes notes', subtitle: s.moyenneNotes == null ? 'Données par votre moniteur après vos leçons' : 'Moyenne ${noteFr(s.moyenneNotes!)}/20 sur ${s.notes.length} note${s.notes.length > 1 ? 's' : ''}', onTap: () => ouvrir(context, const MesNotes())),

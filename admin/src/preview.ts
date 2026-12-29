@@ -15,6 +15,32 @@ const jour = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); 
 const ilYa = (h: number) => new Date(Date.now() - h * 3600000).toISOString()
 let seq = 100
 const uid = () => `d${seq++}`
+// Calendrier des examens (aperçu) : mêmes règles que le serveur.
+const ajJ = (j: string, n: number) => new Date(Date.parse(`${j}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10)
+const ecartJ = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000)
+const etatCal = (c: Any) => {
+  const a = now().slice(0, 10)
+  const r: Any = { visite: c?.visite ?? null, code: c?.code ?? null, conduite: c?.conduite ?? null, phase: null, jour: null, total: null, joursAvantCode: c?.code ? ecartJ(a, c.code) : null, joursAvantConduite: c?.conduite ? ecartJ(a, c.conduite) : null }
+  if (r.code && r.joursAvantCode >= 1 && r.joursAvantCode <= 14) Object.assign(r, { phase: 'code', total: 14, jour: 15 - r.joursAvantCode })
+  else if (r.code && r.joursAvantCode === 0) Object.assign(r, { phase: 'jour-code', total: 10, jour: 1 })
+  else if (r.conduite && r.joursAvantConduite >= 1 && r.joursAvantConduite <= 10) Object.assign(r, { phase: 'conduite', total: 10, jour: 11 - r.joursAvantConduite })
+  else if (r.conduite && r.joursAvantConduite === 0) r.phase = 'jour-conduite'
+  return r
+}
+const calendriers: Record<string, Any> = {}
+let calSeme = false
+const semerCal = () => {
+  if (calSeme) return; calSeme = true
+  const a = now().slice(0, 10)
+  const el = db.users.filter((x) => x.role === 'eleve')
+  const plan = [[-3, 'dates'], [-14, 'jour-code'], [-20, null], [-23, 'jour-conduite']] as const
+  el.slice(0, 4).forEach((x, i) => {
+    const v = ajJ(a, plan[i][0]); calendriers[x.id] = { visite: v, code: ajJ(v, 14), conduite: ajJ(v, 24) }
+    const t = plan[i][1]
+    if (t) alertes.push({ id: uid(), type: t, eleve: `${x.prenom} ${x.nom}`, message: t === 'dates' ? `Dates renseignées par l'élève : visite médicale le ${v.split('-').reverse().join('/')}, code le ${ajJ(v, 14).split('-').reverse().join('/')}.` : t === 'jour-code' ? "Examen du code aujourd'hui." : "Examen de conduite aujourd'hui.", creeLe: now(), lue: false })
+  })
+}
+const alertes: Any[] = []
 const fail = (status: number, erreur: string, code?: string): never => { throw { status, erreur, code } }
 const mdpProvisoire = () => Array.from({ length: 3 }, () => Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('')).join('-')
 
@@ -100,7 +126,7 @@ const db = {
     { at: ilYa(20), par: 'u-supp', action: 'demande confirmee', cible: 'd3' },
     { at: ilYa(48), par: 'u-admin', action: 'membre ajouté (support)', cible: 'u-supp' },
   ] as Any[],
-  config: { telephoneAide: '2250788005332', emailAide: '', lienPaiement: '', prixFormule: 35000, prixPriseEnCharge: 1000, prixKm: 300, paiement: { wave: { numero: '', lien: '' }, orange: { numero: '' } } } as Any,
+  config: { telephoneAide: '2250788005332', emailAide: '', lienPaiement: '', prixFormule: 35000, prixPriseEnCharge: 1000, prixKm: 300, fraisVisite: 21100, fraisPermis: 12500, paiement: { wave: { numero: '', lien: '' }, orange: { numero: '' } } } as Any,
   notes: [
     { id: 'no1', eleveId: 'e0', note: 14, sur: 20, domaine: 'conduite', commentaire: 'Bonne maîtrise du volant. Regarder plus souvent les rétroviseurs.', moniteurId: 'mon1', par: 'u-ecole', parNom: 'Auto-école Lagune', le: ilYa(30) },
     { id: 'no2', eleveId: 'e0', note: 11.5, sur: 20, domaine: 'manoeuvres', commentaire: 'Le créneau est encore hésitant.', moniteurId: 'mon2', par: 'u-ecole', parNom: 'Auto-école Lagune', le: ilYa(80) },
@@ -171,6 +197,7 @@ export function previewApi(path: string, method: string, b: B, token: string | n
   const [, , res, id, sub] = chemin.split('/')
   const k = `${method} ${chemin.startsWith('/gestion') ? `/gestion/${res}${id ? (sub ? '/:id/' + sub : '/:id') : ''}` : chemin}`
 
+  semerCal()
   switch (k) {
     case 'POST /auth/connexion': {
       const t = String(b?.telephone ?? '').replace(/\D/g, '')
@@ -197,6 +224,23 @@ export function previewApi(path: string, method: string, b: B, token: string | n
       const il = (h: number) => new Date(Date.now() - h * 3600_000).toISOString()
       return { actif: { wave: true, orange: true }, liste: ex.map((u, i) => ({ ref: `OVOEXEMPLE${i + 1}`, moyen: i % 2 ? 'orange' : 'wave', montant: i === 2 ? 35000 : 50000, statut: i === 1 ? 'en_attente' : 'paye', creeLe: il(i * 5 + 1), payeLe: i === 1 ? null : il(i * 5), recu: i === 1 ? null : `OVO-2026-0010${i}`, motif: null, eleve: `${u.prenom} ${u.nom}` })) }
     }
+    case 'GET /gestion/calendrier': {
+      const u = role('admin', 'gestionnaire', 'support', 'ecole'); const e = ecoleDe(u)
+      return db.users.filter((x) => x.role === 'eleve' && (!e || x.autoEcoleId === e)).map((x): Any => ({ eleveId: x.id, eleve: `${x.prenom} ${x.nom}`, telephone: x.telephone, ...etatCal(calendriers[x.id]) })).sort((a, c) => (a.code ?? '9999').localeCompare(c.code ?? '9999'))
+    }
+    case 'PUT /gestion/calendrier/:id': {
+      role('admin', 'gestionnaire', 'support', 'ecole')
+      const x = db.users.find((y) => y.id === id && y.role === 'eleve') ?? fail(404, 'Élève introuvable.')
+      const c = { ...(calendriers[id] ?? {}) }
+      if (b?.visite !== undefined) c.visite = b.visite
+      if (b?.code !== undefined) c.code = b.code; else if (b?.visite) c.code = ajJ(b.visite, 14)
+      if (b?.conduite !== undefined) c.conduite = b.conduite; else if (c.code && c.code !== calendriers[id]?.code) c.conduite = ajJ(c.code, 10)
+      calendriers[id] = c
+      alertes.push({ id: uid(), type: 'dates', eleve: `${x.prenom} ${x.nom}`, message: 'Dates modifiées par l\'équipe.', creeLe: now(), lue: true })
+      return etatCal(c)
+    }
+    case 'GET /gestion/alertes': { role('admin', 'gestionnaire', 'support', 'ecole'); return [...alertes].reverse() }
+    case 'POST /gestion/alertes/:id': { role('admin', 'gestionnaire', 'support', 'ecole'); alertes.forEach((a) => { a.lue = true }); return { ok: true } }
     case 'GET /gestion/resume': {
       const u = role('admin', 'gestionnaire', 'support', 'ecole'); const e = ecoleDe(u)
       const dem = db.demandes.filter((d) => !e || d.autoEcoleId === e)
@@ -209,6 +253,7 @@ export function previewApi(path: string, method: string, b: B, token: string | n
         preparationMoyenne: rs.length ? Math.round(rs.reduce((s, r) => s + r.preparation, 0) / rs.length) : null, prets: rs.filter((r) => r.preparation >= 85).length,
         autoEcoles: e ? 1 : db.ecoles.filter((a) => a.actif !== false).length, equipe: e ? null : db.users.filter((x) => x.role !== 'eleve' && x.actif !== false).length,
         tempsMoyenMinutes: rs.length ? Math.round(rs.reduce((s, r) => s + (r.tempsMinutes ?? 0), 0) / rs.length) : null, examensPasses: rs.reduce((s, r) => s + (r.examens ?? 0), 0),
+        examens7Jours: el.reduce((s, x) => { const c = etatCal(calendriers[x.id]); return s + [c.joursAvantCode, c.joursAvantConduite].filter((j: number | null) => j != null && j >= 0 && j <= 7).length }, 0), alertesNonLues: alertes.filter((x) => !x.lue).length,
         paiementsEnAttente: e ? null : db.commandes.filter((c) => vue(c).statut === 'en_attente').length, encaisse: e ? null : db.commandes.reduce((s, c) => s + vue(c).paye, 0),
         promoARappeler: e ? null : db.inscriptionsPromo.filter((i: Any) => i.statut === 'a_rappeler').length,
         messagesNonLus: db.messages.filter((m) => m.de === 'eleve' && !m.lu && el.some((x) => x.id === m.eleveId)).length,

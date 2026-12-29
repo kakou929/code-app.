@@ -364,7 +364,7 @@ test('tentatives, notifications, messages et attestations', async () => {
   const n = await request(app).post('/api/gestion/notifications').set(a).send({ titre: 'Bienvenue', message: 'Bonne révision', type: 'general', cible: 'eleve', eleveId: id });
   assert.equal(n.status, 201);
   let mn = await request(app).get('/api/moi/notifications').set(e);
-  assert.deepEqual(mn.body.map((x) => [x.titre, x.lu]), [['Bienvenue', false]]);
+  assert.deepEqual(mn.body.map((x) => [x.titre, x.lu]).filter(([t]) => !t.startsWith('Bienvenue sur Ovolant')), [['Bienvenue', false]]);
   await request(app).post('/api/moi/notifications/lues').set(e);
   mn = await request(app).get('/api/moi/notifications').set(e);
   assert.equal(mn.body[0].lu, true);

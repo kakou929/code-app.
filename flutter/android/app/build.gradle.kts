@@ -15,12 +15,14 @@ if (fichierCle.exists()) cleSignature.load(FileInputStream(fichierCle))
 
 android {
     namespace = "ci.code.code_eleves"
-    compileSdk = flutter.compileSdkVersion
+    // 37 : demandé par flutter_local_notifications (rappels du programme du jour).
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -65,4 +67,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

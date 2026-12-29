@@ -15,6 +15,7 @@ import '../../widgets/ui.dart';
 import 'commun.dart';
 import 'nos_offres.dart';
 import 'payer_mobile.dart';
+import '../offres/detail_formule.dart';
 
 /// « 50 000 FCFA, puis 2 × 30 000 FCFA » ou « 3 versements : … ».
 String echeancierTexte(List<int> v) {
@@ -68,6 +69,7 @@ class _ChoixFormuleState extends State<ChoixFormule> {
           Text(fcfa(f.prix), style: const TextStyle(fontFamily: 'Outfit', color: K.primary, fontSize: 30, fontWeight: FontWeight.w800)),
           const Gap(S.sm),
           for (final d in f.details) Padding(padding: const EdgeInsets.only(top: 4), child: Row(children: [const AppIcon('check', size: 16, color: K.ok), const SizedBox(width: 6), Expanded(child: Text(d, style: T.small))])),
+          if (f.id == 'code-conduite') ...[const Gap(S.md), const DetailFormule()],
         ]),
       ),
       const Section('Mode de paiement'),

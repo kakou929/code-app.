@@ -9,6 +9,7 @@ import 'screens/shell.dart';
 import 'services/storage.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
+import 'widgets/ouverture.dart';
 import 'widgets/protection.dart';
 
 Future<void> main() async {
@@ -22,8 +23,10 @@ Future<void> main() async {
 }
 
 class CodeApp extends StatefulWidget {
-  const CodeApp({super.key, required this.state});
+  const CodeApp({super.key, required this.state, this.ouverture = true});
   final AppState state;
+  /// Écran d'ouverture (logo et slogan) au lancement ; pas pendant les tests.
+  final bool ouverture;
   @override
   State<CodeApp> createState() => _CodeAppState();
 }
@@ -74,7 +77,7 @@ class _CodeAppState extends State<CodeApp> with WidgetsBindingObserver {
           scaffoldMessengerKey: _messager,
           builder: (context, child) => kCaptures ? (child ?? const SizedBox.shrink()) : Protection(messengerKey: _messager, child: child ?? const SizedBox.shrink()),
           locale: const Locale('fr'),
-          home: const Shell(),
+          home: kCaptures || !widget.ouverture ? const Shell() : const Ouverture(child: Shell()),
         ),
       ),
     );
