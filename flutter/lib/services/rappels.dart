@@ -18,6 +18,7 @@ class Rappels {
   static bool _enTest = false;
   @visibleForTesting
   static set enTest(bool v) => _enTest = v;
+  static bool get enTest => _enTest;
 
   static Future<void> _init() async {
     if (_pret) return;

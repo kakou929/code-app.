@@ -12,6 +12,7 @@ import '../models.dart';
 import '../services/achats.dart';
 import '../services/api.dart';
 import '../services/rappels.dart';
+import '../services/veille_messages.dart';
 import '../services/storage.dart';
 
 class Session {
@@ -122,6 +123,7 @@ class AppState extends ChangeNotifier {
     if (enLigne) {
       final s = storage.lire<Map<String, dynamic>>(_cleSession);
       session = s == null ? null : Session.fromJson(s);
+      if (session?.role == 'eleve') unawaited(VeilleMessages.demarrer());
       final cache = storage.lire<List<dynamic>>(_cleEcoles) ?? [];
       autoEcoles = [for (final a in cache) AutoEcole.fromJson(Map<String, dynamic>.from(a))];
       _appliquerImages(storage.lire<Map<String, dynamic>>(_cleImages));
@@ -562,6 +564,9 @@ class AppState extends ChangeNotifier {
     attestations = [];
     notes = [];
     storage.ecrire(_cleSession, null);
+    // Plus de vérification des messages en arrière-plan ; au prochain compte, on repart de zéro.
+    storage.ecrire('code.veille', null);
+    unawaited(VeilleMessages.arreter());
     profil = null;
     conduite = conduite.copyWith(demandes: []);
     _sauver();
@@ -576,6 +581,10 @@ class AppState extends ChangeNotifier {
   Future<void> _ouvrirSession(Session s) async {
     session = s;
     await storage.ecrire(_cleSession, s.toJson());
+    if (s.role == 'eleve') {
+      unawaited(Rappels.demanderAutorisation());
+      unawaited(VeilleMessages.demarrer());
+    }
     Map? distant;
     List demandes = const [];
     try {
