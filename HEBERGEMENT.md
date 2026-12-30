@@ -5,7 +5,7 @@ Le serveur et l'espace admin partent ensemble, à la même adresse :
 - l'API pour l'appli : `https://<votre-adresse>.onrender.com`
 - l'espace admin : `https://<votre-adresse>.onrender.com/admin/`
 
-Tout est déjà réglé dans `render.yaml` : région Francfort, plan Starter (7 $ par mois), disque de 1 Go
+Tout est déjà réglé dans `render.yaml` : région Francfort, petit serveur de 0,5 processeur et 512 Mo (7 $ par mois), disque de 1 Go
 pour les données (0,25 $ par mois), https automatique, contrôle de santé sur `/api/sante`.
 
 ## Vos étapes (environ 15 minutes)

@@ -8,8 +8,8 @@ services:
     dockerfilePath: ./Dockerfile.render
     dockerContext: .
     region: frankfurt
-    plan: starter
-    autoDeploy: true
+    plan: 0.5c-512mb
+    autoDeployTrigger: commit
     healthCheckPath: /api/sante
     disk:
       name: donnees
