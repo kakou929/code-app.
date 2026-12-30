@@ -126,7 +126,15 @@ const ecoleSchema = {
   offres: (v) => {
     if (v === undefined) return null;
     if (!Array.isArray(v) || v.length > 20) return 'liste d\'offres';
-    for (const o of v) { try { validate(o, offreSchema); } catch (e) { return 'offre invalide : ' + JSON.stringify(e.details); } }
+    for (const o of v) {
+      // Date de fin : vide = pas de fin ; JJ/MM/AAAA (saisie à la française) ramené à AAAA-MM-JJ.
+      if (o && typeof o === 'object') {
+        if (o.finLe === '' || o.finLe === null) delete o.finLe;
+        const fr = typeof o.finLe === 'string' ? /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(o.finLe.trim()) : null;
+        if (fr) o.finLe = `${fr[3]}-${fr[2].padStart(2, '0')}-${fr[1].padStart(2, '0')}`;
+      }
+      try { validate(o, offreSchema); } catch (e) { return 'offre invalide : ' + JSON.stringify(e.details); }
+    }
     return null;
   },
 };

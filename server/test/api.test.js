@@ -102,6 +102,11 @@ test('administrateur : auto-écoles, offres, numéro d\'aide, comptes', async ()
   assert.equal(c.status, 201);
   assert.ok(c.body.offres[0].id);
   assert.equal((await request(app).post('/api/gestion/auto-ecoles').set(auth).send({ nom: 'X', commune: 'Y', offres: [{ titre: 'Z', prix: -5, heures: 1 }] })).status, 400);
+  // Date de fin d'offre : vide = pas de fin, JJ/MM/AAAA accepté et ramené à AAAA-MM-JJ, autre texte refusé.
+  const d = await request(app).post('/api/gestion/auto-ecoles').set(auth).send({ nom: 'Dates', commune: 'Yopougon', offres: [{ titre: 'A', prix: 35000, heures: 0, finLe: '31/12/2026' }, { titre: 'B', prix: 35000, heures: 0, finLe: '' }, { titre: 'C', prix: 35000, heures: 0, finLe: '2027-01-15' }] });
+  assert.equal(d.status, 201);
+  assert.deepEqual(d.body.offres.map((o) => o.finLe), ['2026-12-31', undefined, '2027-01-15']);
+  assert.equal((await request(app).post('/api/gestion/auto-ecoles').set(auth).send({ nom: 'X', commune: 'Y', offres: [{ titre: 'Z', prix: 1, heures: 1, finLe: 'fin janvier' }] })).status, 400);
   const u = await request(app).put(`/api/gestion/auto-ecoles/${c.body.id}`).set(auth).send({ nom: 'Auto-école Test', commune: 'Abobo', actif: false });
   assert.equal(u.body.actif, false);
   assert.ok(!(await request(app).get('/api/auto-ecoles')).body.some((a) => a.id === c.body.id));

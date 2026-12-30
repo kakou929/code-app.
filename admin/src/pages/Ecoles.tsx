@@ -44,7 +44,7 @@ function Formulaire({ a, ecole, onClose, onSaved }: { a: AutoEcole; ecole: boole
     const body = {
       nom: f.nom, commune: f.commune, adresse: f.adresse, telephone: f.telephone, actif: f.actif,
       categories: liste(f.categories.toUpperCase()), creneaux: liste(f.creneaux),
-      offres: offres.map(({ detailsTexte, ...o }) => ({ ...o, heures: o.heures ?? 0, details: detailsTexte.split('\n').map((x) => x.trim()).filter(Boolean), finLe: o.finLe || undefined, prixAvant: o.prixAvant || undefined })),
+      offres: offres.map(({ detailsTexte, ...o }) => ({ ...o, heures: o.heures ?? 0, details: detailsTexte.split('\n').map((x) => x.trim()).filter(Boolean), finLe: dateIso(o.finLe), prixAvant: o.prixAvant || undefined })),
     }
     if (a.id) await api(`/gestion/auto-ecoles/${a.id}`, 'PUT', body)
     else await api('/gestion/auto-ecoles', 'POST', body)
@@ -71,7 +71,7 @@ function Formulaire({ a, ecole, onClose, onSaved }: { a: AutoEcole; ecole: boole
               <label>Prix (FCFA)<input inputMode="numeric" value={o.prix ?? ''} onChange={(e) => setO(i, 'prix', e.target.value)} /></label>
               <label>Ancien prix (promo)<input inputMode="numeric" value={o.prixAvant ?? ''} onChange={(e) => setO(i, 'prixAvant', e.target.value)} /></label>
               <label>Heures de conduite<input inputMode="numeric" value={o.heures ?? ''} onChange={(e) => setO(i, 'heures', e.target.value)} /></label>
-              <label>Fin de l'offre (AAAA-MM-JJ)<input value={o.finLe ?? ''} onChange={(e) => setO(i, 'finLe', e.target.value)} /></label>
+              <label>Fin de l'offre (laisser vide si pas de fin)<input type="date" value={dateIso(o.finLe) ?? ''} onChange={(e) => setO(i, 'finLe', e.target.value)} /></label>
             </div>
             <label>Ce qui est inclus (une ligne par point)<textarea rows={3} value={o.detailsTexte} onChange={(e) => setO(i, 'detailsTexte', e.target.value)} /></label>
             <button className="btn danger" style={{ justifySelf: 'start' }} onClick={() => setOffres((l) => l.filter((_, j) => j !== i))}><Trash2 size={16} /> Retirer cette offre</button>
@@ -83,4 +83,15 @@ function Formulaire({ a, ecole, onClose, onSaved }: { a: AutoEcole; ecole: boole
       </div>
     </>
   )
+}
+
+/** Date de fin d'une offre au format du serveur (AAAA-MM-JJ). Accepte aussi JJ/MM/AAAA et une date avec heure ; vide = pas de fin. */
+export function dateIso(v?: string | null): string | undefined {
+  const t = (v ?? '').trim()
+  if (!t) return undefined
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(t)
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`
+  const fr = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(t)
+  if (fr) return `${fr[3]}-${fr[2].padStart(2, '0')}-${fr[1].padStart(2, '0')}`
+  return t
 }
