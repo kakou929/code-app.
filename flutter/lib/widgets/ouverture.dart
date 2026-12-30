@@ -1,4 +1,4 @@
-// Écran d'ouverture : le logo Ovolant, puis « Le permis rapide et fiable », avant l'appli.
+// Écran d'ouverture : le logo Mondial Code, puis « Le permis rapide et fiable », avant l'appli.
 import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 
@@ -47,7 +47,7 @@ class _OuvertureState extends State<Ouverture> with SingleTickerProviderStateMix
                       scale: Tween(begin: 0.85, end: 1.0).animate(logo),
                       child: FadeTransition(
                         opacity: logo,
-                        child: Semantics(label: 'Ovolant', image: true, child: Image.asset('assets/images/logo-ovolant-blanc.png', width: 280)),
+                        child: Semantics(label: 'Mondial Code', image: true, child: Image.asset('assets/images/logo-mondial-code-blanc.png', width: 210)),
                       ),
                     ),
                     const SizedBox(height: 28),

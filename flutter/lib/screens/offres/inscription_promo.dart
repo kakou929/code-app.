@@ -69,7 +69,7 @@ class _InscriptionPromoState extends State<InscriptionPromo> {
           const SizedBox(width: S.md),
           const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Inscription envoyée', style: T.h3),
-            Text("Merci ! L'équipe Ovolant vous appelle pour confirmer votre place à 35 000 FCFA.", style: T.small),
+            Text("Merci ! L'équipe Mondial Code vous appelle pour confirmer votre place à 35 000 FCFA.", style: T.small),
           ])),
         ]),
       );

@@ -75,7 +75,7 @@ const db = {
   series: (seriesDefaut as Any[]).map((x, i) => ({ ...x, ordre: i + 1, actif: true })) as Any[],
   questions: (questionsDefaut as Any[]).map((q, i) => ({ ...q, sign: q.sign ?? null, ordre: i + 1, actif: true })) as Any[],
   notifications: [
-    { id: 'n1', titre: 'Bienvenue sur Ovolant', message: 'Révisez le code chaque jour et passez un examen blanc par semaine.', type: 'general', cible: 'tous', autoEcoleId: null, eleveId: null, creeLe: ilYa(24 * 9), par: 'u-admin', lues: { e0: ilYa(200), e1: ilYa(190), e3: ilYa(100) } },
+    { id: 'n1', titre: 'Bienvenue sur Mondial Code', message: 'Révisez le code chaque jour et passez un examen blanc par semaine.', type: 'general', cible: 'tous', autoEcoleId: null, eleveId: null, creeLe: ilYa(24 * 9), par: 'u-admin', lues: { e0: ilYa(200), e1: ilYa(190), e3: ilYa(100) } },
     { id: 'n2', titre: 'Promotion 35 000 F', message: 'Le code et la conduite à 35 000 F jusqu\'à la fin du mois.', type: 'promo', cible: 'tous', autoEcoleId: null, eleveId: null, creeLe: ilYa(30), par: 'u-gest', lues: { e0: ilYa(20) } },
     { id: 'n3', titre: 'Examen blanc conseillé', message: 'Votre préparation progresse bien : passez un examen blanc cette semaine.', type: 'examen', cible: 'eleve', autoEcoleId: null, eleveId: 'e1', creeLe: ilYa(6), par: 'u-supp', lues: {} },
   ] as Any[],
@@ -86,7 +86,7 @@ const db = {
     { id: 'm4', eleveId: 'e3', de: 'eleve', par: 'e3', texte: 'Merci pour le reçu.', creeLe: ilYa(40), lu: true },
   ] as Any[],
   attestations: [
-    { id: 'at1', numero: `OVO-ATT-${new Date().getFullYear()}-00001`, eleveId: 'e4', categorie: 'B', heures: 20, lecons: 14, mention: '', autoEcoleId: 'lagune', delivreLe: ilYa(24 * 4), par: 'u-admin' },
+    { id: 'at1', numero: `MC-ATT-${new Date().getFullYear()}-00001`, eleveId: 'e4', categorie: 'B', heures: 20, lecons: 14, mention: '', autoEcoleId: 'lagune', delivreLe: ilYa(24 * 4), par: 'u-admin' },
   ] as Any[],
   compteurAttestations: 1,
   moniteurs: [
@@ -107,8 +107,8 @@ const db = {
     { id: 'ip3', prenom: 'Aya', nom: 'Kouassi', telephone: '2250102030405', commune: 'Cocody Riviera', categorie: 'B', message: '', offre: 'Code + conduite', prix: 35000, statut: 'rappele', note: 'Vient lundi à l\'agence.', creeLe: ilYa(30) },
   ] as Any[],
   commandes: [
-    { id: 'c1', eleveId: 'e0', eleveNom: 'Awa Koné', eleveTelephone: '0700000010', formuleId: 'abcde', formule: 'Catégories A, B, C, D et E', total: 110000, mode: '3x', echeancier: [50000, 30000, 30000], versements: [{ recu: 'OVO-2026-00001', montant: 50000, moyen: 'Wave', reference: 'Démonstration', le: ilYa(72) }], creeLe: ilYa(80) },
-    { id: 'c2', eleveId: 'e3', eleveNom: 'Ibrahim Diallo', eleveTelephone: '0700000013', formuleId: 'ab', formule: 'Catégories A et B', total: 85000, mode: '1x', echeancier: [85000], versements: [{ recu: 'OVO-2026-00002', montant: 85000, moyen: 'Orange Money', reference: '', le: ilYa(40) }], creeLe: ilYa(41) },
+    { id: 'c1', eleveId: 'e0', eleveNom: 'Awa Koné', eleveTelephone: '0700000010', formuleId: 'abcde', formule: 'Catégories A, B, C, D et E', total: 110000, mode: '3x', echeancier: [50000, 30000, 30000], versements: [{ recu: 'MC-2026-00001', montant: 50000, moyen: 'Wave', reference: 'Démonstration', le: ilYa(72) }], creeLe: ilYa(80) },
+    { id: 'c2', eleveId: 'e3', eleveNom: 'Ibrahim Diallo', eleveTelephone: '0700000013', formuleId: 'ab', formule: 'Catégories A et B', total: 85000, mode: '1x', echeancier: [85000], versements: [{ recu: 'MC-2026-00002', montant: 85000, moyen: 'Orange Money', reference: '', le: ilYa(40) }], creeLe: ilYa(41) },
     { id: 'c3', eleveId: 'e2', eleveNom: 'Grâce Yao', eleveTelephone: '0700000012', formuleId: 'a', formule: 'Catégorie A', total: 65000, mode: '1x', echeancier: [65000], versements: [], declarations: [{ id: 'dc1', moyen: 'Wave', montant: 65000, reference: 'EXEMPLE-WAVE-0001', telephone: '2250700000012', le: ilYa(1), statut: 'a_verifier' }], creeLe: ilYa(3) },
   ] as Any[],
   recus: 2,
@@ -175,7 +175,7 @@ const journal = (par: string, action: string, cible: string) => db.journal.push(
 /** Versement : reçu numéroté et notification « Paiement reçu » envoyée à l'élève, comme sur le serveur. */
 const versement = (c: Any, montant: number, moyen: string, reference: string) => {
   db.recus++
-  const v = { recu: `OVO-${new Date().getFullYear()}-${String(db.recus).padStart(5, '0')}`, montant, moyen, reference, le: now() }
+  const v = { recu: `MC-${new Date().getFullYear()}-${String(db.recus).padStart(5, '0')}`, montant, moyen, reference, le: now() }
   c.versements.push(v)
   const reste = vue(c).reste
   const f = (n: number) => `${n.toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ')} F`
@@ -222,7 +222,7 @@ export function previewApi(path: string, method: string, b: B, token: string | n
       // Aperçu : exemples de paiements automatiques (inventés).
       const ex = db.users.filter((x) => x.role === 'eleve').slice(0, 3)
       const il = (h: number) => new Date(Date.now() - h * 3600_000).toISOString()
-      return { actif: { wave: true, orange: true }, liste: ex.map((u, i) => ({ ref: `OVOEXEMPLE${i + 1}`, moyen: i % 2 ? 'orange' : 'wave', montant: i === 2 ? 35000 : 50000, statut: i === 1 ? 'en_attente' : 'paye', creeLe: il(i * 5 + 1), payeLe: i === 1 ? null : il(i * 5), recu: i === 1 ? null : `OVO-2026-0010${i}`, motif: null, eleve: `${u.prenom} ${u.nom}` })) }
+      return { actif: { wave: true, orange: true }, liste: ex.map((u, i) => ({ ref: `MCEXEMPLE${i + 1}`, moyen: i % 2 ? 'orange' : 'wave', montant: i === 2 ? 35000 : 50000, statut: i === 1 ? 'en_attente' : 'paye', creeLe: il(i * 5 + 1), payeLe: i === 1 ? null : il(i * 5), recu: i === 1 ? null : `MC-2026-0010${i}`, motif: null, eleve: `${u.prenom} ${u.nom}` })) }
     }
     case 'GET /gestion/calendrier': {
       const u = role('admin', 'gestionnaire', 'support', 'ecole'); const e = ecoleDe(u)
@@ -499,7 +499,7 @@ export function previewApi(path: string, method: string, b: B, token: string | n
       const u = role('admin', 'gestionnaire', 'ecole')
       const x = db.users.find((y) => y.id === b?.eleveId && y.role === 'eleve') ?? fail(404, 'Élève introuvable.')
       db.compteurAttestations++
-      const a = { id: uid(), numero: `OVO-ATT-${new Date().getFullYear()}-${String(db.compteurAttestations).padStart(5, '0')}`, eleveId: x.id, categorie: b!.categorie, heures: b!.heures, lecons: b!.lecons, mention: b!.mention ?? '', autoEcoleId: x.autoEcoleId ?? null, delivreLe: now(), par: u.id }
+      const a = { id: uid(), numero: `MC-ATT-${new Date().getFullYear()}-${String(db.compteurAttestations).padStart(5, '0')}`, eleveId: x.id, categorie: b!.categorie, heures: b!.heures, lecons: b!.lecons, mention: b!.mention ?? '', autoEcoleId: x.autoEcoleId ?? null, delivreLe: now(), par: u.id }
       db.attestations.push(a); journal(u.id, 'attestation délivrée', x.id)
       return { ...a, eleve: `${x.prenom} ${x.nom}`, parNom: `${u.prenom} ${u.nom}` }
     }

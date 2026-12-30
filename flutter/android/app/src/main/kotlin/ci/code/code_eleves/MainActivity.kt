@@ -5,7 +5,7 @@ import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 
 /**
- * Protection du contenu Ovolant : FLAG_SECURE interdit les captures et les enregistrements
+ * Protection du contenu Mondial Code : FLAG_SECURE interdit les captures et les enregistrements
  * d'écran (l'image obtenue est noire) et cache l'appli dans la liste des applis récentes.
  */
 class MainActivity : FlutterActivity() {

@@ -1,4 +1,4 @@
-# Mettre le serveur Ovolant en ligne sur Render
+# Mettre le serveur Mondial Code en ligne sur Render
 
 Le serveur et l'espace admin partent ensemble, à la même adresse :
 
@@ -17,7 +17,7 @@ pour les données (0,25 $ par mois), https automatique, contrôle de santé sur 
    - **ADMIN_TELEPHONE** : le numéro de téléphone du compte administrateur ;
    - **ADMIN_MOT_DE_PASSE** : un mot de passe de 10 caractères au moins, que vous gardez pour vous.
      Vous le changerez ensuite dans l'espace admin.
-5. Cliquez sur **Apply**. Après quelques minutes, le service **ovolant-serveur** affiche **Live**.
+5. Cliquez sur **Apply**. Après quelques minutes, le service **mondial-code-serveur** affiche **Live**.
 6. Copiez l'adresse affichée en haut du service (elle finit par `.onrender.com`) et envoyez-la à Claude.
 
 Ne communiquez jamais le mot de passe administrateur, ni dans une conversation ni par message.

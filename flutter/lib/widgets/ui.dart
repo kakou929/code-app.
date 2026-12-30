@@ -459,7 +459,7 @@ Color? couleurHex(String? v) {
   return Color(int.parse('FF${v.substring(1)}', radix: 16));
 }
 
-/// Illustration dessinée pour Ovolant (dossier assets/illus), recadrée pour remplir sa place.
+/// Illustration dessinée pour Mondial Code (dossier assets/illus), recadrée pour remplir sa place.
 class Illustration extends StatelessWidget {
   const Illustration(this.nom, {super.key, this.width, this.height, this.radius = 0});
   final String nom;

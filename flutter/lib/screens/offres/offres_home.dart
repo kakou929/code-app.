@@ -96,7 +96,7 @@ class GrandeAnnonce extends StatelessWidget {
               errorBuilder: (_, _, _) => Image.asset('assets/images/promo.jpg', fit: BoxFit.cover, alignment: const Alignment(0, -0.4)),
             )
           else
-            Image.asset('assets/images/promo.jpg', fit: BoxFit.cover, alignment: const Alignment(0, -0.4), semanticLabel: "Jeune homme souriant qui consulte l'appli Ovolant sur son téléphone"),
+            Image.asset('assets/images/promo.jpg', fit: BoxFit.cover, alignment: const Alignment(0, -0.4), semanticLabel: "Jeune homme souriant qui consulte l'appli Mondial Code sur son téléphone"),
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -124,7 +124,7 @@ class GrandeAnnonce extends StatelessWidget {
                 if (tel.isNotEmpty)
                   Semantics(
                     button: true,
-                    label: 'Appeler Ovolant',
+                    label: 'Appeler Mondial Code',
                     excludeSemantics: true,
                     child: Material(
                       color: K.accent,

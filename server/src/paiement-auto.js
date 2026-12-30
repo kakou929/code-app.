@@ -91,7 +91,7 @@ export function installerPaiementAuto(app, { store, db, now, journal, commandeVu
     const montant = commandeVue(c).prochain;
     if (!montant) return res.status(409).json({ erreur: 'Cette formule est déjà payée.' });
     const u = db().utilisateurs.find((x) => x.id === req.user.id);
-    const ref = `OVO${Date.now().toString(36).toUpperCase()}${randomUUID().slice(0, 6).toUpperCase()}`;
+    const ref = `MC${Date.now().toString(36).toUpperCase()}${randomUUID().slice(0, 6).toUpperCase()}`;
     const retour = `${r.publicUrl}/paiement/retour?ref=${ref}`;
     let url, session = null;
     try {
@@ -110,7 +110,7 @@ export function installerPaiementAuto(app, { store, db, now, journal, commandeVu
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             apikey: r.cinetpay.apikey, site_id: r.cinetpay.siteId, transaction_id: ref, amount: montant, currency: 'XOF',
-            description: 'Formule Ovolant', notify_url: `${r.publicUrl}/api/paiements/cinetpay/notification`, return_url: retour,
+            description: 'Formule Mondial Code', notify_url: `${r.publicUrl}/api/paiements/cinetpay/notification`, return_url: retour,
             channels: 'MOBILE_MONEY', lang: 'fr', customer_name: u.nom, customer_surname: u.prenom, customer_phone_number: u.telephone,
           }),
         });
@@ -175,7 +175,7 @@ export function installerPaiementAuto(app, { store, db, now, journal, commandeVu
   // ——— Page de retour, après le paiement ———
   app.get('/paiement/retour', (req, res) => {
     const ok = req.query.echec === undefined;
-    res.type('html').send(`<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ovolant</title><body style="font-family:sans-serif;text-align:center;padding:48px 24px;color:#0B1233"><h1 style="color:#2952FF">${ok ? 'Merci' : 'Paiement non terminé'}</h1><p>${ok ? 'Votre paiement est en cours de confirmation. Revenez dans l’appli Ovolant : votre reçu y apparaît dans quelques secondes.' : 'Le paiement n’a pas abouti. Revenez dans l’appli Ovolant pour réessayer.'}</p></body></html>`);
+    res.type('html').send(`<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mondial Code</title><body style="font-family:sans-serif;text-align:center;padding:48px 24px;color:#0B1233"><h1 style="color:#2952FF">${ok ? 'Merci' : 'Paiement non terminé'}</h1><p>${ok ? 'Votre paiement est en cours de confirmation. Revenez dans l’appli Mondial Code : votre reçu y apparaît dans quelques secondes.' : 'Le paiement n’a pas abouti. Revenez dans l’appli Mondial Code pour réessayer.'}</p></body></html>`);
   });
 
   // ——— Espace admin ———

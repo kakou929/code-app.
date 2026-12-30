@@ -3,7 +3,7 @@ import UIKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
-  /// Protection du contenu Ovolant sur iPhone.
+  /// Protection du contenu Mondial Code sur iPhone.
   /// - Pendant un enregistrement ou une recopie de l'écran, l'appli est cachée par un écran « Contenu protégé ».
   /// - Après une capture d'écran, l'appli prévient l'élève (iOS ne permet pas d'empêcher la capture elle-même).
   private var cache: UIView?
@@ -23,8 +23,8 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "OvolantSecurite") {
-      canal = FlutterMethodChannel(name: "ovolant/securite", binaryMessenger: registrar.messenger())
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "MondialCodeSecurite") {
+      canal = FlutterMethodChannel(name: "mondialcode/securite", binaryMessenger: registrar.messenger())
     }
   }
 
@@ -39,7 +39,7 @@ import UIKit
         v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         v.backgroundColor = UIColor(red: 0.16, green: 0.32, blue: 1.0, alpha: 1.0)
         let texte = UILabel()
-        texte.text = "Contenu protégé\nL'enregistrement de l'écran n'est pas autorisé dans Ovolant."
+        texte.text = "Contenu protégé\nL'enregistrement de l'écran n'est pas autorisé dans Mondial Code."
         texte.numberOfLines = 0
         texte.textAlignment = .center
         texte.textColor = .white

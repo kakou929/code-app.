@@ -1,4 +1,4 @@
-# Formulaire « Sécurité des données » de Google Play : réponses pour Ovolant
+# Formulaire « Sécurité des données » de Google Play : réponses pour Mondial Code
 
 À vérifier avec la politique de confidentialité avant d'envoyer. Ces réponses décrivent l'appli telle qu'elle est aujourd'hui.
 

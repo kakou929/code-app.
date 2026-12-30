@@ -24,7 +24,7 @@ const adminMdp = process.env.ADMIN_MOT_DE_PASSE;
 if (adminTel && adminMdp) {
   if (adminMdp.length < 10) { console.error('ADMIN_MOT_DE_PASSE : 10 caractères au moins.'); process.exit(1); }
   if (!store.data.utilisateurs.some((u) => u.telephone === adminTel)) {
-    await store.update((d) => { d.utilisateurs.push({ id: randomUUID(), role: 'admin', prenom: 'Admin', nom: 'Ovolant', telephone: adminTel, motDePasse: hashPassword(adminMdp), actif: true, creeLe: new Date().toISOString() }); });
+    await store.update((d) => { d.utilisateurs.push({ id: randomUUID(), role: 'admin', prenom: 'Admin', nom: 'Mondial Code', telephone: adminTel, motDePasse: hashPassword(adminMdp), actif: true, creeLe: new Date().toISOString() }); });
     console.log('Compte administrateur créé.');
   }
 }

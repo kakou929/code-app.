@@ -1,9 +1,9 @@
-# Configuration Render (Blueprint) du serveur Ovolant : Francfort, disque de 1 Go pour les données, https par Render.
+# Configuration Render (Blueprint) du serveur Mondial Code : Francfort, disque de 1 Go pour les données, https par Render.
 # Les secrets ne sont pas dans ce fichier : JWT_SECRET est créé par Render, le téléphone et le mot de passe
 # de l'administrateur sont demandés à la création, les clés de paiement s'ajoutent plus tard dans Render.
 services:
   - type: web
-    name: ovolant-serveur
+    name: mondial-code-serveur
     runtime: docker
     dockerfilePath: ./Dockerfile.render
     dockerContext: .

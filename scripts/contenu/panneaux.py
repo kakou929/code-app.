@@ -1,4 +1,4 @@
-# Génère tous les panneaux de l'appli Ovolant (SVG 200×200) et leurs textes (signs.json).
+# Génère tous les panneaux de l'appli Mondial Code (SVG 200×200) et leurs textes (signs.json).
 # Dessins faits ici, d'après les familles officielles (convention de Vienne, reprise en Côte d'Ivoire) :
 # danger (triangle rouge), intersection et priorité, interdiction (cercle rouge), fin d'interdiction,
 # obligation (cercle bleu), indication (carré bleu). Les chiffres et lettres sont convertis en tracés
@@ -437,6 +437,6 @@ GROUPES = [
 out = []
 for gid, titre, aide in GROUPES:
     out.append({'id': gid, 'titre': titre, 'aide': aide, 'signs': FAMILLES[gid],
-                'source': 'Dessins Ovolant d’après les familles officielles de panneaux (convention de Vienne, appliquée en Côte d’Ivoire, décret n° 2016-864, art. 50).'})
+                'source': 'Dessins Mondial Code d’après les familles officielles de panneaux (convention de Vienne, appliquée en Côte d’Ivoire, décret n° 2016-864, art. 50).'})
 json.dump(out, open(f'{ROOT}/assets/data/signs.json', 'w'), ensure_ascii=False, indent=1)
 print(sum(len(g['signs']) for g in out), 'panneaux')

@@ -1,4 +1,4 @@
-// Espace admin d'Ovolant : séparé de l'appli élèves, branché sur la même API Node.js.
+// Espace admin de Mondial Code : séparé de l'appli élèves, branché sur la même API Node.js.
 // Chaque rôle ne voit que ses pages ; le serveur refuse de toute façon le reste.
 import { useEffect, useRef, useState, type ComponentType } from 'react'
 import { Bell, BookOpen, Building2, CalendarClock, CalendarDays, Car, ChevronUp, CircleQuestionMark, GraduationCap, House, Image as ImageIcon, KeyRound, Library, ListChecks, LogOut, Megaphone, Menu, MessageSquareText, ScrollText, Search, Settings, Star, UserRound, Users, UsersRound, Wallet } from 'lucide-react'
@@ -78,7 +78,7 @@ export default function App() {
   return <Shell session={session} onLogout={sortir} />
 }
 
-const Marque = () => <div className="brand"><div className="logo"><img src={logo} alt="" /></div><div><b>Ovolant</b><small>Espace admin</small></div></div>
+const Marque = () => <div className="brand"><div className="logo"><img src={logo} alt="" /></div><div><b>Mondial Code</b><small>Espace admin</small></div></div>
 
 function Shell({ session, onLogout }: { session: Session; onLogout: () => void }) {
   const role = session.utilisateur.role
@@ -187,7 +187,7 @@ function Connexion({ onOk }: { onOk: (s: Session) => void }) {
     setBusy(true); setErr(null)
     try {
       const s = await api<Session>('/auth/connexion', 'POST', { telephone: t, motDePasse: m })
-      if (s.utilisateur.role === 'eleve') throw new ApiError('Les élèves se connectent dans l\'appli mobile Ovolant.', 403)
+      if (s.utilisateur.role === 'eleve') throw new ApiError('Les élèves se connectent dans l\'appli mobile Mondial Code.', 403)
       onOk(s)
     } catch (e) { setErr(e instanceof ApiError ? e.message : 'Une erreur est survenue.') } finally { setBusy(false) }
   }

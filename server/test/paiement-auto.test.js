@@ -11,7 +11,7 @@ import { createStore } from '../src/store.js';
 import { jetonCinetPay } from '../src/paiement-auto.js';
 
 const SECRET = 'y'.repeat(40);
-const REG = { publicUrl: 'https://api.ovolant.test', wave: { cle: 'cle-factice-de-test', secret: 'whsec-test' }, cinetpay: { apikey: 'cp-key', siteId: '123456', secret: 'cp-secret' } };
+const REG = { publicUrl: 'https://api.mondialcode.test', wave: { cle: 'cle-factice-de-test', secret: 'whsec-test' }, cinetpay: { apikey: 'cp-key', siteId: '123456', secret: 'cp-secret' } };
 
 async function prep(fetchImpl) {
   const dir = await mkdtemp(path.join(tmpdir(), 'code-pay-'));
@@ -50,7 +50,7 @@ test('Wave : session créée au bon montant, webhook signé enregistre le versem
   assert.equal((await request(app).post('/api/paiements/wave/webhook').set('Content-Type', 'application/json').set('Wave-Signature', signeWave(bon)).send(bon)).status, 200);
   const etat = await request(app).get(`/api/moi/paiements-en-ligne/${p.body.ref}`).set(auth);
   assert.equal(etat.body.statut, 'paye');
-  assert.match(etat.body.recu, /^OVO-/);
+  assert.match(etat.body.recu, /^MC-/);
   // Deuxième envoi du même avis : rien de plus.
   await request(app).post('/api/paiements/wave/webhook').set('Content-Type', 'application/json').set('Wave-Signature', signeWave(bon)).send(bon);
   const c = store.data.commandes.find((x) => x.id === cmd.id);

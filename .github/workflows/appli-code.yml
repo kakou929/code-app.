@@ -125,7 +125,7 @@ jobs:
       - id: deploiement
         uses: actions/deploy-pages@v4
 
-  # Version App Store / TestFlight d'Ovolant. Ne tourne que si on la lance à la main
+  # Version App Store / TestFlight de Mondial Code. Ne tourne que si on la lance à la main
   # (onglet Actions > Appli Code > Run workflow > cocher « app_store »).
   # Secrets et variable à ajouter d'abord : voir app-store/ETAPES.md.
   app-store:
@@ -158,7 +158,7 @@ jobs:
         run: flutter build ipa --release --obfuscate --split-debug-info=build/symboles --build-number=${{ github.run_number }} --export-options-plist=ios/ExportOptions.plist --dart-define=API_URL=${{ vars.API_URL }}
       - uses: actions/upload-artifact@v4
         with:
-          name: Ovolant-ipa
+          name: Mondial Code-ipa
           path: flutter/build/ios/ipa/*.ipa
       - name: Envoyer sur App Store Connect (TestFlight)
         env:
@@ -207,9 +207,9 @@ jobs:
           ANDROID_CLE_MDP: ${{ secrets.ANDROID_CLE_MDP }}
         run: |
           if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_MDP" ] || [ -z "$ANDROID_CLE_ALIAS" ]; then echo "::error::Clé de publication Android manquante (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_MDP, ANDROID_CLE_ALIAS)"; exit 1; fi
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/ovolant.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/mondial-code.jks"
           {
-            echo "storeFile=$RUNNER_TEMP/ovolant.jks"
+            echo "storeFile=$RUNNER_TEMP/mondial-code.jks"
             echo "storePassword=$ANDROID_KEYSTORE_MDP"
             echo "keyAlias=$ANDROID_CLE_ALIAS"
             echo "keyPassword=${ANDROID_CLE_MDP:-$ANDROID_KEYSTORE_MDP}"
@@ -218,10 +218,10 @@ jobs:
         run: flutter build appbundle --release --obfuscate --split-debug-info=build/symboles --build-number=${{ github.run_number }} --dart-define=API_URL=${{ vars.API_URL }}
       - name: Effacer la clé
         if: always()
-        run: rm -f android/key.properties "$RUNNER_TEMP/ovolant.jks"
+        run: rm -f android/key.properties "$RUNNER_TEMP/mondial-code.jks"
       - uses: actions/upload-artifact@v4
         with:
-          name: Ovolant-google-play
+          name: Mondial Code-google-play
           path: |
             flutter/build/app/outputs/bundle/release/app-release.aab
             flutter/build/symboles
@@ -234,7 +234,7 @@ jobs:
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: ci.ovolant.app
+          packageName: ci.mondialcode.app
           releaseFiles: flutter/build/app/outputs/bundle/release/app-release.aab
           track: internal
           status: draft

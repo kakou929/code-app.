@@ -243,7 +243,7 @@ export function installerExtras(app, { store, db, now, journal, moi, monEcole, l
     if (!u) return res.status(404).json({ erreur: 'Élève introuvable.' });
     const a = await store.update((data) => {
       data.compteurAttestations = (data.compteurAttestations ?? 0) + 1;
-      const x = { id: randomUUID(), numero: `OVO-ATT-${new Date().getFullYear()}-${String(data.compteurAttestations).padStart(5, '0')}`, eleveId: u.id, categorie: b.categorie, heures: b.heures, lecons: b.lecons, mention: b.mention ?? '', autoEcoleId: u.autoEcoleId ?? null, delivreLe: now(), par: req.user.id };
+      const x = { id: randomUUID(), numero: `MC-ATT-${new Date().getFullYear()}-${String(data.compteurAttestations).padStart(5, '0')}`, eleveId: u.id, categorie: b.categorie, heures: b.heures, lecons: b.lecons, mention: b.mention ?? '', autoEcoleId: u.autoEcoleId ?? null, delivreLe: now(), par: req.user.id };
       (data.attestations ??= []).push(x); journal(data, req, 'attestation délivrée', u.id);
       return x;
     });

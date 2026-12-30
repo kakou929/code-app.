@@ -1,4 +1,4 @@
-# Image pour Render : le serveur Node.js d'Ovolant et l'espace admin servi à /admin/ (même adresse).
+# Image pour Render : le serveur Node.js de Mondial Code et l'espace admin servi à /admin/ (même adresse).
 FROM node:22-alpine AS admin
 WORKDIR /admin
 COPY admin/package.json admin/package-lock.json ./

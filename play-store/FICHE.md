@@ -1,21 +1,21 @@
-# Fiche Google Play d'Ovolant (brouillon)
+# Fiche Google Play de Mondial Code (brouillon)
 
 Textes à coller dans Play Console, rubrique « Présentation de l'application ». Les limites de longueur sont celles de Google.
 
 | Champ | Texte | Longueur |
 |---|---|---|
-| Nom de l'appli (30 max) | Ovolant : code et conduite | 26 |
+| Nom de l'appli (30 max) | Mondial Code : code et conduite | 26 |
 | Description courte (80 max) | Révise le code de la route et commande ta conduite en Côte d'Ivoire. | 68 |
-| Identifiant | ci.ovolant.app | |
+| Identifiant | ci.mondialcode.app | |
 | Catégorie | Enseignement | |
 | Tags | Éducation, Permis de conduire | |
 | Adresse e-mail de contact | [À FOURNIR] | |
 | Numéro de téléphone (facultatif) | 07 88 00 53 32 | |
-| Site web (facultatif) | la page de lancement d'Ovolant, une fois en ligne | |
+| Site web (facultatif) | la page de lancement de Mondial Code, une fois en ligne | |
 
 ## Description complète (4 000 max)
 
-Ovolant t'accompagne de la première question de code jusqu'au jour du permis, en Côte d'Ivoire.
+Mondial Code t'accompagne de la première question de code jusqu'au jour du permis, en Côte d'Ivoire.
 
 RÉVISE LE CODE DE LA ROUTE
 • Examen blanc chronométré : 40 questions en 30 minutes, comme le jour J
@@ -38,7 +38,7 @@ PAIE SIMPLEMENT
 
 SUIS TA PROGRESSION
 • Niveau de préparation sur 100, résultats et temps passé
-• Notifications et messages avec l'équipe Ovolant
+• Notifications et messages avec l'équipe Mondial Code
 
 Les cours et les questions suivent le décret n° 2016-864 sur l'usage des voies routières en Côte d'Ivoire. Les montants sont en FCFA.
 

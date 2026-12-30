@@ -27,7 +27,7 @@ async function prep(jourFixe) {
 test('mot de bienvenue après inscription', async () => {
   const { app, auth } = await prep('2027-01-05');
   const n = await request(app).get('/api/moi/notifications').set(auth);
-  assert.match(n.body[0].titre, /Bienvenue sur Ovolant, Awa/);
+  assert.match(n.body[0].titre, /Bienvenue sur Mondial Code, Awa/);
 });
 
 test('date de visite : code 14 jours après, conduite 10 jours après, notification et alerte admin', async () => {

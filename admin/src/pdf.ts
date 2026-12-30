@@ -27,7 +27,7 @@ function entete(doc: jsPDF, titre: string, sousTitre: string) {
   doc.setFillColor(...BLEU)
   doc.rect(0, 0, 210, 34, 'F')
   doc.setTextColor(255, 255, 255)
-  doc.setFont('helvetica', 'bold').setFontSize(24).text('Ovolant', 16, 21)
+  doc.setFont('helvetica', 'bold').setFontSize(24).text('Mondial Code', 16, 21)
   doc.setFont('helvetica', 'normal').setFontSize(10).text('Le code et la conduite, au même endroit', 16, 28)
   doc.setFont('helvetica', 'bold').setFontSize(14).text(titre, 194, 19, { align: 'right' })
   doc.setFont('helvetica', 'normal').setFontSize(9).text(sousTitre, 194, 26, { align: 'right' })
@@ -58,7 +58,7 @@ function pied(doc: jsPDF) {
   for (let i = 1; i <= n; i++) {
     doc.setPage(i)
     doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(...GRIS)
-    doc.text(`Document émis le ${new Date().toLocaleDateString('fr-FR')} depuis l'espace admin Ovolant · page ${i}/${n}`, 105, 290, { align: 'center' })
+    doc.text(`Document émis le ${new Date().toLocaleDateString('fr-FR')} depuis l'espace admin Mondial Code · page ${i}/${n}`, 105, 290, { align: 'center' })
   }
 }
 
@@ -124,7 +124,7 @@ export async function releve(e: FicheEleve) {
 export async function recu(c: Commande, v: Versement) {
   const doc = new jsPDF({ unit: 'mm', format: 'a5' })
   doc.setFillColor(...BLEU).rect(0, 0, 148, 28, 'F')
-  doc.setTextColor(255, 255, 255).setFont('helvetica', 'bold').setFontSize(20).text('Ovolant', 12, 17)
+  doc.setTextColor(255, 255, 255).setFont('helvetica', 'bold').setFontSize(20).text('Mondial Code', 12, 17)
   doc.setFontSize(12).text('Reçu de paiement', 136, 13, { align: 'right' })
   doc.setFont('helvetica', 'normal').setFontSize(9).text(`N° ${v.recu}`, 136, 20, { align: 'right' })
   doc.setTextColor(...ENCRE).setFont('helvetica', 'bold').setFontSize(26).text(f(v.montant), 12, 46)
@@ -140,7 +140,7 @@ export async function recu(c: Commande, v: Versement) {
     y += 7
   }
   doc.setDrawColor(223, 229, 247).line(12, y + 2, 136, y + 2)
-  doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(...GRIS).text('Reçu émis depuis l\'espace admin Ovolant. Accès illimité à la formation dès le premier versement.', 12, y + 9, { maxWidth: 124 })
+  doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(...GRIS).text('Reçu émis depuis l\'espace admin Mondial Code. Accès illimité à la formation dès le premier versement.', 12, y + 9, { maxWidth: 124 })
   await enregistrer(doc, `recu-${v.recu}.pdf`)
 }
 
@@ -149,7 +149,7 @@ export async function attestation(a: { numero: string; eleve: string; categorie:
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' })
   doc.setDrawColor(...BLEU).setLineWidth(1.2).rect(10, 10, 277, 190)
   doc.setLineWidth(0.3).rect(14, 14, 269, 182)
-  doc.setTextColor(...BLEU).setFont('helvetica', 'bold').setFontSize(22).text('Ovolant', 148.5, 34, { align: 'center' })
+  doc.setTextColor(...BLEU).setFont('helvetica', 'bold').setFontSize(22).text('Mondial Code', 148.5, 34, { align: 'center' })
   doc.setTextColor(...GRIS).setFont('helvetica', 'normal').setFontSize(10).text('Le code et la conduite, au même endroit', 148.5, 41, { align: 'center' })
   doc.setTextColor(...ENCRE).setFont('helvetica', 'bold').setFontSize(30).text('Attestation de formation', 148.5, 66, { align: 'center' })
   doc.setFont('helvetica', 'normal').setFontSize(13).text('Nous attestons que', 148.5, 84, { align: 'center' })

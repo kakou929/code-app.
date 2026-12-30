@@ -4,7 +4,7 @@
 # Variables attendues (secrets GitHub) :
 #   CERTIFICAT_P12_BASE64  certificat « Apple Distribution » exporté en .p12, puis en base64
 #   CERTIFICAT_MDP         mot de passe choisi à l'export du .p12
-#   PROFIL_BASE64          profil d'approvisionnement « App Store » de ci.ovolant.app, en base64
+#   PROFIL_BASE64          profil d'approvisionnement « App Store » de ci.mondialcode.app, en base64
 #   APPLE_TEAM_ID          identifiant d'équipe Apple (10 caractères)
 set -euo pipefail
 cd "$(dirname "$0")/.."   # dossier flutter/ios
@@ -14,7 +14,7 @@ for v in CERTIFICAT_P12_BASE64 CERTIFICAT_MDP PROFIL_BASE64 APPLE_TEAM_ID; do
 done
 
 T="${RUNNER_TEMP:-/tmp}"
-KC="$T/ovolant.keychain-db"
+KC="$T/mondialcode.keychain-db"
 KCP="$(openssl rand -hex 16)"
 echo "$CERTIFICAT_P12_BASE64" | base64 --decode > "$T/certificat.p12"
 echo "$PROFIL_BASE64" | base64 --decode > "$T/profil.mobileprovision"
@@ -33,13 +33,13 @@ for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Devel
   mkdir -p "$d" && cp "$T/profil.mobileprovision" "$d/$UUID.mobileprovision"
 done
 
-# Signature manuelle pour la cible Runner seulement (identifiant ci.ovolant.app).
+# Signature manuelle pour la cible Runner seulement (identifiant ci.mondialcode.app).
 python3 - "$APPLE_TEAM_ID" "$NOM" <<'PY'
 import sys
 equipe, nom = sys.argv[1], sys.argv[2]
 p = 'Runner.xcodeproj/project.pbxproj'
 s = open(p).read()
-ligne = '\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = ci.ovolant.app;\n'
+ligne = '\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = ci.mondialcode.app;\n'
 ajout = (ligne
          + '\t\t\t\tCODE_SIGN_STYLE = Manual;\n'
          + f'\t\t\t\tDEVELOPMENT_TEAM = {equipe};\n'
@@ -61,7 +61,7 @@ cat > ExportOptions.plist <<PL
   <key>teamID</key><string>${APPLE_TEAM_ID}</string>
   <key>signingStyle</key><string>manual</string>
   <key>provisioningProfiles</key>
-  <dict><key>ci.ovolant.app</key><string>${NOM}</string></dict>
+  <dict><key>ci.mondialcode.app</key><string>${NOM}</string></dict>
   <key>uploadSymbols</key><true/>
 </dict>
 </plist>

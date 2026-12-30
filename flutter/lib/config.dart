@@ -14,7 +14,7 @@ const bool kCaptures = bool.fromEnvironment('CAPTURES');
 const bool kEnLigne = kApiUrl != '' || kDemo;
 
 class App {
-  static const nom = 'Ovolant';
+  static const nom = 'Mondial Code';
   static const slogan = 'Le code et la conduite, au même endroit';
 
   /// Numéro du service d'aide, au format international sans espaces, par exemple '2250700000000'.

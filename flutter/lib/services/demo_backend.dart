@@ -91,7 +91,7 @@ class DemoBackend implements Backend {
         final u = {'id': _uid(), 'role': 'eleve', 'prenom': '${b['prenom']}'.trim(), 'nom': '${b['nom']}'.trim(), 'telephone': t,
           'categorie': b['categorie'] ?? 'B', 'autoEcoleId': null, 'dateExamen': null, 'creeLe': _now(), 'acces': false, 'mdp': b['motDePasse']};
         _users.add(u);
-        _notifs.putIfAbsent(u['id'] as String, () => []).add({'id': _uid(), 'titre': 'Bienvenue sur Ovolant, ${u['prenom']} !', 'message': "Ton compte est prêt. Après ta visite médicale, renseigne sa date dans « Mon calendrier » : nous calculons tes dates d'examen et t'envoyons chaque jour ton programme pour réussir le code puis la conduite.", 'type': 'bienvenue', 'creeLe': _now(), 'lu': false});
+        _notifs.putIfAbsent(u['id'] as String, () => []).add({'id': _uid(), 'titre': 'Bienvenue sur Mondial Code, ${u['prenom']} !', 'message': "Ton compte est prêt. Après ta visite médicale, renseigne sa date dans « Mon calendrier » : nous calculons tes dates d'examen et t'envoyons chaque jour ton programme pour réussir le code puis la conduite.", 'type': 'bienvenue', 'creeLe': _now(), 'lu': false});
         final j = _uid();
         _jetons[j] = u['id'] as String;
         return {'jeton': j, 'utilisateur': _pub(u)};
@@ -178,7 +178,7 @@ class DemoBackend implements Backend {
         final u = need();
         return [
           for (final n in (_notifs[u['id']] ?? const <Map<String, dynamic>>[]).reversed) Map.of(n),
-          {'id': 'bienvenue', 'titre': 'Bienvenue sur Ovolant', 'message': "Commencez par la carte « Teste ton niveau », puis faites un examen blanc. (Notification de démonstration.)", 'type': 'general', 'creeLe': u['creeLe'] ?? _now(), 'lu': _notifsLues.contains(u['id'])},
+          {'id': 'bienvenue', 'titre': 'Bienvenue sur Mondial Code', 'message': "Commencez par la carte « Teste ton niveau », puis faites un examen blanc. (Notification de démonstration.)", 'type': 'general', 'creeLe': u['creeLe'] ?? _now(), 'lu': _notifsLues.contains(u['id'])},
         ];
       case 'POST /moi/notifications/lues':
         final u = need();
@@ -211,14 +211,14 @@ class DemoBackend implements Backend {
         return [
           {'id': 'n1', 'note': 14, 'domaine': 'conduite', 'commentaire': 'Bonne maîtrise du volant. Regardez plus souvent les rétroviseurs. (Note de démonstration.)', 'le': _now(), 'parNom': 'Moniteur Exemple 1'},
           {'id': 'n2', 'note': 11.5, 'domaine': 'manoeuvres', 'commentaire': 'Le créneau est encore hésitant : entraînez-vous à reculer lentement.', 'le': _now(), 'parNom': 'Monitrice Exemple 2'},
-          {'id': 'n3', 'note': 16, 'domaine': 'code', 'commentaire': 'Très bon examen blanc.', 'le': _now(), 'parNom': 'Équipe Ovolant'},
+          {'id': 'n3', 'note': 16, 'domaine': 'code', 'commentaire': 'Très bon examen blanc.', 'le': _now(), 'parNom': 'Équipe Mondial Code'},
         ];
       case 'POST /moi/commandes/:id/payer':
         final u = need();
         final c = _commandes.where((x) => x['id'] == seg[3] && x['eleveId'] == u['id']).firstOrNull ?? (throw const ApiError('Formule introuvable.', 404));
         final montant = _vue(c)['prochain'] as int;
         if (montant <= 0) throw const ApiError('Cette formule est déjà payée.', 409);
-        final ref = 'OVO${DateTime.now().millisecondsSinceEpoch.toRadixString(36).toUpperCase()}';
+        final ref = 'MC${DateTime.now().millisecondsSinceEpoch.toRadixString(36).toUpperCase()}';
         final p = <String, dynamic>{'ref': ref, 'moyen': b['moyen'], 'montant': montant, 'statut': 'en_attente'};
         _enLigne[ref] = p;
         // Aperçu seulement : pas de vraie page de paiement, le paiement est « confirmé » au bout de 6 secondes.
@@ -226,7 +226,7 @@ class DemoBackend implements Backend {
           if (p['statut'] != 'en_attente') return;
           _recus++;
           final moyen = b['moyen'] == 'orange' ? 'Orange Money' : 'Wave';
-          final v = {'recu': 'OVO-${DateTime.now().year}-${_recus.toString().padLeft(5, '0')}', 'montant': montant, 'moyen': moyen, 'reference': ref, 'le': _now()};
+          final v = {'recu': 'MC-${DateTime.now().year}-${_recus.toString().padLeft(5, '0')}', 'montant': montant, 'moyen': moyen, 'reference': ref, 'le': _now()};
           (c['versements'] as List).add(v);
           p['statut'] = 'paye';
           p['recu'] = v['recu'];
@@ -248,7 +248,7 @@ class DemoBackend implements Backend {
           if (d['statut'] != 'a_verifier') return;
           d['statut'] = 'validee';
           _recus++;
-          final v = {'recu': 'OVO-${DateTime.now().year}-${_recus.toString().padLeft(5, '0')}', 'montant': d['montant'], 'moyen': d['moyen'], 'reference': ref, 'le': _now()};
+          final v = {'recu': 'MC-${DateTime.now().year}-${_recus.toString().padLeft(5, '0')}', 'montant': d['montant'], 'moyen': d['moyen'], 'reference': ref, 'le': _now()};
           (c['versements'] as List).add(v);
           d['recu'] = v['recu'];
           u['acces'] = true;
@@ -270,7 +270,7 @@ class DemoBackend implements Backend {
         final m = {'id': _uid(), 'de': 'eleve', 'texte': t, 'creeLe': _now(), 'lu': false};
         l.add(m);
         // Aperçu seulement : l'équipe « répond » au bout de 8 secondes.
-        Timer(const Duration(seconds: 8), () => l.add({'id': _uid(), 'de': 'equipe', 'parNom': "Équipe Ovolant", 'texte': "Merci pour votre message, nous vous répondons très vite. (Réponse de démonstration.)", 'creeLe': _now(), 'lu': false}));
+        Timer(const Duration(seconds: 8), () => l.add({'id': _uid(), 'de': 'equipe', 'parNom': "Équipe Mondial Code", 'texte': "Merci pour votre message, nous vous répondons très vite. (Réponse de démonstration.)", 'creeLe': _now(), 'lu': false}));
         return Map.of(m);
       case 'POST /moi/messages/lus':
         for (final m in _messages[need()['id']] ?? const <Map<String, dynamic>>[]) {

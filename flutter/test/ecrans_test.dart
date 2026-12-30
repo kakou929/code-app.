@@ -181,7 +181,7 @@ void main() {
     await tester.tap(find.text('Choisir cette formule').first);
     await tester.pumpAndSettle();
     expect(find.text('Paiement en 3 fois'), findsOneWidget);
-    expect(find.text('Créez votre compte Ovolant pour choisir votre formule et recevoir vos reçus.'), findsOneWidget);
+    expect(find.text('Créez votre compte Mondial Code pour choisir votre formule et recevoir vos reçus.'), findsOneWidget);
     await capture('11-choix-paiement');
     expect(lienPaiementOk(''), isFalse);
     expect(lienPaiementOk('http://exemple.ci'), isFalse);
@@ -233,7 +233,7 @@ void main() {
     expect(find.text('Commander un véhicule'), findsOneWidget);
     await capture('05-conduite');
     await toucher(tester, 'Commander un véhicule');
-    expect(find.text('Créez votre compte Ovolant pour commander un véhicule et suivre la réponse de l\'auto-école.'), findsOneWidget);
+    expect(find.text('Créez votre compte Mondial Code pour commander un véhicule et suivre la réponse de l\'auto-école.'), findsOneWidget);
     await toucher(tester, 'Créer mon compte');
     await tester.enterText(find.byType(TextField).at(0), 'Awa');
     await tester.enterText(find.byType(TextField).at(1), 'Koné');
@@ -405,7 +405,7 @@ void main() {
       await s.rafraichirEchanges();
     });
     await tester.pumpAndSettle();
-    expect(s.notifications.any((n) => n.titre == 'Bienvenue sur Ovolant, Fatou !'), isTrue);
+    expect(s.notifications.any((n) => n.titre == 'Bienvenue sur Mondial Code, Fatou !'), isTrue);
 
     // Détail de la formule.
     ouvrir(tester.element(find.byType(Scaffold).first), const NosOffres());
@@ -452,7 +452,7 @@ void main() {
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const MaterialApp(home: Ouverture(duree: Duration(seconds: 2), child: Scaffold(body: Text('Appli')))));
-    await tester.runAsync(() => precacheImage(const AssetImage('assets/images/logo-ovolant-blanc.png'), tester.element(find.byType(Material).first)));
+    await tester.runAsync(() => precacheImage(const AssetImage('assets/images/logo-mondial-code-blanc.png'), tester.element(find.byType(Material).first)));
     await tester.pump(const Duration(milliseconds: 1000));
     expect(find.text('Le permis rapide et fiable'), findsOneWidget);
     expect(find.text('Appli'), findsNothing);

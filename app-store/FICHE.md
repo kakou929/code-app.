@@ -1,12 +1,12 @@
-# Fiche App Store d'Ovolant (brouillon)
+# Fiche App Store de Mondial Code (brouillon)
 
 Textes à coller dans App Store Connect, rubrique « Distribution ». Les limites de longueur sont celles d'Apple.
 
 | Champ | Texte | Longueur |
 |---|---|---|
-| Nom de l'app (30 max) | Ovolant : code et conduite | 26 |
+| Nom de l'app (30 max) | Mondial Code : code et conduite | 26 |
 | Sous-titre (30 max) | Ton permis en Côte d'Ivoire | 27 |
-| Identifiant (bundle ID) | ci.ovolant.app | |
+| Identifiant (bundle ID) | ci.mondialcode.app | |
 | SKU (au choix) | OVOLANT-IOS-001 | |
 | Langue principale | Français | |
 | Catégorie principale | Éducation | |
@@ -16,11 +16,11 @@ Textes à coller dans App Store Connect, rubrique « Distribution ». Les limite
 
 ## Texte promotionnel (170 max)
 
-Promotion exceptionnelle : ton permis, code et conduite, à 35 000 F avec les auto-écoles partenaires d'Ovolant. Teste ton niveau gratuitement en 3 minutes.
+Promotion exceptionnelle : ton permis, code et conduite, à 35 000 F avec les auto-écoles partenaires de Mondial Code. Teste ton niveau gratuitement en 3 minutes.
 
 ## Description (4 000 max)
 
-Ovolant t'accompagne de la première question de code jusqu'au jour du permis, en Côte d'Ivoire.
+Mondial Code t'accompagne de la première question de code jusqu'au jour du permis, en Côte d'Ivoire.
 
 RÉVISE LE CODE DE LA ROUTE
 • Examen blanc chronométré : 40 questions en 30 minutes, comme le jour J
@@ -42,7 +42,7 @@ SUIS TA PROGRESSION
 • Niveau de préparation sur 100
 • Relevé : résultats, temps passé, panneaux et leçons vus
 • Compte à rebours jusqu'à ton examen
-• Notifications et messages avec l'équipe Ovolant
+• Notifications et messages avec l'équipe Mondial Code
 
 Les cours et les questions suivent le décret n° 2016-864 sur l'usage des voies routières en Côte d'Ivoire. Les montants sont en FCFA.
 
@@ -56,7 +56,7 @@ code de la route,permis,auto-école,conduite,examen,panneaux,quiz,Abidjan,Côte 
 
 - URL d'assistance : [À FOURNIR, par exemple une page de contact ou un numéro WhatsApp sur votre site]
 - URL de la politique de confidentialité : [À METTRE EN LIGNE, texte prêt dans CONFIDENTIALITE.md]
-- URL marketing (facultative) : la page de lancement d'Ovolant, une fois en ligne
+- URL marketing (facultative) : la page de lancement de Mondial Code, une fois en ligne
 
 ## Captures d'écran
 
@@ -91,4 +91,4 @@ Apple teste l'appli avant de la publier. Il faudra lui donner :
 - un compte élève d'essai (numéro et mot de passe) créé sur le vrai serveur ;
 - une phrase qui explique que les leçons de conduite et les véhicules sont fournis par des auto-écoles partenaires en Côte d'Ivoire, et que la carte ne sert qu'à choisir le point de prise en charge.
 
-Texte proposé : « Ovolant aide les élèves en Côte d'Ivoire à réviser le code de la route et à réserver des leçons de conduite auprès d'auto-écoles partenaires. Compte d'essai : [NUMÉRO] / [MOT DE PASSE]. La localisation sert uniquement à placer le point de prise en charge lors d'une commande de véhicule. »
+Texte proposé : « Mondial Code aide les élèves en Côte d'Ivoire à réviser le code de la route et à réserver des leçons de conduite auprès d'auto-écoles partenaires. Compte d'essai : [NUMÉRO] / [MOT DE PASSE]. La localisation sert uniquement à placer le point de prise en charge lors d'une commande de véhicule. »

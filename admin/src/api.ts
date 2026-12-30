@@ -1,4 +1,4 @@
-// Client de l'API Node.js d'Ovolant (la même que l'appli élèves). Adresse : VITE_API_URL.
+// Client de l'API Node.js de Mondial Code (la même que l'appli élèves). Adresse : VITE_API_URL.
 // Sans adresse, l'espace admin appelle le serveur qui le sert (/admin/ sur le même domaine).
 import { previewApi } from './preview'
 

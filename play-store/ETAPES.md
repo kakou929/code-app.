@@ -1,8 +1,8 @@
-# Mettre Ovolant sur Google Play : ce qui est prêt, ce qui reste à vous
+# Mettre Mondial Code sur Google Play : ce qui est prêt, ce qui reste à vous
 
 ## Déjà prêt
 
-- **Identifiant de l'appli :** `ci.ovolant.app`, le même que sur l'App Store. Il ne pourra plus changer après la première publication.
+- **Identifiant de l'appli :** `ci.mondialcode.app`, le même que sur l'App Store. Il ne pourra plus changer après la première publication.
 - **Signature avec votre propre clé :** le projet Android lit la clé de publication dans des secrets GitHub. Sans ces secrets, il signe avec une clé d'essai, seulement pour l'APK de test.
 - **Fabrication sur GitHub :** le job `play-store` du fichier `.github/workflows/appli-code.yml` fabrique le fichier AAB signé, celui que Google Play demande. Il ne tourne que quand vous le lancez à la main. Il refuse de tourner tant que l'adresse du serveur (`API_URL`) est vide ou ne commence pas par https.
 - **Fiche Google Play :** textes dans `FICHE.md`, 6 captures (1080 x 1920) dans `captures/`, image de présentation `image-presentation-1024x500.png`, icône `icone-512.png`.
@@ -18,19 +18,19 @@
 
 ## Vos étapes (dans l'ordre)
 
-1. **Ouvrir un compte Google Play Console** sur play.google.com/console. Il coûte 25 dollars, une seule fois. Choisissez « Organisation » si Ovolant est une entreprise : Google demande alors un numéro D-U-N-S, et vous évitez le test fermé obligatoire de l'étape 8. Google vérifie votre identité, ce qui peut prendre quelques jours.
+1. **Ouvrir un compte Google Play Console** sur play.google.com/console. Il coûte 25 dollars, une seule fois. Choisissez « Organisation » si Mondial Code est une entreprise : Google demande alors un numéro D-U-N-S, et vous évitez le test fermé obligatoire de l'étape 8. Google vérifie votre identité, ce qui peut prendre quelques jours.
 2. **Créer votre clé de publication**, sur un ordinateur avec Java installé :
    ```
-   keytool -genkeypair -v -keystore ovolant.jks -alias ovolant -keyalg RSA -keysize 2048 -validity 10000
+   keytool -genkeypair -v -keystore mondial-code.jks -alias mondialcode -keyalg RSA -keysize 2048 -validity 10000
    ```
-   Choisissez un mot de passe solide et notez-le. Gardez le fichier `ovolant.jks` en lieu sûr, en double, et ne l'envoyez à personne. Avec la « signature des applications par Google Play » (activée par défaut), Google peut vous aider si vous perdez cette clé.
+   Choisissez un mot de passe solide et notez-le. Gardez le fichier `mondial-code.jks` en lieu sûr, en double, et ne l'envoyez à personne. Avec la « signature des applications par Google Play » (activée par défaut), Google peut vous aider si vous perdez cette clé.
 3. **Ajouter les secrets dans GitHub** : dépôt code-app., Settings, Secrets and variables, Actions, onglet **Secrets**, bouton « New repository secret ».
-   - `ANDROID_KEYSTORE_BASE64` : le fichier `ovolant.jks` converti en base64 (Mac : `base64 -i ovolant.jks | pbcopy`, Windows PowerShell : `[Convert]::ToBase64String([IO.File]::ReadAllBytes("ovolant.jks")) | Set-Clipboard`)
+   - `ANDROID_KEYSTORE_BASE64` : le fichier `mondial-code.jks` converti en base64 (Mac : `base64 -i mondial-code.jks | pbcopy`, Windows PowerShell : `[Convert]::ToBase64String([IO.File]::ReadAllBytes("mondial-code.jks")) | Set-Clipboard`)
    - `ANDROID_KEYSTORE_MDP` : le mot de passe choisi à l'étape 2
-   - `ANDROID_CLE_ALIAS` : `ovolant`
+   - `ANDROID_CLE_ALIAS` : `mondialcode`
    - `ANDROID_CLE_MDP` : le mot de passe de la clé, s'il est différent (sinon, inutile)
-4. **Fabriquer le fichier AAB** : onglet Actions du dépôt, « Appli Code (Android et iPhone) », bouton **Run workflow**, cochez **Google Play**, puis Run. Au bout d'environ 10 minutes, téléchargez « Ovolant-google-play » en bas de la page du job.
-5. **Créer l'appli dans Play Console** : « Créer une application », nom « Ovolant : code et conduite », langue français, Application, Gratuite.
+4. **Fabriquer le fichier AAB** : onglet Actions du dépôt, « Appli Code (Android et iPhone) », bouton **Run workflow**, cochez **Google Play**, puis Run. Au bout d'environ 10 minutes, téléchargez « Mondial Code-google-play » en bas de la page du job.
+5. **Créer l'appli dans Play Console** : « Créer une application », nom « Mondial Code : code et conduite », langue français, Application, Gratuite.
 6. **Remplir « Présentation de l'application »** avec `FICHE.md`, les captures, l'image de présentation et l'icône.
 7. **Remplir les déclarations** (menu « Contenu de l'application ») :
    - Politique de confidentialité : l'adresse de la page en ligne (texte prêt dans `../app-store/CONFIDENTIALITE.md`, à compléter et à faire relire)

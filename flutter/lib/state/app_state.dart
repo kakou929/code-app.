@@ -325,7 +325,7 @@ class AppState extends ChangeNotifier {
 
   /// Inscription à la promotion Code + conduite, sans compte : l'équipe rappelle la personne.
   Future<void> inscrirePromo({required String prenom, required String nom, required String telephone, required String commune, String message = ''}) async {
-    if (backend == null) throw const ApiError("L'inscription a besoin d'Internet et du serveur d'Ovolant.", 0);
+    if (backend == null) throw const ApiError("L'inscription a besoin d'Internet et du serveur de Mondial Code.", 0);
     await _appel('POST', '/promo/inscriptions', {'prenom': prenom, 'nom': nom, 'telephone': telephone, 'commune': commune, if (message.isNotEmpty) 'message': message});
     promoInscrite = true;
     notifyListeners();

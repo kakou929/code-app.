@@ -1,4 +1,4 @@
-// Notes données à l'élève par son moniteur ou l'équipe Ovolant, pour suivre sa progression.
+// Notes données à l'élève par son moniteur ou l'équipe Mondial Code, pour suivre sa progression.
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../models.dart';

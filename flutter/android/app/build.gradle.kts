@@ -27,7 +27,7 @@ android {
 
     defaultConfig {
         // Même identifiant que sur l'App Store. Il ne pourra plus changer après la première publication.
-        applicationId = "ci.ovolant.app"
+        applicationId = "ci.mondialcode.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

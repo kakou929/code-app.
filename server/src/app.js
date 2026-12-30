@@ -266,7 +266,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
     const user = await store.update((data) => {
       const u = { id: randomUUID(), role: 'eleve', prenom: b.prenom, nom: b.nom, telephone, categorie: b.categorie ?? 'B', motDePasse: hashPassword(b.motDePasse), actif: true, creeLe: now() };
       data.utilisateurs.push(u);
-      notifierEleve(data, now, u.id, `Bienvenue sur Ovolant, ${b.prenom} !`, "Ton compte est prêt. Après ta visite médicale, renseigne sa date dans « Mon calendrier » : nous calculons tes dates d'examen et t'envoyons chaque jour ton programme pour réussir le code puis la conduite.", 'bienvenue');
+      notifierEleve(data, now, u.id, `Bienvenue sur Mondial Code, ${b.prenom} !`, "Ton compte est prêt. Après ta visite médicale, renseigne sa date dans « Mon calendrier » : nous calculons tes dates d'examen et t'envoyons chaque jour ton programme pour réussir le code puis la conduite.", 'bienvenue');
       return u;
     });
     res.status(201).json({ jeton: signToken(user, jwtSecret), utilisateur: publicUser(user) });
@@ -558,7 +558,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   /** Enregistre un versement : reçu numéroté, accès illimité dès le premier, notification « Paiement reçu » à l'élève. */
   const enregistrerVersement = (data, req, c, { montant, moyen, reference }) => {
     data.compteurRecus = (data.compteurRecus ?? 0) + 1;
-    const v = { recu: `OVO-${new Date().getFullYear()}-${String(data.compteurRecus).padStart(5, '0')}`, montant, moyen, reference: reference ?? '', le: now(), par: req.user.id };
+    const v = { recu: `MC-${new Date().getFullYear()}-${String(data.compteurRecus).padStart(5, '0')}`, montant, moyen, reference: reference ?? '', le: now(), par: req.user.id };
     c.versements.push(v);
     const u = data.utilisateurs.find((x) => x.id === c.eleveId);
     if (u) u.acces = true;

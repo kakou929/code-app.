@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Illustrations d'Ovolant : scènes plates 320 x 200, dessinées ici (aucune image tierce).
+"""Illustrations de Mondial Code : scènes plates 320 x 200, dessinées ici (aucune image tierce).
 
 Usage : python3 -I illus.py ROOT   (ROOT contient assets/signs ; écrit assets/illus/*.svg)
 """

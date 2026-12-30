@@ -1,4 +1,4 @@
-# Cours théoriques d'Ovolant, écrits en français simple à partir des textes officiels ivoiriens :
+# Cours théoriques de Mondial Code, écrits en français simple à partir des textes officiels ivoiriens :
 # - Décret n° 2016-864 du 3 novembre 2016 portant réglementation de l'usage des voies routières ouvertes à la circulation publique
 # - Décret n° 2022-631 du 3 août 2022 (amendes forfaitaires)
 # - Ministère des Transports : permis à points, en vigueur le 1er mars 2023

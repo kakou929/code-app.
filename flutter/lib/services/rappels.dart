@@ -60,7 +60,7 @@ class Rappels {
       if (idx == null) continue;
       final p = Programme.du(idx, content, conduite: e.phase != 'code');
       ajouter(0, 7, e.phase == 'jour-code' ? "C'est le jour du code" : e.titre,
-          e.phase == 'jour-code' ? 'Bonne chance ! Tes 10 jours avant la conduite commencent aujourd’hui.' : 'Tes ${p.panneaux.length} panneaux du jour t’attendent dans Ovolant.');
+          e.phase == 'jour-code' ? 'Bonne chance ! Tes 10 jours avant la conduite commencent aujourd’hui.' : 'Tes ${p.panneaux.length} panneaux du jour t’attendent dans Mondial Code.');
       for (var s = 0; s < p.cours.length; s++) {
         ajouter(s + 1, creneaux[s], 'C’est l’heure de tes 3 cours', p.cours[s].map((l) => l.titre).join(' · '));
       }

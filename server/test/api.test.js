@@ -219,7 +219,7 @@ test('formules et paiement en 3 fois : versements, reçus, accès illimité', as
   assert.equal((await request(app).post(`/api/gestion/paiements/${c.body.id}/versements`).set(adm).send({ montant: 200000, moyen: 'Wave' })).status, 400);
   const v = await request(app).post(`/api/gestion/paiements/${c.body.id}/versements`).set(adm).send({ montant: 50000, moyen: 'Wave', reference: 'TX123' });
   assert.equal(v.status, 201);
-  assert.match(v.body.versement.recu, /^OVO-\d{4}-\d{5}$/);
+  assert.match(v.body.versement.recu, /^MC-\d{4}-\d{5}$/);
   assert.deepEqual([v.body.commande.reste, v.body.commande.prochain, v.body.commande.statut], [60000, 30000, 'en_cours']);
   assert.equal((await request(app).get('/api/moi').set(el)).body.acces, true);
   assert.equal((await request(app).post('/api/moi/commandes').set(el).send({ formuleId: 'a', mode: '1x' })).status, 409);
@@ -364,7 +364,7 @@ test('tentatives, notifications, messages et attestations', async () => {
   const n = await request(app).post('/api/gestion/notifications').set(a).send({ titre: 'Bienvenue', message: 'Bonne révision', type: 'general', cible: 'eleve', eleveId: id });
   assert.equal(n.status, 201);
   let mn = await request(app).get('/api/moi/notifications').set(e);
-  assert.deepEqual(mn.body.map((x) => [x.titre, x.lu]).filter(([t]) => !t.startsWith('Bienvenue sur Ovolant')), [['Bienvenue', false]]);
+  assert.deepEqual(mn.body.map((x) => [x.titre, x.lu]).filter(([t]) => !t.startsWith('Bienvenue sur Mondial Code')), [['Bienvenue', false]]);
   await request(app).post('/api/moi/notifications/lues').set(e);
   mn = await request(app).get('/api/moi/notifications').set(e);
   assert.equal(mn.body[0].lu, true);
@@ -384,7 +384,7 @@ test('tentatives, notifications, messages et attestations', async () => {
   // Attestation de formation.
   const at = await request(app).post('/api/gestion/attestations').set(a).send({ eleveId: id, categorie: 'B', heures: 20, lecons: 12 });
   assert.equal(at.status, 201);
-  assert.match(at.body.numero, /^OVO-ATT-\d{4}-\d{5}$/);
+  assert.match(at.body.numero, /^MC-ATT-\d{4}-\d{5}$/);
   assert.equal((await request(app).get('/api/moi/attestations').set(e)).body.length, 1);
   // Suppression du compte : messages et attestations effacés.
   await request(app).delete('/api/moi').set(e);
@@ -462,7 +462,7 @@ test('paiement Wave déclaré par l\'élève, validé dans l\'admin : reçu, not
   const v = await request(app).post(`/api/gestion/declarations/${x.id}`).set(a).send({ decision: 'valider' });
   assert.equal(v.status, 200);
   assert.equal(v.body.commande.reste, 60000);
-  assert.match(v.body.versement.recu, /^OVO-/);
+  assert.match(v.body.versement.recu, /^MC-/);
   assert.equal((await request(app).post(`/api/gestion/declarations/${x.id}`).set(a).send({ decision: 'valider' })).status, 409);
   const notifs = (await request(app).get('/api/moi/notifications').set(e)).body;
   assert.ok(notifs.some((n) => n.type === 'paiement' && n.message.includes('50 000 F') && n.message.includes('Reste à payer : 60 000 F')));
@@ -490,9 +490,9 @@ test('sécurité : mot de passe facile refusé, blocage après 5 essais faux, je
   assert.equal((await request(app).post('/api/auth/connexion').send({ telephone: '0709090901', motDePasse: 'Bonne-route-2027' })).status, 429);
   // Jeton signé avec une autre clé, ou sans signature : refusé.
   const jwt = (await import('jsonwebtoken')).default;
-  const faux = jwt.sign({ sub: 'adm', role: 'admin', v: 0 }, 'une-autre-cle-de-32-caracteres-au-moins!', { issuer: 'ovolant' });
+  const faux = jwt.sign({ sub: 'adm', role: 'admin', v: 0 }, 'une-autre-cle-de-32-caracteres-au-moins!', { issuer: 'mondial-code' });
   assert.equal((await request(app).get('/api/gestion/equipe').set({ Authorization: `Bearer ${faux}` })).status, 401);
-  const sansSig = jwt.sign({ sub: 'adm', role: 'admin', v: 0 }, '', { algorithm: 'none', issuer: 'ovolant' });
+  const sansSig = jwt.sign({ sub: 'adm', role: 'admin', v: 0 }, '', { algorithm: 'none', issuer: 'mondial-code' });
   assert.equal((await request(app).get('/api/gestion/equipe').set({ Authorization: `Bearer ${sansSig}` })).status, 401);
   // Un élève ne peut pas se donner l'accès ni enregistrer un paiement lui-même.
   const t = { Authorization: `Bearer ${ok.body.jeton}` };

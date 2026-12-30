@@ -12,7 +12,7 @@ export function hashPassword(plain) {
 }
 
 /** Empreinte d'essai : la vérification prend le même temps qu'un compte existe ou non. */
-const FAUX = hashPassword('compte-inexistant-ovolant');
+const FAUX = hashPassword('compte-inexistant-mondial-code');
 
 export function verifyPassword(plain, stored) {
   if (typeof stored !== 'string' || !stored.startsWith('scrypt$')) stored = FAUX;
@@ -26,7 +26,7 @@ export function verifyPassword(plain, stored) {
 /** Élèves : 30 jours (appli mobile). Personnel : 12 heures. */
 /** v : version du jeton. Elle change quand le mot de passe change ou que l'accès est retiré, ce qui coupe les autres sessions. */
 export function signToken(user, secret) {
-  return jwt.sign({ sub: user.id, role: user.role, v: user.jv ?? 0 }, secret, { algorithm: 'HS256', issuer: 'ovolant', expiresIn: user.role === 'eleve' ? '30d' : '12h' });
+  return jwt.sign({ sub: user.id, role: user.role, v: user.jv ?? 0 }, secret, { algorithm: 'HS256', issuer: 'mondial-code', expiresIn: user.role === 'eleve' ? '30d' : '12h' });
 }
 
 /** Mots de passe trop faciles à deviner, refusés à la création et au changement. */
@@ -36,7 +36,7 @@ export function motDePasseFaible(mdp, telephone = '') {
   if (/^(.)\1+$/.test(m)) return true;
   if ('0123456789012345678909876543210'.includes(m) || 'azertyuiopqwertyuiop'.includes(m)) return true;
   if (chiffres && (m.includes(chiffres.slice(-8)) || chiffres.includes(m))) return true;
-  return ['motdepasse', 'password', 'ovolant', 'azerty123', 'qwerty123', 'abidjan', 'iloveyou', 'bonjour1', 'soleil123', 'jesus123', 'dieu1234'].some((x) => m.startsWith(x));
+  return ['motdepasse', 'password', 'ovolant', 'mondialcode', 'mondial123', 'azerty123', 'qwerty123', 'abidjan', 'iloveyou', 'bonjour1', 'soleil123', 'jesus123', 'dieu1234'].some((x) => m.startsWith(x));
 }
 
 export function readUser(secret) {
@@ -44,7 +44,7 @@ export function readUser(secret) {
     const h = req.get('authorization') ?? '';
     if (h.startsWith('Bearer ')) {
       try {
-        const p = jwt.verify(h.slice(7), secret, { algorithms: ['HS256'], issuer: 'ovolant' });
+        const p = jwt.verify(h.slice(7), secret, { algorithms: ['HS256'], issuer: 'mondial-code' });
         req.user = { id: p.sub, role: p.role, v: p.v ?? 0 };
       } catch {
         req.user = null;

@@ -28,7 +28,7 @@ class Protection extends StatefulWidget {
 }
 
 class _ProtectionState extends State<Protection> {
-  static const _canal = MethodChannel('ovolant/securite');
+  static const _canal = MethodChannel('mondialcode/securite');
 
   @override
   void initState() {
@@ -36,7 +36,7 @@ class _ProtectionState extends State<Protection> {
     _canal.setMethodCallHandler((appel) async {
       if (appel.method == 'capture') {
         widget.messengerKey?.currentState?.showSnackBar(const SnackBar(
-          content: Text('Les captures d’écran du contenu Ovolant ne sont pas autorisées. Ce contenu porte votre nom.'),
+          content: Text('Les captures d’écran du contenu Mondial Code ne sont pas autorisées. Ce contenu porte votre nom.'),
           duration: Duration(seconds: 5),
         ));
       }

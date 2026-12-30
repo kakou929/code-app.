@@ -109,8 +109,8 @@ class _PromoImage extends StatelessWidget {
             if (photo != null)
               Image.network(photo!, fit: BoxFit.cover, errorBuilder: (_, _, _) => Image.asset('assets/images/promo.jpg', fit: BoxFit.cover))
             else
-              Image.asset('assets/images/promo.jpg', fit: BoxFit.cover, semanticLabel: "Jeune homme souriant qui consulte l'appli Ovolant sur son téléphone"),
-            // Haut de l'image légèrement assombri pour que le nom « Ovolant » reste lisible.
+              Image.asset('assets/images/promo.jpg', fit: BoxFit.cover, semanticLabel: "Jeune homme souriant qui consulte l'appli Mondial Code sur son téléphone"),
+            // Haut de l'image légèrement assombri pour que le nom « Mondial Code » reste lisible.
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, 0.22],

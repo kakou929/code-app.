@@ -114,7 +114,7 @@ void main() {
     await s.rafraichirPaiements();
     expect(s.accesIllimite, isTrue);
     expect(s.peutVoirPanneau(ids[6]), isTrue);
-    expect(s.commandeEnCours!.versements.single.recu, startsWith('OVO-'));
+    expect(s.commandeEnCours!.versements.single.recu, startsWith('MC-'));
     expect((s.commandeEnCours!.reste, s.commandeEnCours!.prochain), (60000, 30000));
 
     // Le relevé part au serveur et l'admin le voit.
@@ -190,7 +190,7 @@ void main() {
     await s.rafraichirEchanges();
     expect(s.notificationsNonLues, 2); // le mot de bienvenue et la notification de l'équipe
     expect(s.messagesNonLus, 1);
-    expect(s.attestations.single.numero, startsWith('OVO-ATT-'));
+    expect(s.attestations.single.numero, startsWith('MC-ATT-'));
     await s.marquerNotificationsLues();
     await s.marquerMessagesLus();
     await s.rafraichirEchanges();
@@ -247,7 +247,7 @@ void main() {
     await s.enregistrerCalendrier(visite: auj);
     expect((s.calendrier.code, s.calendrier.conduite, s.calendrier.phase), (ajouterJours(auj, 14), ajouterJours(auj, 24), 'code'));
     await s.rafraichirEchanges();
-    expect(s.notifications.map((n) => n.titre), containsAll(['Bienvenue sur Ovolant, Koné !', 'Tes dates sont à jour']));
+    expect(s.notifications.map((n) => n.titre), containsAll(['Bienvenue sur Mondial Code, Koné !', 'Tes dates sont à jour']));
     final admin = await api.call('POST', '/auth/connexion', body: {'telephone': Platform.environment['ADMIN_TELEPHONE'], 'motDePasse': Platform.environment['ADMIN_MOT_DE_PASSE']});
     final cal = (await api.call('GET', '/gestion/calendrier', jeton: admin['jeton']) as List).firstWhere((l) => l['telephone'] == tel);
     expect(cal['code'], ajouterJours(auj, 14));
