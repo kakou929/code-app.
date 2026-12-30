@@ -521,12 +521,13 @@ void main() {
     await tester.tap(find.text('Débloquer tout le code'));
     // L'achat passe par le flux du store puis par le serveur : on attend qu'il soit traité (2 s au plus).
     for (var i = 0; i < 60 && boutique.termines == 0; i++) {
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
       await tester.runAsync(() async => Future<void>.delayed(const Duration(milliseconds: 50)));
     }
     await tester.pumpAndSettle();
     expect(boutique.compte, s.session!.utilisateur['id']);
     expect(backend.verifies, [{'produit': 'acces_code', 'jeton': 'jeton-google-test-0001'}]);
+    expect(s.achatMessage, 'Accès complet débloqué. Bonne révision !');
     expect(s.accesIllimite, isTrue);
     expect(boutique.termines, 1);
     expect(find.text('Accès complet au code débloqué'), findsOneWidget);
