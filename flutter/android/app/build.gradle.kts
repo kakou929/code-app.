@@ -14,6 +14,12 @@ val fichierCle = rootProject.file("key.properties")
 if (fichierCle.exists()) cleSignature.load(FileInputStream(fichierCle))
 
 android {
+    // L'analyse « lint » d'Android plante sur le module du plugin d'achats intégrés (bogue de lint) :
+    // elle ne tourne plus pendant la fabrication de la version publiée. Le code Dart reste vérifié par « flutter analyze ».
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
     namespace = "ci.code.code_eleves"
     // 37 : demandé par flutter_local_notifications (rappels du programme du jour).
     compileSdk = 37
