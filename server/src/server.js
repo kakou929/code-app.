@@ -3,8 +3,7 @@ import { reglagesPaiement } from './paiement-auto.js';
 import { reglagesAchats } from './achats-stores.js';
 import { tickCalendrier } from './calendrier.js';
 import { createStore } from './store.js';
-import { hashPassword } from './auth.js';
-import { randomUUID } from 'node:crypto';
+import { assurerAdmin } from './admin-initial.js';
 
 const port = Number(process.env.PORT ?? 4000);
 const jwtSecret = process.env.JWT_SECRET;
@@ -19,15 +18,15 @@ if (prod && process.env.DEMO === '1') {
 }
 const store = await createStore({ demo: process.env.DEMO === '1' });
 
-// Premier administrateur, créé au démarrage à partir des réglages s'il n'existe pas encore.
+// Compte administrateur réglé sur l'hébergeur : créé s'il n'existe pas, et son mot de passe est repris
+// des réglages quand il y a changé (c'est ainsi qu'on retrouve l'accès après un oubli).
 const adminTel = (process.env.ADMIN_TELEPHONE ?? '').replace(/\D/g, '');
 const adminMdp = process.env.ADMIN_MOT_DE_PASSE;
 if (adminTel && adminMdp) {
   if (adminMdp.length < 10) { console.error('ADMIN_MOT_DE_PASSE : 10 caractères au moins.'); process.exit(1); }
-  if (!store.data.utilisateurs.some((u) => u.telephone === adminTel)) {
-    await store.update((d) => { d.utilisateurs.push({ id: randomUUID(), role: 'admin', prenom: 'Admin', nom: 'Mondial Code', telephone: adminTel, motDePasse: hashPassword(adminMdp), actif: true, creeLe: new Date().toISOString() }); });
-    console.log('Compte administrateur créé.');
-  }
+  const r = await assurerAdmin(store, adminTel, adminMdp);
+  if (r === 'cree') console.log('Compte administrateur créé.');
+  if (r === 'mot de passe repris') console.log('Mot de passe administrateur repris des réglages ; les anciennes connexions de ce compte sont coupées.');
 }
 
 const corsOrigins = (process.env.CORS_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean);

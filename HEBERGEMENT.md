@@ -35,3 +35,11 @@ Ne communiquez jamais le mot de passe administrateur, ni dans une conversation n
 
 Les données sont sur le disque de Render et une copie datée est faite chaque jour dans le même dossier.
 Chaque envoi de code sur la branche main met le serveur à jour tout seul.
+
+## Mot de passe admin oublié
+
+1. Sur render.com, ouvrez le service **mondial-code-serveur**, puis **Environment**.
+2. À la ligne **ADMIN_MOT_DE_PASSE**, tapez un nouveau mot de passe (10 caractères au moins), puis enregistrez.
+3. Attendez que le service affiche de nouveau **Live** (quelques minutes).
+4. Connectez-vous sur `https://mondial-code-serveur.onrender.com/admin/` avec le numéro de **ADMIN_TELEPHONE**
+   et le nouveau mot de passe. Les comptes et les données restent sur le disque de Render.
