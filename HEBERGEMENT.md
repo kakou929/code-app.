@@ -24,7 +24,7 @@ Ne communiquez jamais le mot de passe administrateur, ni dans une conversation n
 
 ## Ce qui se fait ensuite
 
-- **À faire par vous dans GitHub (une fois) :** dépôt code-app., Settings, Secrets and variables, Actions,
+- **Fait le 30 déc. 2026 à 16:05 :** variable GitHub `API_URL` ajoutée. Pour la changer un jour : dépôt code-app., Settings, Secrets and variables, Actions,
   onglet **Variables**, bouton **New repository variable** : nom `API_URL`, valeur
   `https://mondial-code-serveur.onrender.com`. L'APK, la version iPhone et les versions pour les stores
   sont alors branchés sur le vrai serveur au prochain envoi de code.
