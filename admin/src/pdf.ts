@@ -140,7 +140,7 @@ export async function recu(c: Commande, v: Versement) {
     y += 7
   }
   doc.setDrawColor(223, 229, 247).line(12, y + 2, 136, y + 2)
-  doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(...GRIS).text('Reçu émis depuis l\'espace admin Mondial Code. Accès illimité à la formation dès le premier versement.', 12, y + 9, { maxWidth: 124 })
+  doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(...GRIS).text('Reçu émis depuis l\'espace admin Mondial Code.', 12, y + 9, { maxWidth: 124 })
   await enregistrer(doc, `recu-${v.recu}.pdf`)
 }
 

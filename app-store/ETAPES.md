@@ -11,7 +11,7 @@
 ## À décider avant d'envoyer l'appli à Apple
 
 1. **Le serveur doit être en ligne.** Apple refuse une appli en mode démo. Il faut héberger le serveur Node.js et me donner son adresse.
-2. **Le paiement de la partie code : choisi.** Vous avez choisi les paiements intégrés, comme sur Google Play : sur iPhone, l'accès complet au code s'achète avec les achats intégrés d'Apple (produit `acces_code`, commission de 15 % pour les petites entreprises inscrites au programme Small Business d'Apple, 30 % sinon). Wave et Orange Money restent pour la formule, c'est-à-dire la formation et la conduite à l'auto-école. Vérifiez dans App Store Connect qu'Apple accepte un compte bancaire en Côte d'Ivoire pour vos versements.
+2. **Le paiement de la partie code : réglé.** Vous avez choisi le code gratuit (30 déc. 2026) : aucun achat intégré à créer. Wave et Orange Money servent seulement à payer la formule, c'est-à-dire la formation et la conduite à l'auto-école, un service réel hors de l'appli, ce qu'Apple accepte.
 3. **La photo de l'accueil :** vous devez en avoir les droits.
 
 ## Vos étapes (dans l'ordre)
@@ -33,7 +33,7 @@
    - Onglet **Variables** :
      - `API_URL` : l'adresse du serveur Mondial Code en ligne
 8. **Lancer la fabrication** : onglet Actions, « Appli Code », Run workflow, cocher `app_store`, puis Run. Au bout de 15 à 30 minutes, la version arrive dans App Store Connect, rubrique TestFlight.
-8 bis. **Créer l'achat intégré et brancher le serveur** (une seule fois) :
+8 bis. **Seulement si le code redevient payant un jour** (à ne pas faire pour l'instant) : créer l'achat intégré et brancher le serveur. Il faudra aussi rallumer l'achat dans l'appli (`App.codeGratuit` et `App.achatsStores` dans `flutter/lib/config.dart`).
    - **Contrat et banque :** dans App Store Connect, « Accords, taxes et banque », signez le contrat « Paid Apps » et ajoutez vos informations bancaires et fiscales.
    - **Produit :** dans l'appli, « Monétisation » puis « Achats intégrés », créez un achat de type « Non consommable » avec l'identifiant exact `acces_code`, le nom « Accès complet au code » et votre prix. Ajoutez la capture demandée par Apple.
    - **Clé du serveur :** « Utilisateurs et accès », onglet « Intégrations », rubrique « Achat intégré », créez une clé et téléchargez le fichier `.p8` (une seule fois possible). Notez son identifiant et l'identifiant de l'émetteur.

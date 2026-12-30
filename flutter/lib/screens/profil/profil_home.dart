@@ -75,7 +75,7 @@ class _ProfilHomeState extends State<ProfilHome> {
             illus: 'ilMegaphone',
             title: s.commandeEnCours?.formule ?? 'Choisir une formule',
             subtitle: s.commandeEnCours == null
-                ? 'Accès illimité à la formation, paiement en 1 ou 3 fois'
+                ? 'Formation code et conduite, paiement en 1 ou 3 fois'
                 : s.commandeEnCours!.reste > 0 ? 'Reste à payer : ${fcfa(s.commandeEnCours!.reste)} · reçus' : 'Payée · voir mes reçus',
             onTap: () => ouvrir(context, s.commandeEnCours == null ? const NosOffres() : const PaiementScreen()),
           ),

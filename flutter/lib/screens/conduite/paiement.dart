@@ -1,6 +1,6 @@
 // Choix d'une formule, paiement en 1 ou 3 fois, suivi des versements et reçus.
 // L'élève paie avec le lien de paiement réglé dans l'espace admin ; l'auto-école enregistre ensuite
-// le versement dans l'espace admin, ce qui crée le reçu et ouvre l'accès illimité.
+// le versement dans l'espace admin, ce qui crée le reçu.
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -73,7 +73,7 @@ class _ChoixFormuleState extends State<ChoixFormule> {
         ]),
       ),
       const Section('Mode de paiement'),
-      _Mode(titre: 'Paiement en une fois', texte: 'Accès illimité dès le paiement', montant: f.prix, actif: mode == '1x', onTap: () => setState(() => mode = '1x')),
+      _Mode(titre: 'Paiement en une fois', texte: 'Reçu dès le paiement', montant: f.prix, actif: mode == '1x', onTap: () => setState(() => mode = '1x')),
       if (f.enPlusieursFois)
         _Mode(titre: 'Paiement en ${f.versements.length} fois', texte: echeancierTexte(f.versements), montant: f.versements.first, suffixe: "aujourd'hui",
             actif: mode == '3x', onTap: () => setState(() => mode = '3x')),
@@ -84,7 +84,7 @@ class _ChoixFormuleState extends State<ChoixFormule> {
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const AppIcon('check', size: 18, color: K.ok),
           const SizedBox(width: S.sm),
-          Expanded(child: Text('Accès illimité à toute la formation dès le premier versement, et un reçu après chaque paiement.', style: T.body.copyWith(color: const Color(0xFF0A6B4B)))),
+          Expanded(child: Text('Un reçu après chaque paiement, avec le reste à payer.', style: T.body.copyWith(color: const Color(0xFF0A6B4B)))),
         ]),
       ),
       const Gap(S.lg),
@@ -163,7 +163,7 @@ class _PaiementScreenState extends State<PaiementScreen> {
     final c = s.commandeEnCours;
     if (c == null) {
       return CScreen(title: 'Ma formule', back: true, children: [
-        Empty(illus: 'ilMegaphone', title: 'Aucune formule choisie', text: 'Choisissez une formule pour un accès illimité à la formation.',
+        Empty(illus: 'ilMegaphone', title: 'Aucune formule choisie', text: 'Choisissez une formule pour votre formation au permis.',
             child: Padding(padding: const EdgeInsets.only(top: S.lg), child: CButton('Voir les offres', onPressed: () => remplacer(context, const NosOffres())))),
       ]);
     }
@@ -190,7 +190,7 @@ class _PaiementScreenState extends State<PaiementScreen> {
           ),
           if (s.accesIllimite && s.enLigne) ...[
             const Gap(S.md),
-            const Row(children: [AppIcon('check', size: 16, color: K.accent), SizedBox(width: 6), Text('Accès illimité ouvert', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700))]),
+            const Row(children: [AppIcon('check', size: 16, color: K.accent), SizedBox(width: 6), Text('Formule payée', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700))]),
           ],
         ]),
       ),
@@ -207,8 +207,8 @@ class _PaiementScreenState extends State<PaiementScreen> {
               ChoixMoyenMobile(commande: c),
               const Gap(S.md),
               Text(s.paiementAuto.values.any((v) => v)
-                  ? "Le paiement est confirmé tout seul : vous recevez une notification, votre reçu apparaît ici avec le reste à payer, et l'accès illimité s'ouvre."
-                  : "Après votre paiement, l'équipe le vérifie. Vous recevez alors une notification, votre reçu apparaît ici avec le reste à payer, et l'accès illimité s'ouvre.", style: T.small),
+                  ? "Le paiement est confirmé tout seul : vous recevez une notification, votre reçu apparaît ici avec le reste à payer."
+                  : "Après votre paiement, l'équipe le vérifie. Vous recevez alors une notification, votre reçu apparaît ici avec le reste à payer.", style: T.small),
             ],
             if (ok) ...[
               const Gap(S.md),

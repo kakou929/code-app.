@@ -1,5 +1,5 @@
 // Paiements des élèves : formules choisies dans l'appli, versements enregistrés, reçus PDF.
-// Enregistrer un versement crée le reçu et ouvre l'accès illimité de l'élève dans l'appli.
+// Enregistrer un versement crée le reçu de l'élève.
 import { useState } from 'react'
 import { FileDown, Plus, Check, X } from 'lucide-react'
 import { api, dateFr, fcfa, telFr, MOYENS, type Commande, type Declaration } from '../api'
@@ -19,7 +19,7 @@ export default function Paiements() {
   return (
     <>
       <PageHead trail={['Paiements', 'Liste']} title="Paiements et reçus" sub={<>Encaissé : <b>{fcfa(encaisse)}</b> · Reste à encaisser : <b>{fcfa(attendu)}</b></>} />
-      <p className="muted" style={{ marginTop: -14, marginBottom: 20 }}>Quand un élève a payé, enregistrez le versement : son reçu est créé, il reçoit une notification avec le reste à payer, et son accès illimité s'ouvre dans l'appli.</p>
+      <p className="muted" style={{ marginTop: -14, marginBottom: 20 }}>Quand un élève a payé, enregistrez le versement : son reçu est créé, et il reçoit une notification avec le reste à payer.</p>
       <EnLigne />
       <Declarations onDone={reload} />
       <Table rows={data} onRow={setFiche} search={(c) => `${c.eleveNom} ${c.eleveTelephone} ${c.formule}`} filtres={[{ label: 'Statut', options: [['en_attente', 'En attente'], ['en_cours', 'En cours'], ['payee', 'Payée']], test: (c, v) => c.statut === v }]} empty="Les formules choisies par les élèves dans l'appli apparaîtront ici." cols={[
@@ -44,7 +44,7 @@ function FicheCommande({ c, onClose, onDone }: { c: Commande; onClose: () => voi
     setBusy(true); setMsg(null)
     try {
       const r = await api<{ commande: Commande; versement: Commande['versements'][number] }>(`/gestion/paiements/${c.id}/versements`, 'POST', { montant: Number(montant), moyen, reference: ref || undefined })
-      setMsg({ text: `Versement enregistré : reçu ${r.versement.recu}. L'élève a maintenant un accès illimité.` })
+      setMsg({ text: `Versement enregistré : reçu ${r.versement.recu}. L'élève a reçu sa notification.` })
       setRef('')
       setMontant(String(r.commande.prochain || r.commande.reste))
       onDone()

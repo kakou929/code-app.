@@ -19,7 +19,7 @@ class Theorie extends StatelessWidget {
       title: 'Cours de théorie',
       back: true,
       children: [
-        if (!s.accesIllimite)
+        if (!s.codeOuvert)
           const BandeauGratuit(quoi: 'leçons', rubrique: 'chapitre'),
         for (final c in s.content.chapters)
           Builder(
@@ -62,7 +62,7 @@ class ChapitreScreen extends StatelessWidget {
       title: c.titre,
       back: true,
       children: [
-        if (!s.accesIllimite)
+        if (!s.codeOuvert)
           BandeauGratuit(restants: s.leconsGratuitesRestantes(c.id), quoi: 'leçons', rubrique: 'chapitre'),
         for (final (i, l) in c.lessons.indexed)
           if (s.peutVoirLecon(l.id) case final ouvert)

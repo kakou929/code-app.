@@ -65,9 +65,9 @@ const signatureOk = (buf, type) => (type === 'image/jpeg' && buf[0] === 0xff && 
 /** Formules proposées dans l'appli. versements : paiement en plusieurs fois possible (premier versement d'abord). */
 export const FORMULES = [
   { id: 'code-conduite', nom: 'Code + conduite', prix: 35000, details: ['Formation au code et à la conduite', 'Ouverture et suivi de ton dossier', 'Plus rien d\'autre à payer à l\'auto-école'] },
-  { id: 'abcde', nom: 'Catégories A, B, C, D et E', prix: 110000, versements: [50000, 30000, 30000], details: ['Toutes les catégories de permis', 'Accès illimité à la formation'] },
-  { id: 'ab', nom: 'Catégories A et B', prix: 85000, details: ['Permis moto et voiture', 'Accès illimité à la formation'] },
-  { id: 'a', nom: 'Catégorie A', prix: 65000, details: ['Permis moto', 'Accès illimité à la formation'] },
+  { id: 'abcde', nom: 'Catégories A, B, C, D et E', prix: 110000, versements: [50000, 30000, 30000], details: ['Toutes les catégories de permis', 'Formation code et conduite'] },
+  { id: 'ab', nom: 'Catégories A et B', prix: 85000, details: ['Permis moto et voiture', 'Formation code et conduite'] },
+  { id: 'a', nom: 'Catégorie A', prix: 65000, details: ['Permis moto', 'Formation code et conduite'] },
 ];
 const MOYENS = ['Wave', 'Orange Money', 'MTN MoMo', 'Moov Money', 'Espèces', 'Carte bancaire', 'Autre'];
 const listeCourte = (max, len = 120) => (v) => (v === undefined || (Array.isArray(v) && v.length <= max && v.every((x) => typeof x === 'string' && x.length <= len)) ? null : `liste de ${max} textes au plus`);
@@ -557,7 +557,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   });
 
   // ——— Paiements (administrateur et gestionnaire) ———
-  /** Enregistre un versement : reçu numéroté, accès illimité dès le premier, notification « Paiement reçu » à l'élève. */
+  /** Enregistre un versement : reçu numéroté, formule active dès le premier, notification « Paiement reçu » à l'élève. */
   const enregistrerVersement = (data, req, c, { montant, moyen, reference }) => {
     data.compteurRecus = (data.compteurRecus ?? 0) + 1;
     const v = { recu: `MC-${new Date().getFullYear()}-${String(data.compteurRecus).padStart(5, '0')}`, montant, moyen, reference: reference ?? '', le: now(), par: req.user.id };

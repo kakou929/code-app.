@@ -37,9 +37,9 @@ class SuiviVehicule {
 
 const formulesParDefaut = [
   Formule('code-conduite', 'Code + conduite', 35000, details: ['Formation au code et à la conduite', 'Ouverture et suivi de ton dossier', "Plus rien d'autre à payer à l'auto-école"]),
-  Formule('abcde', 'Catégories A, B, C, D et E', 110000, versements: [50000, 30000, 30000], details: ['Toutes les catégories de permis', 'Accès illimité à la formation']),
-  Formule('ab', 'Catégories A et B', 85000, details: ['Permis moto et voiture', 'Accès illimité à la formation']),
-  Formule('a', 'Catégorie A', 65000, details: ['Permis moto', 'Accès illimité à la formation']),
+  Formule('abcde', 'Catégories A, B, C, D et E', 110000, versements: [50000, 30000, 30000], details: ['Toutes les catégories de permis', 'Formation code et conduite']),
+  Formule('ab', 'Catégories A et B', 85000, details: ['Permis moto et voiture', 'Formation code et conduite']),
+  Formule('a', 'Catégorie A', 65000, details: ['Permis moto', 'Formation code et conduite']),
 ];
 
 const _cle = 'code.v1', _cleSession = 'code.session', _cleEcoles = 'code.ecoles', _cleImages = 'code.images', _cleConfig = 'code.config', _cleCours = 'code.cours', _cleQuestions = 'code.questions', _cleCalendrier = 'code.calendrier';
@@ -282,6 +282,9 @@ class AppState extends ChangeNotifier {
   /// Accès illimité : donné par le serveur dès le premier versement. Sans serveur, rien n'est bloqué.
   bool get accesIllimite => !enLigne || session?.utilisateur['acces'] == true;
 
+  /// Cours, panneaux et questions ouverts : toujours tant que le code est gratuit.
+  bool get codeOuvert => App.codeGratuit || accesIllimite;
+
   // ----- Achats intégrés (Google Play, App Store) -----
   String get produitStore => '${_achatsConfig['produit'] ?? 'acces_code'}';
   bool get storeOuvert => enLigne && boutique != null && _achatsConfig[boutique!.store] == true && boutique!.pret;
@@ -385,8 +388,8 @@ class AppState extends ChangeNotifier {
       content.chapters.where((c) => c.id == chapitre).expand((c) => c.lessons).where((l) => progress.lessonsSeen.containsKey(l.id)).length;
   int panneauxGratuitsRestants(String groupe) => (App.gratuits - _vusDansGroupe(groupe)).clamp(0, App.gratuits);
   int leconsGratuitesRestantes(String chapitre) => (App.gratuits - _lusDansChapitre(chapitre)).clamp(0, App.gratuits);
-  bool peutVoirPanneau(String id) => accesIllimite || progress.signsSeen.containsKey(id) || _vusDansGroupe(_groupeDuPanneau(id)) < App.gratuits;
-  bool peutVoirLecon(String id) => accesIllimite || progress.lessonsSeen.containsKey(id) || _lusDansChapitre(content.chapterOf(id)?.id) < App.gratuits;
+  bool peutVoirPanneau(String id) => codeOuvert || progress.signsSeen.containsKey(id) || _vusDansGroupe(_groupeDuPanneau(id)) < App.gratuits;
+  bool peutVoirLecon(String id) => codeOuvert || progress.lessonsSeen.containsKey(id) || _lusDansChapitre(content.chapterOf(id)?.id) < App.gratuits;
 
   /// L'élève a ouvert un panneau ou une leçon : noté pour son relevé et pour la limite gratuite.
   void voirPanneau(String id) {

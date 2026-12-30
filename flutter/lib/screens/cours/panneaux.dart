@@ -179,7 +179,7 @@ class Panneaux extends StatelessWidget {
       subtitle: '$total panneaux en ${content.signCategories.length} groupes',
       back: true,
       children: [
-        if (!st.accesIllimite)
+        if (!st.codeOuvert)
           const BandeauGratuit(quoi: 'panneaux', rubrique: 'groupe'),
         LayoutBuilder(
           builder: (context, box) {
@@ -271,7 +271,7 @@ class GroupePanneaux extends StatelessWidget {
       subtitle: '${c.signs.length} panneaux',
       back: true,
       children: [
-        if (!st.accesIllimite) BandeauGratuit(restants: st.panneauxGratuitsRestants(c.id), quoi: 'panneaux', rubrique: 'groupe'),
+        if (!st.codeOuvert) BandeauGratuit(restants: st.panneauxGratuitsRestants(c.id), quoi: 'panneaux', rubrique: 'groupe'),
         CCard(
           color: K.primarySoft,
           border: K.primarySoft,
@@ -281,7 +281,7 @@ class GroupePanneaux extends StatelessWidget {
           ]),
         ),
         const Gap(S.lg),
-        for (final s in c.signs) CartePanneau(sign: s, ouvert: st.peutVoirPanneau(s.id), vu: st.accesIllimite || st.progress.signsSeen.containsKey(s.id)),
+        for (final s in c.signs) CartePanneau(sign: s, ouvert: st.peutVoirPanneau(s.id), vu: st.progress.signsSeen.containsKey(s.id)),
         if (c.source != null) ...[const Gap(S.md), Text(c.source!, style: T.small)],
       ],
     );

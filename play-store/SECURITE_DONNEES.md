@@ -18,7 +18,7 @@
 | Numéro de téléphone | Oui | Oui, avec l'auto-école choisie | Obligatoire | Fonctionnement de l'appli, gestion du compte, communication |
 | Position exacte | Oui | Oui, avec l'auto-école et le moniteur de la commande | Facultative | Fonctionnement de l'appli (point de départ d'une commande de véhicule) |
 | Position approximative | Oui | Même réponse que la position exacte | Facultative | Même raison |
-| Historique des achats | Oui | Non | Obligatoire pour payer | Fonctionnement de l'appli (reçus, reste à payer, accès, achats Google Play vérifiés) |
+| Historique des achats | Oui | Non | Obligatoire pour payer | Fonctionnement de l'appli (reçus, reste à payer, formule) |
 | Autres messages dans l'appli | Oui | Non | Facultative | Fonctionnement de l'appli (messages avec l'équipe) |
 | Interactions avec l'appli | Oui | Oui, avec l'auto-école choisie | Obligatoire | Fonctionnement de l'appli (progression, relevé, notes) |
 

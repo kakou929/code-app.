@@ -31,7 +31,15 @@ class App {
   /// Avec un serveur, le lien saisi dans l'espace admin remplace celui-ci.
   static const lienPaiement = '';
 
-  /// Panneaux et leçons gratuits avant le paiement d'une formule.
+  /// Code de la route gratuit pour tous (choix du 30 déc. 2026) : cours, panneaux et questions
+  /// s'ouvrent sans formule ni achat. Remettre false pour revenir à la limite [gratuits].
+  static bool codeGratuit = true;
+
+  /// Achat « accès complet au code » dans Google Play et l'App Store. Coupé tant que le code est gratuit ;
+  /// le code de l'achat reste en place (services/achats.dart, serveur achats-stores.js).
+  static const achatsStores = false;
+
+  /// Panneaux et leçons gratuits avant le paiement d'une formule, quand [codeGratuit] vaut false.
   static const gratuits = 5;
 }
 

@@ -35,7 +35,7 @@ abstract class Boutique {
 
   /// Boutique réelle, seulement dans l'appli installée depuis un store (jamais sur le web ni en démo).
   static Boutique? creer() {
-    if (desactivee || kIsWeb || kDemo || kCaptures) return null;
+    if (desactivee || !App.achatsStores || kIsWeb || kDemo || kCaptures) return null;
     if (defaultTargetPlatform == TargetPlatform.android) return BoutiqueIap('google');
     if (defaultTargetPlatform == TargetPlatform.iOS) return BoutiqueIap('apple');
     return null;

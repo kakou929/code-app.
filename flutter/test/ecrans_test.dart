@@ -1,6 +1,7 @@
 // Parcours de l'élève dans l'appli, avec le serveur simulé. Les captures des écrans fixes sont comparées
 // à test/captures (flutter test --update-goldens pour les régénérer). Quiz et résultats changent à chaque tirage.
 import 'dart:io';
+import 'package:code_eleves/config.dart';
 import 'package:code_eleves/main.dart';
 import 'package:code_eleves/nav.dart';
 import 'package:code_eleves/widgets/carte.dart';
@@ -193,7 +194,35 @@ void main() {
     expect(lienPaiementOk('https://pay.wave.com/m/exemple'), isTrue);
   });
 
-  testWidgets('accès gratuit : 5 panneaux par groupe, puis les autres du groupe sont fermés', (tester) async {
+  testWidgets('code gratuit : tous les panneaux et leçons ouverts, sans bandeau ni fenêtre fermée', (tester) async {
+    final s = await demarrer(tester);
+    expect(App.codeGratuit, isTrue);
+    final danger = [for (final x in s.content.signCategories.firstWhere((c) => c.id == 'danger').signs) x.id];
+    for (final id in danger.take(8)) {
+      s.voirPanneau(id);
+    }
+    expect(s.peutVoirPanneau(danger[7]), isTrue);
+    expect(s.peutVoirPanneau(danger.last), isTrue);
+    final c = s.content.chapters.firstWhere((c) => c.lessons.length > 5);
+    for (final l in c.lessons.take(5)) {
+      s.voirLecon(l.id);
+    }
+    expect(s.peutVoirLecon(c.lessons[5].id), isTrue);
+    await toucher(tester, 'Panneaux de signalisation');
+    expect(find.textContaining('Accès gratuit'), findsNothing);
+    await toucher(tester, 'Danger');
+    expect(find.textContaining('panneaux gratuits'), findsNothing);
+    final huitieme = s.content.signCategories.firstWhere((c) => c.id == 'danger').signs[7].nom;
+    await tester.ensureVisible(find.text(huitieme).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(huitieme).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Accès réservé aux élèves inscrits'), findsNothing);
+  });
+
+  testWidgets('si le code redevient payant : 5 panneaux par groupe, puis les autres du groupe sont fermés', (tester) async {
+    App.codeGratuit = false;
+    addTearDown(() => App.codeGratuit = true);
     final s = await demarrer(tester);
     final danger = [for (final x in s.content.signCategories.firstWhere((c) => c.id == 'danger').signs) x.id];
     final priorite = [for (final x in s.content.signCategories.firstWhere((c) => c.id == 'priorite').signs) x.id];
@@ -218,7 +247,9 @@ void main() {
     expect(find.text('Accès réservé aux élèves inscrits'), findsOneWidget);
   });
 
-  test('accès gratuit : 5 leçons par chapitre', () async {
+  test('si le code redevient payant : 5 leçons par chapitre', () async {
+    App.codeGratuit = false;
+    addTearDown(() => App.codeGratuit = true);
     SharedPreferences.setMockInitialValues({});
     final storage = Storage();
     await storage.init();

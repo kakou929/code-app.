@@ -16,7 +16,7 @@ export default function Eleves() {
     <>
       <PageHead trail={['Élèves', 'Liste']} title="Élèves" sub={`${data.length} élève${data.length > 1 ? 's' : ''} inscrit${data.length > 1 ? 's' : ''} dans l'appli`} />
       <Table rows={data} onRow={setFiche} search={(e) => `${e.prenom} ${e.nom} ${e.telephone}`}
-        filtres={[{ label: 'Auto-école', options: (ecoles.data ?? []).map((a) => [a.id, a.nom]), test: (e, v) => e.autoEcoleId === v }, { label: 'Accès', options: [['illimite', 'Illimité'], ['gratuit', 'Gratuit']], test: (e, v) => !!e.acces === (v === 'illimite') }, { label: 'Prêt pour l\'examen', options: [['oui', 'Oui (85 et plus)'], ['non', 'Pas encore']], test: (e, v) => ((e.resume?.preparation ?? 0) >= 85) === (v === 'oui') }]} empty="Les élèves inscrits dans l'appli apparaîtront ici." cols={[
+        filtres={[{ label: 'Auto-école', options: (ecoles.data ?? []).map((a) => [a.id, a.nom]), test: (e, v) => e.autoEcoleId === v }, { label: 'Formule', options: [['illimite', 'Payée'], ['gratuit', 'Pas encore']], test: (e, v) => !!e.acces === (v === 'illimite') }, { label: 'Prêt pour l\'examen', options: [['oui', 'Oui (85 et plus)'], ['non', 'Pas encore']], test: (e, v) => ((e.resume?.preparation ?? 0) >= 85) === (v === 'oui') }]} empty="Les élèves inscrits dans l'appli apparaîtront ici." cols={[
         { h: 'Élève', c: (e) => <b>{e.prenom} {e.nom}</b> },
         { h: 'Téléphone', c: (e) => telFr(e.telephone) },
         { h: 'Auto-école', c: (e) => nomEcole(e.autoEcoleId) },
@@ -39,7 +39,7 @@ function FicheEleveModal({ id, onClose }: { id: string; onClose: () => void }) {
           <div className="row between" style={{ alignItems: 'flex-start', gap: 12 }}>
             <div>
               <p style={{ margin: 0 }}>Téléphone : {telFr(e.telephone)} · Permis {e.categorie} · {e.autoEcole ?? 'Sans auto-école'}</p>
-              <p className="muted" style={{ margin: '4px 0 0' }}>Inscrit le {dateFr(e.creeLe)} · Date d'examen : {dateFr(e.dateExamen)} · Accès {e.acces ? 'illimité' : 'gratuit'}</p>
+              <p className="muted" style={{ margin: '4px 0 0' }}>Inscrit le {dateFr(e.creeLe)} · Date d'examen : {dateFr(e.dateExamen)} · Formule {e.acces ? 'payée' : 'pas encore payée'}</p>
             </div>
             <button className="btn accent" onClick={() => releve(e)}><FileDown size={16} /> Relevé PDF</button>
           </div>
