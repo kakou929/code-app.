@@ -519,7 +519,12 @@ void main() {
     await tester.pumpAndSettle();
     await capture('21-acces-store');
     await tester.tap(find.text('Débloquer tout le code'));
-    await tester.runAsync(() async => Future<void>.delayed(const Duration(milliseconds: 50)));
+    // L'achat passe par le flux du store puis par le serveur : on attend qu'il soit traité (2 s au plus).
+    await tester.runAsync(() async {
+      for (var i = 0; i < 40 && boutique.termines == 0; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    });
     await tester.pumpAndSettle();
     expect(boutique.compte, s.session!.utilisateur['id']);
     expect(backend.verifies, [{'produit': 'acces_code', 'jeton': 'jeton-google-test-0001'}]);
