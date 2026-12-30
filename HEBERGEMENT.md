@@ -2,8 +2,8 @@
 
 Le serveur et l'espace admin partent ensemble, à la même adresse :
 
-- l'API pour l'appli : `https://<votre-adresse>.onrender.com`
-- l'espace admin : `https://<votre-adresse>.onrender.com/admin/`
+- l'API pour l'appli : `https://mondial-code-serveur.onrender.com` (en ligne depuis le 30 déc. 2026)
+- l'espace admin : `https://mondial-code-serveur.onrender.com/admin/`
 
 Tout est déjà réglé dans `render.yaml` : région Francfort, petit serveur de 0,5 processeur et 512 Mo (7 $ par mois), disque de 1 Go
 pour les données (0,25 $ par mois), https automatique, contrôle de santé sur `/api/sante`.
@@ -24,10 +24,12 @@ Ne communiquez jamais le mot de passe administrateur, ni dans une conversation n
 
 ## Ce qui se fait ensuite
 
-- L'adresse est mise dans la variable GitHub **API_URL** : l'APK, la version iPhone et les versions
-  pour les stores sont alors branchés sur le vrai serveur.
-- Dans Render, onglet **Environment** du service, ajoutez **PUBLIC_URL** avec la même adresse :
-  il sert au retour des paiements Wave et CinetPay.
+- **À faire par vous dans GitHub (une fois) :** dépôt code-app., Settings, Secrets and variables, Actions,
+  onglet **Variables**, bouton **New repository variable** : nom `API_URL`, valeur
+  `https://mondial-code-serveur.onrender.com`. L'APK, la version iPhone et les versions pour les stores
+  sont alors branchés sur le vrai serveur au prochain envoi de code.
+- **PUBLIC_URL** et **CORS_ORIGINS** sont déjà dans `render.yaml` : Render les ajoute tout seul
+  (onglet **Environment** du service pour vérifier).
 - Les clés de paiement (voir `server/README.md`, partie « Paiement automatique ») s'ajoutent au même endroit
   quand vos comptes marchands sont ouverts.
 
