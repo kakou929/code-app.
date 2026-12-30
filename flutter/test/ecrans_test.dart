@@ -563,13 +563,21 @@ class FausseBoutique implements Boutique {
 /// Serveur simulé qui accepte les achats Google Play (le vrai serveur les redemande à Google).
 class ServeurAvecAchats extends DemoBackend {
   final verifies = <Object?>[];
+  var achete = false;
   @override
   Future<dynamic> call(String method, String path, {Object? body, String? jeton}) async {
     if (path == '/achats/config') return {'produit': 'acces_code', 'google': true, 'apple': false};
     if (method == 'POST' && path == '/achats/google') {
       verifies.add(body);
+      achete = true;
       return {'acces': true, 'nouveau': true};
     }
-    return super.call(method, path, body: body, jeton: jeton);
+    final r = await super.call(method, path, body: body, jeton: jeton);
+    // Comme le vrai serveur : une fois l'achat vérifié, le compte de l'élève garde son accès.
+    if (achete && r is Map) {
+      if (r['role'] == 'eleve') r['acces'] = true;
+      if (r['utilisateur'] is Map) (r['utilisateur'] as Map)['acces'] = true;
+    }
+    return r;
   }
 }
