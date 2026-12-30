@@ -576,7 +576,7 @@ class ServeurAvecAchats extends DemoBackend {
     final r = await super.call(method, path, body: body, jeton: jeton);
     // Comme le vrai serveur : une fois l'achat vérifié, le compte de l'élève garde son accès.
     if (achete && r is Map) {
-      if (r['role'] == 'eleve') r['acces'] = true;
+      if (r['role'] == 'eleve' || r.containsKey('acces')) r['acces'] = true;
       if (r['utilisateur'] is Map) (r['utilisateur'] as Map)['acces'] = true;
     }
     return r;
