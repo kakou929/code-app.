@@ -1,0 +1,14 @@
+**/node_modules
+flutter
+app-store
+play-store
+page-lancement
+logo
+assets
+src
+tests
+preview
+admin/dist
+admin/dist-apercu
+server/donnees
+.git

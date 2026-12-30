@@ -504,3 +504,12 @@ test('sécurité : mot de passe facile refusé, blocage après 5 essais faux, je
   assert.equal((await request(app).post(`/api/gestion/paiements/${cmd.body.id}/versements`).set(t).send({ montant: 110000, moyen: 'Wave' })).status, 403);
   assert.equal((await request(app).post(`/api/moi/commandes/${cmd.body.id}/declarations`).set(t).send({ moyen: 'wave', montant: 999999, reference: 'TX-FAUX-1', telephone: '0709090901' })).status, 400);
 });
+
+test('https obligatoire : le contrôle de santé de l\'hébergeur passe en http, le reste est refusé', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'code-https-'));
+  const s = await createStore({ file: path.join(dir, 'db.json') });
+  const app = createApp({ store: s, jwtSecret: 'x'.repeat(40), forceHttps: true, trustProxy: 1 });
+  assert.equal((await request(app).get('/api/sante')).status, 200);
+  assert.equal((await request(app).get('/api/config')).status, 403);
+  assert.equal((await request(app).get('/api/config').set('X-Forwarded-Proto', 'https')).status, 200);
+});

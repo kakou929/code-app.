@@ -139,6 +139,8 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   // L'appli mobile n'envoie pas d'en-tête Origin ; seuls les sites web listés dans CORS_ORIGINS sont acceptés.
   app.use(cors({ origin: (origin, cb) => cb(null, !origin || corsOrigins.includes(origin) || corsOrigins.includes('*')) }));
   // HTTPS obligatoire en production (FORCE_HTTPS=1, derrière l'hébergeur avec TRUST_PROXY=1).
+  // Contrôle de santé de l'hébergeur : appelé en interne, sans https, et ne renvoie aucune donnée.
+  app.get('/api/sante', (_req, res) => res.json({ ok: true }));
   if (forceHttps) app.use((req, res, next) => (req.secure ? next() : res.status(403).json({ erreur: 'Connexion sécurisée (https) requise.' })));
   // Limite générale : 300 appels par minute et par adresse, contre les robots et les attaques par saturation.
   app.use('/api', rateLimit({ windowMs: 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false, message: { erreur: 'Trop de demandes. Réessayez dans une minute.' } }));
@@ -172,7 +174,6 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   });
 
   // ——— Public ———
-  app.get('/api/sante', (_req, res) => res.json({ ok: true }));
   app.get('/api/config', (_req, res) => res.json({ telephoneAide: db().config.telephoneAide ?? '', emailAide: db().config.emailAide ?? '', lienPaiement: db().config.lienPaiement ?? '', prixFormule: db().config.prixFormule ?? 35000, formules: formules(), prixPriseEnCharge: db().config.prixPriseEnCharge ?? 1000, prixKm: db().config.prixKm ?? 300,
     fraisVisite: db().config.fraisVisite ?? 21100, fraisPermis: db().config.fraisPermis ?? 12500,
     paiement: { wave: { numero: db().config.waveNumero ?? '', lien: db().config.waveLien ?? '' }, orange: { numero: db().config.orangeNumero ?? '' } }, paiementAuto: auto?.actif ?? { wave: false, orange: false } }));

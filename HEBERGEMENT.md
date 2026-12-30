@@ -1,0 +1,35 @@
+# Mettre le serveur Ovolant en ligne sur Render
+
+Le serveur et l'espace admin partent ensemble, à la même adresse :
+
+- l'API pour l'appli : `https://<votre-adresse>.onrender.com`
+- l'espace admin : `https://<votre-adresse>.onrender.com/admin/`
+
+Tout est déjà réglé dans `render.yaml` : région Francfort, plan Starter (7 $ par mois), disque de 1 Go
+pour les données (0,25 $ par mois), https automatique, contrôle de santé sur `/api/sante`.
+
+## Vos étapes (environ 15 minutes)
+
+1. Allez sur **render.com** et créez un compte avec le bouton **GitHub**, en vous connectant avec votre compte GitHub.
+2. Dans **Billing**, ajoutez une carte Visa ou Mastercard qui accepte les paiements en ligne en dollars.
+3. Cliquez sur **New**, puis **Blueprint**. Choisissez le dépôt **code-app.** et laissez la branche **main**.
+4. Render lit le fichier `render.yaml` et vous demande deux valeurs :
+   - **ADMIN_TELEPHONE** : le numéro de téléphone du compte administrateur ;
+   - **ADMIN_MOT_DE_PASSE** : un mot de passe de 10 caractères au moins, que vous gardez pour vous.
+     Vous le changerez ensuite dans l'espace admin.
+5. Cliquez sur **Apply**. Après quelques minutes, le service **ovolant-serveur** affiche **Live**.
+6. Copiez l'adresse affichée en haut du service (elle finit par `.onrender.com`) et envoyez-la à Claude.
+
+Ne communiquez jamais le mot de passe administrateur, ni dans une conversation ni par message.
+
+## Ce qui se fait ensuite
+
+- L'adresse est mise dans la variable GitHub **API_URL** : l'APK, la version iPhone et les versions
+  pour les stores sont alors branchés sur le vrai serveur.
+- Dans Render, onglet **Environment** du service, ajoutez **PUBLIC_URL** avec la même adresse :
+  il sert au retour des paiements Wave et CinetPay.
+- Les clés de paiement (voir `server/README.md`, partie « Paiement automatique ») s'ajoutent au même endroit
+  quand vos comptes marchands sont ouverts.
+
+Les données sont sur le disque de Render et une copie datée est faite chaque jour dans le même dossier.
+Chaque envoi de code sur la branche main met le serveur à jour tout seul.

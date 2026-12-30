@@ -1,0 +1,30 @@
+# Configuration Render (Blueprint) du serveur Ovolant : Francfort, disque de 1 Go pour les données, https par Render.
+# Les secrets ne sont pas dans ce fichier : JWT_SECRET est créé par Render, le téléphone et le mot de passe
+# de l'administrateur sont demandés à la création, les clés de paiement s'ajoutent plus tard dans Render.
+services:
+  - type: web
+    name: ovolant-serveur
+    runtime: docker
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
+    region: frankfurt
+    plan: starter
+    autoDeploy: true
+    healthCheckPath: /api/sante
+    disk:
+      name: donnees
+      mountPath: /donnees
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: FORCE_HTTPS
+        value: "1"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_TELEPHONE
+        sync: false
+      - key: ADMIN_MOT_DE_PASSE
+        sync: false
