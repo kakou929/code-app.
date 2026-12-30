@@ -23,7 +23,7 @@ export default function Eleves() {
         { h: 'Préparation', c: (e) => e.resume ? <div style={{ minWidth: 110 }}><b>{e.resume.preparation}/100</b><div className="bar" style={{ marginTop: 4 }}><span style={{ width: `${e.resume.preparation}%`, background: e.resume.preparation >= 85 ? 'var(--green)' : 'var(--yellow)' }} /></div></div> : <span className="muted">—</span> },
         { h: 'Temps', c: (e) => duree(e.resume?.tempsMinutes) },
         { h: 'Dernier examen', c: (e) => (e.resume?.dernierExamen != null ? <b style={{ color: e.resume.dernierExamen >= 35 ? 'var(--green)' : 'var(--red)' }}>{e.resume.dernierExamen}/40</b> : '—') },
-        { h: 'Accès', c: (e) => (e.acces ? <span className="badge b-green">Illimité</span> : <span className="badge b-gray">Gratuit</span>) },
+        { h: 'Formule', c: (e) => (e.acces ? <span className="badge b-green">Payée</span> : <span className="badge b-gray">Pas encore</span>) },
       ]} />
       {fiche ? <FicheEleveModal id={fiche.id} onClose={() => setFiche(null)} /> : null}
     </>
