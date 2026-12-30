@@ -70,6 +70,9 @@ class DemoBackend implements Backend {
       case 'GET /cours':
         // Aperçu : les cours livrés avec l'appli (ceux de l'espace admin n'existent que sur le vrai serveur).
         return {'cours': <dynamic>[], 'majLe': null};
+      case 'GET /achats/config':
+        // Aperçu : pas d'achats intégrés (ils n'existent que dans l'appli installée depuis un store).
+        return {'produit': 'acces_code', 'google': false, 'apple': false};
       case 'GET /config':
         return {'telephoneAide': '2250788005332', 'emailAide': '', 'lienPaiement': '', 'prixFormule': 35000,
           // Aperçu : numéros d'exemple ; les vrais numéros marchands se règlent dans l'espace admin.

@@ -16,6 +16,7 @@ import { validate, rules, ValidationError } from './validate.js';
 import { installerExtras } from './extras.js';
 import { installerSuivi, notifierEleve } from './suivi.js';
 import { installerPaiementAuto } from './paiement-auto.js';
+import { installerAchatsStores } from './achats-stores.js';
 import { installerCalendrier, etatCalendrier } from './calendrier.js';
 
 const maintenant = () => new Date().toISOString();
@@ -130,7 +131,7 @@ const ecoleSchema = {
   },
 };
 
-export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, staticDir = null, adminDir = null, forceHttps = false, paiement = { publicUrl: '', wave: null, cinetpay: null }, fetchImpl = fetch, now: horloge = null }) {
+export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, staticDir = null, adminDir = null, forceHttps = false, paiement = { publicUrl: '', wave: null, cinetpay: null }, achats = null, achatsUrls = {}, fetchImpl = fetch, now: horloge = null }) {
   const now = horloge ?? maintenant;
   const app = express();
   if (trustProxy) app.set('trust proxy', trustProxy);
@@ -455,6 +456,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   installerSuivi(app, { store, db, now, journal, moi, monEcole, commandeVue, enregistrerVersement: (...a) => enregistrerVersement(...a) });
   installerCalendrier(app, { store, db, now, journal, monEcole });
   auto = installerPaiementAuto(app, { store, db, now, journal, commandeVue, enregistrerVersement: (...a) => enregistrerVersement(...a), reglages: paiement, fetchImpl });
+  installerAchatsStores(app, { store, db, now, journal, reglages: achats, fetchImpl, urls: achatsUrls });
 
   /** Courbes du tableau de bord : 14 derniers jours et répartition de la préparation. */
   function series(eleves, commandes, resumes) {

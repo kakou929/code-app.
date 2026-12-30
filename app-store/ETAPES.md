@@ -11,12 +11,7 @@
 ## À décider avant d'envoyer l'appli à Apple
 
 1. **Le serveur doit être en ligne.** Apple refuse une appli en mode démo. Il faut héberger le serveur Node.js et me donner son adresse.
-2. **Le paiement des formules.** Apple impose son propre système de paiement (achats intégrés, avec une commission de 15 à 30 %) pour tout ce qui débloque du contenu dans l'appli, comme l'accès illimité aux cours et aux panneaux. Les leçons de conduite et la voiture, qui sont des services réels, peuvent être payées en dehors d'Apple. Trois choix possibles :
-   - laisser les cours et les panneaux gratuits sur iPhone, et ne faire payer que la conduite ;
-   - ajouter les achats intégrés d'Apple pour la partie code ;
-   - présenter la formule comme un service de l'auto-école, payé auprès d'elle (Apple peut le refuser).
-
-   Le paiement automatique Wave et Orange Money déjà dans l'appli reste permis pour la conduite et la voiture. Pour la partie code, il faudra suivre le choix ci-dessus. Google Play pose la même règle (voir `../play-store/ETAPES.md`), donc le plus simple est de faire le même choix sur les deux stores.
+2. **Le paiement de la partie code : choisi.** Vous avez choisi les paiements intégrés, comme sur Google Play : sur iPhone, l'accès complet au code s'achète avec les achats intégrés d'Apple (produit `acces_code`, commission de 15 % pour les petites entreprises inscrites au programme Small Business d'Apple, 30 % sinon). Wave et Orange Money restent pour la formule, c'est-à-dire la formation et la conduite à l'auto-école. Vérifiez dans App Store Connect qu'Apple accepte un compte bancaire en Côte d'Ivoire pour vos versements.
 3. **La photo de l'accueil :** vous devez en avoir les droits.
 
 ## Vos étapes (dans l'ordre)
@@ -38,6 +33,12 @@
    - Onglet **Variables** :
      - `API_URL` : l'adresse du serveur Mondial Code en ligne
 8. **Lancer la fabrication** : onglet Actions, « Appli Code », Run workflow, cocher `app_store`, puis Run. Au bout de 15 à 30 minutes, la version arrive dans App Store Connect, rubrique TestFlight.
+8 bis. **Créer l'achat intégré et brancher le serveur** (une seule fois) :
+   - **Contrat et banque :** dans App Store Connect, « Accords, taxes et banque », signez le contrat « Paid Apps » et ajoutez vos informations bancaires et fiscales.
+   - **Produit :** dans l'appli, « Monétisation » puis « Achats intégrés », créez un achat de type « Non consommable » avec l'identifiant exact `acces_code`, le nom « Accès complet au code » et votre prix. Ajoutez la capture demandée par Apple.
+   - **Clé du serveur :** « Utilisateurs et accès », onglet « Intégrations », rubrique « Achat intégré », créez une clé et téléchargez le fichier `.p8` (une seule fois possible). Notez son identifiant et l'identifiant de l'émetteur.
+   - **Render :** dans le service mondial-code-serveur, onglet « Environment », ajoutez `APPLE_IAP_KEY_ID`, `APPLE_IAP_ISSUER_ID` et `APPLE_IAP_PRIVATE_KEY` (tout le contenu du fichier `.p8`). Ne les mettez jamais sur GitHub.
+   - **Essai sans payer :** créez un « testeur Sandbox » dans « Utilisateurs et accès » et achetez avec ce compte depuis TestFlight.
 9. **Tester avec TestFlight** sur votre iPhone (appli TestFlight d'Apple).
 10. **Remplir la fiche** avec `FICHE.md` et `captures/`, mettre en ligne la politique de confidentialité et ajouter son adresse, puis envoyer en vérification. Apple répond en général en 1 à 3 jours.
 

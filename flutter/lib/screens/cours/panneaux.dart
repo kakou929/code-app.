@@ -124,13 +124,25 @@ Future<void> montrerContenuFerme(
           ),
           const Gap(S.sm),
           Text(
-            'Vous avez découvert vos ${App.gratuits} $quoi gratuits de ce $rubrique. Avec une formule, vous avez un accès illimité à tous les panneaux, cours et quiz.',
+            'Vous avez découvert vos ${App.gratuits} $quoi gratuits de ce $rubrique. Avec une formule${context.read<AppState>().storeOuvert ? " ou l'accès complet au code" : ""}, vous avez un accès illimité à tous les panneaux, cours et quiz.',
             textAlign: TextAlign.center,
             style: T.body.copyWith(color: K.muted),
           ),
           const Gap(S.lg),
+          if (context.read<AppState>().storeOuvert && context.read<AppState>().connecte) ...[
+            CButton(
+              'Débloquer tout le code${context.read<AppState>().prixStore == null ? '' : ' · ${context.read<AppState>().prixStore}'}',
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                ouvrir(context, const NosOffres());
+                context.read<AppState>().debloquerParStore();
+              },
+            ),
+            const Gap(S.sm),
+          ],
           CButton(
             'Voir les offres',
+            variant: context.read<AppState>().storeOuvert && context.read<AppState>().connecte ? BtnVariant.light : BtnVariant.primary,
             onPressed: () {
               Navigator.of(ctx).pop();
               ouvrir(context, const NosOffres());

@@ -1,12 +1,13 @@
 // Espace admin de Mondial Code : séparé de l'appli élèves, branché sur la même API Node.js.
 // Chaque rôle ne voit que ses pages ; le serveur refuse de toute façon le reste.
 import { useEffect, useRef, useState, type ComponentType } from 'react'
-import { Bell, BookOpen, Building2, CalendarClock, CalendarDays, Car, ChevronUp, CircleQuestionMark, GraduationCap, House, Image as ImageIcon, KeyRound, Library, ListChecks, LogOut, Megaphone, Menu, MessageSquareText, ScrollText, Search, Settings, Star, UserRound, Users, UsersRound, Wallet } from 'lucide-react'
+import { Bell, BookOpen, Building2, CalendarClock, CalendarDays, Car, ChevronUp, CircleQuestionMark, GraduationCap, House, Image as ImageIcon, KeyRound, Library, ListChecks, LogOut, Megaphone, Menu, MessageSquareText, ScrollText, Search, Settings, Star, UserRound, Users, UsersRound, Wallet, Smartphone } from 'lucide-react'
 import { api, setToken, setOnExpire, setOnJeton, PREVIEW, ApiError, ROLES, type Role, type Session } from './api'
 import { useLoad } from './ui'
 import { COMPTES_DEMO } from './preview'
 import logo from './assets/logo.png'
 import Tableau from './pages/Tableau'
+import AchatsStores from './pages/AchatsStores'
 import Demandes from './pages/Demandes'
 import Eleves from './pages/Eleves'
 import Ecoles from './pages/Ecoles'
@@ -53,6 +54,7 @@ const PAGES: Page[] = [
   { key: 'vehicules', label: 'Véhicules', icon: Car, roles: EQUIPE, el: Vehicules, groupe: 'Conduite' },
   { key: 'demandes', label: 'Réservations et demandes', icon: CalendarClock, roles: EQUIPE, el: Demandes, groupe: 'Conduite' },
   { key: 'paiements', label: 'Paiements et reçus', icon: Wallet, roles: CATALOGUE, el: Paiements, groupe: 'Paiements' },
+  { key: 'achats-stores', label: 'Achats dans les stores', icon: Smartphone, roles: CATALOGUE, el: AchatsStores, groupe: 'Paiements' },
   { key: 'equipe', label: 'Mon équipe', icon: UsersRound, roles: ['admin'], el: Equipe, groupe: 'Administration' },
   { key: 'journal', label: 'Historique des actions', icon: ScrollText, roles: ['admin'], el: Journal, groupe: 'Administration' },
   { key: 'reglages', label: 'Réglages et tarifs', icon: Settings, roles: ['admin'], el: Reglages, groupe: 'Administration' },

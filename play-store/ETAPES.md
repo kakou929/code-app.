@@ -8,12 +8,15 @@
 - **Fiche Google Play :** textes dans `FICHE.md`, 6 captures (1080 x 1920) dans `captures/`, image de présentation `image-presentation-1024x500.png`, icône `icone-512.png`.
 - **Sécurité des données :** réponses du formulaire de Google dans `SECURITE_DONNEES.md`.
 - **Politique de confidentialité :** brouillon commun aux deux stores dans `../app-store/CONFIDENTIALITE.md`.
-- **Suppression du compte :** déjà dans l'appli (onglet Profil). Google demande aussi une page web pour la demander (voir l'étape 9).
+- **Suppression du compte :** déjà dans l'appli (onglet Profil), et la page web https://kakou929.github.io/code-app./aide/#supprimer pour la demander sans l'appli.
+- **Achat intégré Google Play :** l'accès complet au code (cours, panneaux, quiz) s'achète dans l'appli avec Google Play Billing (produit `acces_code`). Le serveur redemande chaque achat à Google avant d'ouvrir l'accès, puis le confirme. Le bouton n'apparaît que lorsque le produit existe dans Play Console et que le serveur a sa clé (voir l'étape 6 bis). Wave et Orange Money restent pour la formule, c'est-à-dire la formation et la conduite à l'auto-école.
+- **Point à surveiller à l'examen de Google :** une formule payée par Wave ou Orange Money ouvre aussi l'accès au code, comme partie de l'inscription à l'auto-école. Google accepte en général un service réel payé hors de Google Play, mais peut demander que la partie numérique passe par Google Play. Si c'est le cas, il suffit que la formule n'ouvre plus l'accès dans l'appli des stores.
+- **Pages en ligne :** confidentialité https://kakou929.github.io/code-app./confidentialite/ et aide https://kakou929.github.io/code-app./aide/
 
 ## À décider avant d'envoyer l'appli à Google
 
 1. **Le serveur doit être en ligne en https.** Google refuse une appli en mode démo. Une fois hébergé, ajoutez son adresse dans GitHub : Settings, Secrets and variables, Actions, onglet **Variables**, nom `API_URL`.
-2. **Le paiement des formules.** Comme Apple, Google impose son propre système de paiement (Google Play Billing, commission de 15 % sur le premier million de dollars par an) pour ce qui débloque du contenu dans l'appli, comme l'accès illimité aux cours et aux panneaux. Les leçons de conduite et la voiture, qui sont des services réels, peuvent être payées par Wave ou Orange Money. Les choix possibles sont les mêmes que pour l'iPhone (voir `../app-store/ETAPES.md`).
+2. **Le paiement de la partie code : choisi.** Vous avez choisi le paiement intégré de Google (Google Play Billing). Google prend une commission de 15 % sur le premier million de dollars encaissé par an. La Côte d'Ivoire fait partie des pays où l'on peut vendre sur Google Play, avec des versements en dollars.
 3. **La photo de l'accueil :** vous devez en avoir les droits.
 
 ## Vos étapes (dans l'ordre)
@@ -32,6 +35,12 @@
 4. **Fabriquer le fichier AAB** : onglet Actions du dépôt, « Appli Code (Android et iPhone) », bouton **Run workflow**, cochez **Google Play**, puis Run. Au bout d'environ 10 minutes, téléchargez « Mondial Code-google-play » en bas de la page du job.
 5. **Créer l'appli dans Play Console** : « Créer une application », nom « Mondial Code : code et conduite », langue français, Application, Gratuite.
 6. **Remplir « Présentation de l'application »** avec `FICHE.md`, les captures, l'image de présentation et l'icône.
+6 bis. **Créer l'achat intégré et brancher le serveur** (une seule fois) :
+   - **Profil de paiement :** dans Play Console, « Paramètres » puis « Profil de paiement », créez votre profil marchand et ajoutez votre compte bancaire pour recevoir l'argent.
+   - **Produit :** après avoir envoyé un premier fichier AAB (même en test interne), ouvrez « Monétiser » puis « Produits » puis « Produits intégrés ». Créez le produit avec l'identifiant exact `acces_code`, le nom « Accès complet au code », une description courte, puis votre prix en FCFA. Activez-le.
+   - **Clé du serveur :** dans Google Cloud Console, créez un projet, activez « Google Play Android Developer API », puis créez un compte de service et téléchargez sa clé au format JSON. Dans Play Console, « Utilisateurs et autorisations », invitez l'adresse du compte de service avec les droits « Afficher les données financières » et « Gérer les commandes et les abonnements ».
+   - **Render :** dans le service mondial-code-serveur, onglet « Environment », ajoutez `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` et collez tout le contenu du fichier JSON. Ne l'envoyez à personne et ne le mettez jamais sur GitHub.
+   - **Essai sans payer :** dans « Paramètres » puis « Test de licence », ajoutez votre adresse Gmail. Vos achats d'essai sont alors gratuits ; ils apparaissent comme « Achat de test » dans l'espace admin.
 7. **Remplir les déclarations** (menu « Contenu de l'application ») :
    - Politique de confidentialité : l'adresse de la page en ligne (texte prêt dans `../app-store/CONFIDENTIALITE.md`, à compléter et à faire relire)
    - Accès à l'application : un compte élève de test pour les vérificateurs de Google (numéro et mot de passe que vous créez sur le vrai serveur)

@@ -439,6 +439,10 @@ export function previewApi(path: string, method: string, b: B, token: string | n
       db.questions.push(x); journal(u.id, 'question ajoutée', x.id); return x
     }
     case 'DELETE /gestion/questions/:id': { const u = role('admin', 'gestionnaire'); db.questions = db.questions.filter((y) => y.id !== id); journal(u.id, 'question supprimée', String(id)); return { ok: true } }
+    case 'GET /gestion/achats-stores': {
+      const e = db.users.filter((x) => x.role === 'eleve')
+      return [0, 1].filter((i) => e[i]).map((i) => ({ id: `as${i}`, store: i ? 'apple' : 'google', produit: 'acces_code', commande: i ? '2000000123' : 'GPA.0000-0000-0000-00000', essai: true, le: new Date(Date.now() - (i + 1) * 86400000).toISOString(), eleveId: e[i].id, eleveNom: `${e[i].prenom} ${e[i].nom}` }))
+    }
     case 'GET /gestion/tentatives': {
       const u = role('admin', 'gestionnaire', 'support', 'ecole'); const e = ecoleDe(u)
       const out: Any[] = []

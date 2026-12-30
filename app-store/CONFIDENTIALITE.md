@@ -14,7 +14,7 @@ Mondial Code est une application éditée par [NOM DE L'ENTREPRISE], [ADRESSE], 
 - **Votre préparation :** questions vues, réponses, examens blancs, leçons et panneaux consultés, temps passé dans l'application.
 - **Vos demandes :** inscriptions, leçons et commandes de véhicule, avec le jour, l'heure, le lieu et votre message.
 - **Votre position :** seulement si vous l'acceptez, au moment de commander un véhicule, pour placer le point de prise en charge. Elle n'est pas suivie en continu.
-- **Vos paiements :** formule choisie, versements et références de transaction, pour établir vos reçus. Le paiement lui-même se fait sur la page de Wave ou de CinetPay (Orange Money) : nous ne voyons ni n'enregistrons aucun code secret, numéro de carte ou de compte.
+- **Vos paiements :** formule choisie, versements et références de transaction, pour établir vos reçus. Le paiement lui-même se fait sur la page de Wave ou de CinetPay (Orange Money), ou dans Google Play et l'App Store pour l'accès complet au code : nous ne voyons ni n'enregistrons aucun code secret, numéro de carte ou de compte. Pour un achat dans un store, nous recevons seulement la preuve d'achat, que nous vérifions auprès du store.
 - **Vos messages :** les messages que vous envoyez à l'équipe Mondial Code depuis l'application.
 - **Vos notes :** les notes et commentaires que votre moniteur ou l'équipe vous donne après vos leçons.
 

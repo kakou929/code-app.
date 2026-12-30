@@ -9,6 +9,7 @@ import '../content.dart';
 import '../logic/calendrier.dart';
 import '../logic/quiz.dart';
 import '../models.dart';
+import '../services/achats.dart';
 import '../services/api.dart';
 import '../services/rappels.dart';
 import '../services/storage.dart';
@@ -44,11 +45,18 @@ const formulesParDefaut = [
 const _cle = 'code.v1', _cleSession = 'code.session', _cleEcoles = 'code.ecoles', _cleImages = 'code.images', _cleConfig = 'code.config', _cleCours = 'code.cours', _cleQuestions = 'code.questions', _cleCalendrier = 'code.calendrier';
 
 class AppState extends ChangeNotifier {
-  AppState({required this.content, required this.storage, Backend? backend}) : backend = backend ?? Backend.create();
+  AppState({required this.content, required this.storage, Backend? backend, Boutique? boutique}) : backend = backend ?? Backend.create(), boutique = boutique ?? Boutique.creer();
 
   final Content content;
   final Storage storage;
   final Backend? backend;
+
+  /// Achats intégrés Google Play / App Store (accès complet au code). Absent sur le web et en démo.
+  final Boutique? boutique;
+  Map<String, dynamic> _achatsConfig = const {};
+  StreamSubscription<AchatStore>? _ecouteAchats;
+  bool achatEnCours = false;
+  String achatMessage = '';
 
   Progress progress = const Progress();
   Profil? profil;
@@ -134,6 +142,12 @@ class AppState extends ChangeNotifier {
       final c = Map<String, dynamic>.from(await backend!.call('GET', '/config') as Map);
       _appliquerConfig(c);
       await storage.ecrire(_cleConfig, c);
+      try {
+        _achatsConfig = Map<String, dynamic>.from(await backend!.call('GET', '/achats/config') as Map);
+        unawaited(_preparerBoutique());
+      } catch (_) {
+        // Serveur sans achats intégrés : rien à proposer.
+      }
       final im = Map<String, dynamic>.from(await backend!.call('GET', '/images') as Map);
       _appliquerImages(im);
       await storage.ecrire(_cleImages, im);
@@ -267,6 +281,102 @@ class AppState extends ChangeNotifier {
 
   /// Accès illimité : donné par le serveur dès le premier versement. Sans serveur, rien n'est bloqué.
   bool get accesIllimite => !enLigne || session?.utilisateur['acces'] == true;
+
+  // ----- Achats intégrés (Google Play, App Store) -----
+  String get produitStore => '${_achatsConfig['produit'] ?? 'acces_code'}';
+  bool get storeOuvert => enLigne && boutique != null && _achatsConfig[boutique!.store] == true && boutique!.pret;
+  String? get prixStore => boutique?.prix;
+  String get nomStore => boutique?.store == 'apple' ? "l'App Store" : 'Google Play';
+
+  Future<void> _preparerBoutique() async {
+    final b = boutique;
+    if (b == null || _achatsConfig[b.store] != true) return;
+    _ecouteAchats ??= b.achats.listen(_surAchat);
+    try {
+      await b.preparer(produitStore);
+    } catch (_) {
+      // Store indisponible : le bouton n'apparaît pas.
+    }
+    notifyListeners();
+  }
+
+  /// Lance l'achat dans le store. La suite arrive par [_surAchat], après vérification par le serveur.
+  Future<void> debloquerParStore() async {
+    if (!storeOuvert || session == null) return;
+    achatMessage = '';
+    achatEnCours = true;
+    notifyListeners();
+    var lance = false;
+    try {
+      lance = await boutique!.acheter(produitStore, '${session!.utilisateur['id']}');
+    } catch (_) {}
+    if (!lance) {
+      achatEnCours = false;
+      achatMessage = "Le store n'a pas pu ouvrir l'achat. Réessayez dans un instant.";
+      notifyListeners();
+    }
+  }
+
+  /// Retrouve un achat déjà fait (nouveau téléphone, appli réinstallée).
+  Future<void> restaurerAchats() async {
+    if (!storeOuvert || session == null) return;
+    achatMessage = 'Recherche de vos achats…';
+    notifyListeners();
+    try {
+      await boutique!.restaurer('${session!.utilisateur['id']}');
+    } catch (_) {
+      achatMessage = 'Impossible de joindre $nomStore pour le moment.';
+      notifyListeners();
+    }
+  }
+
+  Future<void> _surAchat(AchatStore a) async {
+    final b = boutique!;
+    if (a.annule) {
+      achatEnCours = false;
+      achatMessage = '';
+      notifyListeners();
+      await b.terminer(a);
+      return;
+    }
+    if (a.erreur != null) {
+      achatEnCours = false;
+      achatMessage = a.erreur!;
+      notifyListeners();
+      await b.terminer(a);
+      return;
+    }
+    if (a.enAttente) {
+      achatMessage = "Paiement en attente chez $nomStore. L'accès s'ouvrira dès qu'il sera confirmé.";
+      notifyListeners();
+      return;
+    }
+    // Sans compte connecté, l'achat reste en attente : le store le renverra au prochain démarrage.
+    if (session == null) return;
+    try {
+      final r = Map<String, dynamic>.from(await _appel('POST', a.store == 'google' ? '/achats/google' : '/achats/apple',
+          a.store == 'google' ? {'produit': a.produit, 'jeton': a.preuve} : {'produit': a.produit, 'transaction': a.preuve}) as Map);
+      if (r['attente'] == true) {
+        achatMessage = "Paiement en attente chez $nomStore. L'accès s'ouvrira dès qu'il sera confirmé.";
+        return;
+      }
+      session = Session(session!.jeton, {...session!.utilisateur, 'acces': true});
+      await storage.ecrire(_cleSession, session!.toJson());
+      achatMessage = 'Accès complet débloqué. Bonne révision !';
+      await b.terminer(a);
+      unawaited(rafraichirEchanges());
+    } on ApiError catch (e) {
+      achatMessage = e.message;
+      // Sur iPhone, une transaction refusée doit être terminée pour ne pas revenir sans fin.
+      // Sur Android, on ne confirme pas un achat refusé : Google le rembourse de lui-même.
+      if (b.store == 'apple' && (e.status == 400 || e.status == 402 || e.status == 409)) await b.terminer(a);
+    } catch (_) {
+      achatMessage = 'Connexion impossible. Votre achat sera vérifié au prochain démarrage.';
+    } finally {
+      achatEnCours = false;
+      notifyListeners();
+    }
+  }
   // Avant paiement : 5 panneaux gratuits par groupe de panneaux, 5 leçons gratuites par chapitre.
   String? _groupeDuPanneau(String id) => content.signCategories.where((c) => c.signs.any((s) => s.id == id)).firstOrNull?.id;
   int _vusDansGroupe(String? groupe) =>
@@ -587,6 +697,7 @@ class AppState extends ChangeNotifier {
   @override
   void dispose() {
     _synchro?.cancel();
+    _ecouteAchats?.cancel();
     super.dispose();
   }
 }

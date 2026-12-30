@@ -7,6 +7,7 @@ import 'package:code_eleves/widgets/carte.dart';
 import 'package:code_eleves/screens/cours/promo.dart';
 import 'package:code_eleves/screens/offres/inscription_promo.dart';
 import 'package:code_eleves/services/demo_backend.dart';
+import 'package:code_eleves/services/api.dart';
 import 'package:code_eleves/services/storage.dart';
 import 'package:code_eleves/state/app_state.dart';
 import 'package:flutter/services.dart';
@@ -23,6 +24,9 @@ import 'package:code_eleves/services/rappels.dart';
 import 'package:code_eleves/screens/programme/programme.dart';
 import 'package:code_eleves/logic/calendrier.dart';
 import 'package:code_eleves/widgets/ouverture.dart';
+import 'package:code_eleves/services/achats.dart';
+import 'dart:async';
+import 'package:code_eleves/screens/offres/acces_store.dart';
 
 Future<void> chargerPolices() async {
   for (final famille in ['Inter', 'Outfit']) {
@@ -34,13 +38,14 @@ Future<void> chargerPolices() async {
   }
 }
 
-Future<AppState> demarrer(WidgetTester tester) async {
+Future<AppState> demarrer(WidgetTester tester, {Backend? backend, Boutique? boutique}) async {
   Rappels.enTest = true;
+  Boutique.desactivee = true;
   tester.view.physicalSize = const Size(390 * 2, 844 * 2);
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
   final storage = Storage();
-  final state = AppState(content: contenu(), storage: storage, backend: DemoBackend());
+  final state = AppState(content: contenu(), storage: storage, backend: backend ?? DemoBackend(), boutique: boutique);
   await tester.runAsync(() async {
     await storage.init();
     await state.charger();
@@ -461,4 +466,75 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Appli'), findsOneWidget);
   });
+
+  testWidgets('accès complet au code acheté dans Google Play : vérifié par le serveur avant d\'ouvrir', (tester) async {
+    final boutique = FausseBoutique();
+    final backend = ServeurAvecAchats();
+    final s = await demarrer(tester, backend: backend, boutique: boutique);
+    await tester.runAsync(() async {
+      await s.inscription(prenom: 'Awa', nom: 'Koné', telephone: '0701020399', motDePasse: 'essai1234', categorie: 'B');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pumpAndSettle();
+    expect(s.storeOuvert, isTrue);
+    expect(s.accesIllimite, isFalse);
+    ouvrir(tester.element(find.byType(Scaffold).first), const NosOffres());
+    await tester.pumpAndSettle();
+    expect(find.byType(CarteAccesStore), findsOneWidget);
+    expect(find.text('4\u202F900 FCFA'), findsOneWidget);
+    await tester.ensureVisible(find.text('Restaurer mes achats'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Accès complet au code'));
+    await tester.pumpAndSettle();
+    await capture('21-acces-store');
+    await tester.tap(find.text('Débloquer tout le code'));
+    await tester.runAsync(() async => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(boutique.compte, s.session!.utilisateur['id']);
+    expect(backend.verifies, [{'produit': 'acces_code', 'jeton': 'jeton-google-test-0001'}]);
+    expect(s.accesIllimite, isTrue);
+    expect(boutique.termines, 1);
+    expect(find.text('Accès complet au code débloqué'), findsOneWidget);
+    expect(find.text('Accès complet débloqué. Bonne révision !'), findsOneWidget);
+  });
+}
+
+class FausseBoutique implements Boutique {
+  final _flux = StreamController<AchatStore>.broadcast();
+  String? compte;
+  int termines = 0;
+  @override
+  String get store => 'google';
+  @override
+  String? get prix => '4\u202F900 FCFA';
+  @override
+  bool get pret => true;
+  @override
+  Stream<AchatStore> get achats => _flux.stream;
+  @override
+  Future<void> preparer(String produit) async {}
+  @override
+  Future<bool> acheter(String produit, String compte) async {
+    this.compte = compte;
+    scheduleMicrotask(() => _flux.add(AchatStore(store: 'google', produit: produit, preuve: 'jeton-google-test-0001')));
+    return true;
+  }
+  @override
+  Future<void> restaurer(String compte) async {}
+  @override
+  Future<void> terminer(AchatStore a) async => termines++;
+}
+
+/// Serveur simulé qui accepte les achats Google Play (le vrai serveur les redemande à Google).
+class ServeurAvecAchats extends DemoBackend {
+  final verifies = <Object?>[];
+  @override
+  Future<dynamic> call(String method, String path, {Object? body, String? jeton}) async {
+    if (path == '/achats/config') return {'produit': 'acces_code', 'google': true, 'apple': false};
+    if (method == 'POST' && path == '/achats/google') {
+      verifies.add(body);
+      return {'acces': true, 'nouveau': true};
+    }
+    return super.call(method, path, body: body, jeton: jeton);
+  }
 }
