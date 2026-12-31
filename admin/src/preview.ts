@@ -242,6 +242,8 @@ export function previewApi(path: string, method: string, b: B, token: string | n
     }
     case 'GET /gestion/alertes': { role('admin', 'gestionnaire', 'support', 'ecole'); return [...alertes].reverse() }
     case 'POST /gestion/alertes/:id': { role('admin', 'gestionnaire', 'support', 'ecole'); alertes.forEach((a) => { a.lue = true }); return { ok: true } }
+    case 'GET /gestion/push':
+      return { actif: true, appareils: 3, eleves: 2 }
     case 'GET /gestion/resume': {
       const u = role('admin', 'gestionnaire', 'support', 'ecole'); const e = ecoleDe(u)
       const dem = db.demandes.filter((d) => !e || d.autoEcoleId === e)

@@ -29,6 +29,11 @@ export function installerPush(app, { store, db, now, reglages, fetchImpl = fetch
 
   // ——— Appareils de l'élève (adresses d'alerte Firebase) ———
   app.get('/api/push/config', (_req, res) => res.json({ actif: !!r }));
+  // Pour l'espace admin : alertes réglées ou non, et nombre de téléphones d'élèves qui peuvent les recevoir.
+  app.get('/api/gestion/push', requireRole('admin', 'gestionnaire'), (_req, res) => {
+    const a = db().appareils ?? [];
+    res.json({ actif: !!r, appareils: a.length, eleves: new Set(a.map((x) => x.eleveId)).size });
+  });
   app.post('/api/moi/appareils', eleve, async (req, res) => {
     const b = validate(req.body, { jeton: (v) => (typeof v === 'string' && v.length >= 20 && v.length <= 4096 && /^[\w:.-]+$/.test(v) ? null : 'jeton invalide'), plateforme: rules.oneOf(['android', 'ios']) });
     await store.update((data) => {

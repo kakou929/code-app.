@@ -42,6 +42,16 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+      - name: Firebase réglé ?
+        env:
+          FB_A: ${{ vars.FIREBASE_API_KEY }}
+          FB_P: ${{ vars.FIREBASE_PROJECT_ID }}
+          FB_S: ${{ vars.FIREBASE_SENDER_ID }}
+          FB_I: ${{ vars.FIREBASE_ANDROID_APP_ID }}
+        run: |
+          for n in FB_A FB_P FB_S FB_I; do if [ -n "${!n}" ]; then echo "$n : oui"; else echo "$n : non"; fi; done
+          case "$FB_I" in 1:*:android:*) echo "ID de l'appli Android : bon format";; "") ;; *) echo "::warning::FIREBASE_ANDROID_APP_ID n'a pas le format 1:...:android:...";; esac
+          case "$FB_A" in AIza*) echo "Clé d'API : bon format";; "") ;; *) echo "::warning::FIREBASE_API_KEY ne commence pas par AIza";; esac
       - name: Fabriquer l'APK
         env:
           API_URL: ${{ vars.API_URL }}

@@ -4,6 +4,21 @@ import { useAction, Msg, PageHead } from '../ui'
 
 type Config = { telephoneAide: string; emailAide: string; lienPaiement: string; prixFormule: number; prixPriseEnCharge?: number; prixKm?: number; fraisVisite?: number; fraisPermis?: number; paiement?: { wave: { numero: string; lien: string }; orange: { numero: string } }; banniere?: { active: boolean; texte: string; lien: string } }
 
+/** État des alertes immédiates (Firebase) sur le serveur. */
+function EtatAlertes() {
+  const [e, setE] = useState<{ actif: boolean; appareils: number; eleves: number } | null>(null)
+  useEffect(() => { api<{ actif: boolean; appareils: number; eleves: number }>('/gestion/push').then(setE).catch(() => setE(null)) }, [])
+  if (!e) return null
+  return (
+    <div className="card" style={{ display: 'grid', gap: 6 }}>
+      <h2 style={{ margin: 0, fontSize: 17 }}>Alertes immédiates (Firebase)</h2>
+      {e.actif
+        ? <p style={{ margin: 0 }}><b style={{ color: 'var(--green, #3ecf8e)' }}>Actives sur le serveur.</b> {e.eleves} élève{e.eleves > 1 ? 's' : ''} {e.eleves > 1 ? 'peuvent' : 'peut'} les recevoir ({e.appareils} téléphone{e.appareils > 1 ? 's' : ''}). Un téléphone s'ajoute quand l'élève se connecte avec la nouvelle appli.</p>
+        : <p style={{ margin: 0 }}><b style={{ color: 'var(--amber, #f5a524)' }}>Pas encore réglées sur le serveur.</b> Ajoutez FIREBASE_SERVICE_ACCOUNT_JSON dans Render (voir HEBERGEMENT.md), puis redémarrez le serveur.</p>}
+    </div>
+  )
+}
+
 export default function Reglages() {
   const [tel, setTel] = useState('')
   const [mail, setMail] = useState('')
@@ -26,6 +41,7 @@ export default function Reglages() {
   return (
     <>
       <PageHead trail={['Réglages', 'Appli']} title="Réglages et tarifs" sub="Numéro d'aide, lien de paiement, prix de la promotion et des trajets." />
+      <div style={{ maxWidth: 560, marginBottom: 16 }}><EtatAlertes /></div>
       <div className="card" style={{ display: 'grid', gap: 14, maxWidth: 560 }}>
         <label>Numéro du service d'aide<input id="telAide" inputMode="tel" value={tel} onChange={(e) => setTel(e.target.value)} placeholder="07 00 00 00 00" /></label>
         <p className="muted" style={{ margin: 0 }}>Il active les boutons Appeler et WhatsApp dans l'appli élèves. Laissez vide pour les griser.</p>

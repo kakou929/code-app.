@@ -38,12 +38,14 @@ test('alertes Firebase : message de l\'équipe et notification envoyés, program
   };
   const { app, store, adm, el, id } = await prep(fetchImpl);
   assert.deepEqual((await request(app).get('/api/push/config')).body, { actif: true });
+  assert.equal((await request(app).get('/api/gestion/push').set(el)).status, 403);
   assert.equal((await request(app).post('/api/moi/appareils').send({ jeton: JETON_A, plateforme: 'android' })).status, 401);
   assert.equal((await request(app).post('/api/moi/appareils').set(el).send({ jeton: 'court', plateforme: 'android' })).status, 400);
   assert.equal((await request(app).post('/api/moi/appareils').set(el).send({ jeton: JETON_A, plateforme: 'android' })).status, 204);
   assert.equal((await request(app).post('/api/moi/appareils').set(el).send({ jeton: JETON_B, plateforme: 'ios' })).status, 204);
   assert.equal((await request(app).post('/api/moi/appareils').set(el).send({ jeton: JETON_A, plateforme: 'android' })).status, 204, 'pas de doublon');
   assert.equal(store.data.appareils.length, 2);
+  assert.deepEqual((await request(app).get('/api/gestion/push').set(adm)).body, { actif: true, appareils: 2, eleves: 1 });
 
   assert.equal((await request(app).post(`/api/gestion/messages/${id}`).set(adm).send({ texte: 'Votre leçon de samedi est confirmée.' })).status, 201);
   await store.update((d) => { d.notifications.push({ id: 'prog', titre: 'Programme', message: '15 panneaux', type: 'programme', cible: 'eleve', eleveId: id, creeLe: 'x', lues: {} }); });
