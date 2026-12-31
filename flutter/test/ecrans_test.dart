@@ -1,6 +1,7 @@
 // Parcours de l'élève dans l'appli, avec le serveur simulé. Les captures des écrans fixes sont comparées
 // à test/captures (flutter test --update-goldens pour les régénérer). Quiz et résultats changent à chaque tirage.
 import 'dart:io';
+import 'package:code_eleves/widgets/affiches.dart';
 import 'package:code_eleves/models.dart';
 import 'package:code_eleves/config.dart';
 import 'package:code_eleves/main.dart';
@@ -42,6 +43,7 @@ Future<void> chargerPolices() async {
 
 Future<AppState> demarrer(WidgetTester tester, {Backend? backend, Boutique? boutique}) async {
   Rappels.enTest = true;
+  GuetteurNouvelleOffre.actif = false;
   Boutique.desactivee = true;
   tester.view.physicalSize = const Size(390 * 2, 844 * 2);
   tester.view.devicePixelRatio = 2;
@@ -89,6 +91,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Profil, 1 non lu'), findsOneWidget);
     expect(find.text('1'), findsWidgets);
+  });
+
+  testWidgets('offre lancée : fenêtre « Nouvelle offre » une seule fois, puis affiche sur l\'accueil', (tester) async {
+    final s = await demarrer(tester);
+    expect(s.affiches.map((a) => a.titre), ['Permis B à 35 000 F', 'Permis moto : -20 %']);
+    GuetteurNouvelleOffre.actif = true;
+    addTearDown(() => GuetteurNouvelleOffre.actif = false);
+    s.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.text('Plus tard'), findsOneWidget);
+    expect(find.text('Permis B à 35 000 F'), findsWidgets);
+    await tester.tap(find.text('Plus tard'));
+    await tester.pumpAndSettle();
+    // La deuxième offre pas encore vue s'affiche à son tour, puis plus rien.
+    expect(find.text('Permis moto : -20 %'), findsWidgets);
+    await tester.tap(find.text('Plus tard'));
+    await tester.pumpAndSettle();
+    expect(find.text('Plus tard'), findsNothing);
+    expect(s.nouvelleAffiche, isNull);
+    shell.choisir(Onglet.offres);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Offres du moment'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Offres du moment'), findsOneWidget);
+    expect(find.text("Je m'inscris à la promo"), findsWidgets);
   });
 
   testWidgets('accueil Code : encart promotionnel et entraînement', (tester) async {
@@ -150,7 +177,7 @@ void main() {
     final s = await demarrer(tester);
     await toucher(tester, 'Offres');
     expect(find.text('code et conduite'), findsOneWidget);
-    expect(find.text("Je m'inscris à la promo"), findsOneWidget);
+    expect(find.text("Je m'inscris à la promo"), findsWidgets);
     expect(find.text('PROMOTION\nEXCEPTIONNELLE'), findsOneWidget);
     expect(find.text('le code et la conduite'), findsOneWidget);
     await capture('00-offres');

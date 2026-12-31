@@ -55,6 +55,7 @@ class _CodeAppState extends State<CodeApp> with WidgetsBindingObserver {
     if (s == AppLifecycleState.resumed) {
       state.reprendreChrono();
       state.rafraichirPaiements().catchError((_) {});
+      state.rafraichirAffiches().catchError((_) {});
     } else {
       state.suspendreChrono();
     }

@@ -91,6 +91,12 @@ class DemoBackend implements Backend {
         ]};
       case 'GET /images':
         return <String, dynamic>{};
+      case 'GET /affiches':
+        // Aperçu : une offre lancée, pour voir sa place sur l'accueil.
+        return [
+          {'id': 'demo-promo', 'titre': 'Permis B à 35 000 F', 'texte': "Code et conduite, jusqu'au 31 janvier.", 'action': 'promo', 'image': null},
+          {'id': 'demo-moto', 'titre': 'Permis moto : -20 %', 'texte': 'Pour les 20 premiers inscrits.', 'action': 'formules', 'image': null},
+        ];
       case 'GET /auto-ecoles':
         return [for (final a in Content.i.autoEcolesExemple) a.toJson()];
       case 'POST /auth/inscription':

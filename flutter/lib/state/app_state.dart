@@ -44,7 +44,7 @@ const formulesParDefaut = [
   Formule('a', 'Catégorie A', 65000, details: ['Permis moto', 'Formation code et conduite']),
 ];
 
-const _cle = 'code.v1', _cleSession = 'code.session', _cleEcoles = 'code.ecoles', _cleImages = 'code.images', _cleConfig = 'code.config', _cleCours = 'code.cours', _cleQuestions = 'code.questions', _cleCalendrier = 'code.calendrier';
+const _cle = 'code.v1', _cleSession = 'code.session', _cleEcoles = 'code.ecoles', _cleImages = 'code.images', _cleConfig = 'code.config', _cleCours = 'code.cours', _cleQuestions = 'code.questions', _cleCalendrier = 'code.calendrier', _cleAffiches = 'code.affiches', _cleAffichesVues = 'code.affichesVues';
 
 class AppState extends ChangeNotifier {
   AppState({required this.content, required this.storage, Backend? backend, Boutique? boutique}) : backend = backend ?? Backend.create(), boutique = boutique ?? Boutique.creer();
@@ -105,6 +105,48 @@ class AppState extends ChangeNotifier {
   /// Images des rubriques choisies dans l'espace admin (clé de rubrique → adresse complète).
   Map<String, String> images = {};
   String? image(String cle) => images[cle];
+
+  /// Affiches des offres lancées depuis l'espace admin, la plus récente en premier.
+  List<AfficheOffre> affiches = [];
+
+  /// Première affiche que l'élève n'a pas encore vue en grand (fenêtre « Nouvelle offre »).
+  AfficheOffre? get nouvelleAffiche {
+    final vues = (storage.lire<List<dynamic>>(_cleAffichesVues) ?? const []).map((e) => '$e').toSet();
+    for (final a in affiches) {
+      if (!vues.contains(a.id)) return a;
+    }
+    return null;
+  }
+
+  Future<void> marquerAfficheVue(String id) async {
+    final vues = (storage.lire<List<dynamic>>(_cleAffichesVues) ?? const []).map((e) => '$e').toList();
+    if (vues.contains(id)) return;
+    vues.add(id);
+    await storage.ecrire(_cleAffichesVues, vues.length > 200 ? vues.sublist(vues.length - 200) : vues);
+    notifyListeners();
+  }
+
+  void _appliquerAffiches(List<dynamic>? l) {
+    if (l == null) return;
+    try {
+      affiches = [for (final x in l) AfficheOffre.fromJson(Map<String, dynamic>.from(x), backend!.absolu)];
+    } catch (_) {
+      // Réponse inattendue : on garde les affiches déjà affichées.
+    }
+  }
+
+  /// Affiches lancées, relues sur le serveur (à l'ouverture et quand l'appli revient au premier plan).
+  Future<void> rafraichirAffiches() async {
+    if (!enLigne) return;
+    try {
+      final l = await backend!.call('GET', '/affiches') as List;
+      _appliquerAffiches(l);
+      await storage.ecrire(_cleAffiches, l);
+      notifyListeners();
+    } catch (_) {
+      // Hors connexion ou serveur ancien : on garde les affiches en cache.
+    }
+  }
   Timer? _synchro;
 
   bool get enLigne => backend != null;
@@ -128,10 +170,12 @@ class AppState extends ChangeNotifier {
       final cache = storage.lire<List<dynamic>>(_cleEcoles) ?? [];
       autoEcoles = [for (final a in cache) AutoEcole.fromJson(Map<String, dynamic>.from(a))];
       _appliquerImages(storage.lire<Map<String, dynamic>>(_cleImages));
+      _appliquerAffiches(storage.lire<List<dynamic>>(_cleAffiches));
       _appliquerConfig(storage.lire<Map<String, dynamic>>(_cleConfig));
       _appliquerCours(storage.lire<Map<String, dynamic>>(_cleCours));
       _appliquerQuestions(storage.lire<Map<String, dynamic>>(_cleQuestions));
       unawaited(_rafraichirCatalogue());
+      unawaited(rafraichirAffiches());
       if (session != null) unawaited(rafraichirEchanges());
     }
     notifyListeners();

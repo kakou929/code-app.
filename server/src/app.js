@@ -18,6 +18,7 @@ import { installerSuivi, notifierEleve } from './suivi.js';
 import { installerPaiementAuto } from './paiement-auto.js';
 import { installerAchatsStores } from './achats-stores.js';
 import { installerPush } from './push.js';
+import { installerAffiches } from './affiches.js';
 import { installerCalendrier, etatCalendrier } from './calendrier.js';
 
 const maintenant = () => new Date().toISOString();
@@ -162,6 +163,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   const limiteConnexion = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { erreur: 'Trop d\'essais. Réessayez dans quelques minutes.' } });
   const db = () => store.data;
   let extras = null;
+  let affiches = null;
   let auto = null;
   /** Formules : la première suit le prix réglé dans l'espace admin. */
   const formules = () => FORMULES.map((f) => (f.id === 'code-conduite' ? { ...f, prix: db().config.prixFormule ?? f.prix } : f));
@@ -197,7 +199,8 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   const cleImageOk = (cle) => RUBRIQUES.some((r) => r.cle === cle)
     || (/^cours-[a-z0-9-]{1,60}$/.test(cle) && tousLesCours().some((c) => `cours-${c.id}` === cle))
     || (/^lecon-[a-z0-9-]{1,60}$/.test(cle) && tousLesCours().some((c) => c.lessons.some((l) => `lecon-${l.id}` === cle)))
-    || !!extras?.cleImage(cle);
+    || !!extras?.cleImage(cle)
+    || !!affiches?.cleImage(cle);
   const parOrdre = (a, b) => (a.ordre ?? 0) - (b.ordre ?? 0);
   const coursPublics = () => {
     const img = listeImages();
@@ -474,6 +477,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   app.use('/api/gestion', (req, res, next) => (moi(req)?.aChanger ? res.status(403).json({ erreur: 'Changez d\'abord votre mot de passe provisoire.', code: 'MOT_DE_PASSE_A_CHANGER' }) : next()));
   const monEcole = (req) => (req.user.role === 'ecole' ? moi(req).autoEcoleId : null);
   extras = installerExtras(app, { store, db, now, journal, moi, monEcole, listeImages: () => listeImages() });
+  affiches = installerAffiches(app, { store, db, now, journal, listeImages: () => listeImages() });
   installerSuivi(app, { store, db, now, journal, moi, monEcole, commandeVue, enregistrerVersement: (...a) => enregistrerVersement(...a) });
   installerCalendrier(app, { store, db, now, journal, monEcole });
   auto = installerPaiementAuto(app, { store, db, now, journal, commandeVue, enregistrerVersement: (...a) => enregistrerVersement(...a), reglages: paiement, fetchImpl });

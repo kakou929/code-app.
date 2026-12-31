@@ -134,6 +134,10 @@ const db = {
     { id: 'no4', eleveId: 'e4', note: 17.5, sur: 20, domaine: 'circulation', commentaire: 'Prête pour l\'examen.', moniteurId: 'mon1', par: 'u-ecole', parNom: 'Auto-école Lagune', le: ilYa(50) },
   ] as Any[],
   images: {} as Record<string, { url: string; majLe: string }>,
+  affiches: [
+    { id: 'aff-promo', titre: 'Permis B à 35 000 F', texte: 'Code et conduite, jusqu\'au 31 janvier.', action: 'promo', finLe: null as string | null, statut: 'lancee', creeLe: '2026-12-28T09:00:00Z', lanceeLe: '2026-12-28T09:05:00Z' as string | null },
+    { id: 'aff-moto', titre: 'Permis moto : -20 %', texte: 'Pour les 20 premiers inscrits.', action: 'formules', finLe: null as string | null, statut: 'brouillon', creeLe: '2026-12-30T10:00:00Z', lanceeLe: null as string | null },
+  ] as { id: string; titre: string; texte: string; action: string; finLe: string | null; statut: string; creeLe: string; lanceeLe: string | null }[],
   jetons: {} as Record<string, string>,
 }
 
@@ -380,9 +384,30 @@ export function previewApi(path: string, method: string, b: B, token: string | n
       return db.config
     }
     case 'GET /gestion/images': role('admin', 'gestionnaire'); return RUBRIQUES.map((r) => ({ ...r, image: db.images[r.cle]?.url ?? null, majLe: db.images[r.cle]?.majLe ?? null }))
+    case 'GET /gestion/affiches': role('admin', 'gestionnaire'); return [...db.affiches].sort((a, c) => c.creeLe.localeCompare(a.creeLe)).map((a) => ({ ...a, image: db.images[`affiche-${a.id}`]?.url ?? null }))
+    case 'POST /gestion/affiches': {
+      const u = role('admin', 'gestionnaire')
+      if (!String(b?.titre ?? '').trim()) fail(400, 'Le titre est obligatoire.')
+      const a = { id: uid(), titre: String(b!.titre).trim(), texte: String(b?.texte ?? ''), action: String(b?.action ?? 'aucune'), finLe: (b?.finLe as string) || null, statut: 'brouillon', creeLe: now(), lanceeLe: null }
+      db.affiches.push(a); journal(u.id, `affiche préparée : ${a.titre}`, a.id); return { ...a, image: null }
+    }
+    case 'PUT /gestion/affiches/:id': {
+      role('admin', 'gestionnaire'); const a = db.affiches.find((x) => x.id === id) ?? fail(404, 'Affiche introuvable.')
+      Object.assign(a, { titre: String(b?.titre ?? a.titre).trim(), texte: String(b?.texte ?? ''), action: String(b?.action ?? a.action), finLe: (b?.finLe as string) || null })
+      return { ...a, image: db.images[`affiche-${a.id}`]?.url ?? null }
+    }
+    case 'DELETE /gestion/affiches/:id': role('admin', 'gestionnaire'); db.affiches = db.affiches.filter((x) => x.id !== id); return { ok: true }
+    case 'POST /gestion/affiches/:id/lancer': {
+      const u = role('admin', 'gestionnaire'); const a = db.affiches.find((x) => x.id === id) ?? fail(404, 'Affiche introuvable.')
+      const premiere = a.statut !== 'lancee' && !a.lanceeLe
+      a.statut = 'lancee'; a.lanceeLe = now()
+      if (premiere) db.notifications.push({ id: uid(), titre: `Nouvelle offre : ${a.titre}`.slice(0, 80), message: a.texte || 'Découvrez la nouvelle offre dans l\'appli Mondial Code.', type: 'promo', cible: 'tous', autoEcoleId: null, eleveId: null, creeLe: now(), par: u.id, lues: {} })
+      journal(u.id, `offre lancée : ${a.titre}`, a.id); return { ...a, notificationEnvoyee: premiere }
+    }
+    case 'POST /gestion/affiches/:id/arreter': { role('admin', 'gestionnaire'); const a = db.affiches.find((x) => x.id === id) ?? fail(404, 'Affiche introuvable.'); a.statut = 'arretee'; return a }
     case 'PUT /gestion/images/:id': {
       role('admin', 'gestionnaire')
-      if (!RUBRIQUES.some((r) => r.cle === id) && !/^(cours|lecon|question)-[a-z0-9-]+$/.test(String(id))) fail(404, 'Rubrique inconnue.')
+      if (!RUBRIQUES.some((r) => r.cle === id) && !/^(cours|lecon|question|affiche)-[a-z0-9-]+$/.test(String(id))) fail(404, 'Rubrique inconnue.')
       if (!/^data:image\/(jpeg|png|webp);base64,/.test(String(b?.dataUrl ?? ''))) fail(400, 'Envoyez une image JPEG, PNG ou WebP.')
       db.images[id] = { url: b!.dataUrl, majLe: now() }
       journal(me!.id, `image changée : ${id}`, '')

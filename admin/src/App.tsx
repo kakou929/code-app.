@@ -1,7 +1,7 @@
 // Espace admin de Mondial Code : séparé de l'appli élèves, branché sur la même API Node.js.
 // Chaque rôle ne voit que ses pages ; le serveur refuse de toute façon le reste.
 import { useEffect, useRef, useState, type ComponentType } from 'react'
-import { Bell, BookOpen, Building2, CalendarClock, CalendarDays, Car, ChevronUp, CircleQuestionMark, GraduationCap, House, Image as ImageIcon, KeyRound, Library, ListChecks, LogOut, Megaphone, Menu, MessageSquareText, ScrollText, Search, Settings, Star, UserRound, Users, UsersRound, Wallet, Smartphone } from 'lucide-react'
+import { Bell, BookOpen, Building2, CalendarClock, CalendarDays, Car, ChevronUp, CircleQuestionMark, GraduationCap, House, Image as ImageIcon, KeyRound, Library, ListChecks, LogOut, Megaphone, Menu, MessageSquareText, ScrollText, Search, Settings, Star, UserRound, Users, UsersRound, Wallet, Smartphone, Rocket } from 'lucide-react'
 import { api, setToken, setOnExpire, setOnJeton, PREVIEW, ApiError, ROLES, type Role, type Session } from './api'
 import { useLoad } from './ui'
 import { COMPTES_DEMO } from './preview'
@@ -23,6 +23,7 @@ import Series from './pages/Series'
 import Questions from './pages/Questions'
 import Tentatives from './pages/Tentatives'
 import Notifications from './pages/Notifications'
+import Affiches from './pages/Affiches'
 import Messages from './pages/Messages'
 import Attestations from './pages/Attestations'
 import { Moniteurs, Vehicules } from './pages/Parc'
@@ -37,6 +38,7 @@ const PILOTES: Role[] = ['admin', 'gestionnaire', 'support']
 const CATALOGUE: Role[] = ['admin', 'gestionnaire']
 const PAGES: Page[] = [
   { key: 'tableau', label: 'Tableau de bord', icon: House, roles: EQUIPE, el: Tableau },
+  { key: 'affiches', label: 'Lancer une offre', icon: Rocket, roles: CATALOGUE, el: Affiches, groupe: 'Offres' },
   { key: 'eleves', label: 'Élèves', icon: Users, roles: EQUIPE, el: Eleves, groupe: 'Utilisateurs' },
   { key: 'calendrier', label: 'Calendrier des examens', icon: CalendarDays, roles: EQUIPE, el: Calendrier, groupe: 'Utilisateurs' },
   { key: 'notes', label: 'Notes des élèves', icon: Star, roles: EQUIPE, el: Notes, groupe: 'Utilisateurs' },

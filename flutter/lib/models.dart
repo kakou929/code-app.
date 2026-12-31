@@ -382,3 +382,17 @@ class Commande {
   /// Paiements Wave ou Orange Money déclarés par l'élève et pas encore vérifiés.
   List<Declaration> get enVerification => declarations.where((d) => d.statut == 'a_verifier').toList();
 }
+
+/// Affiche d'une offre lancée depuis l'espace admin (accueil de l'appli).
+class AfficheOffre {
+  final String id, titre, texte, action;
+  final String? image;
+  const AfficheOffre({required this.id, required this.titre, this.texte = '', this.action = 'aucune', this.image});
+  factory AfficheOffre.fromJson(Json j, String Function(String) absolu) => AfficheOffre(
+        id: '${j['id']}',
+        titre: '${j['titre'] ?? ''}',
+        texte: '${j['texte'] ?? ''}',
+        action: '${j['action'] ?? 'aucune'}',
+        image: j['image'] is String && (j['image'] as String).isNotEmpty ? absolu(j['image'] as String) : null,
+      );
+}

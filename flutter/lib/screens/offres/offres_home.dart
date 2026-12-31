@@ -10,6 +10,7 @@ import '../../models.dart';
 import '../../nav.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
+import '../../widgets/affiches.dart';
 import '../../widgets/anime.dart';
 import '../../widgets/banniere.dart';
 import '../../widgets/icon.dart';
@@ -51,6 +52,7 @@ class _OffresHomeState extends State<OffresHome> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const BannierePub(),
+                  const AffichesOffres(),
                   const CarteNiveau(),
                   const SizedBox(height: S.xxl),
                   Semantics(header: true, child: Text('Nos offres', style: T.h1)),
