@@ -31,6 +31,7 @@ export default function Promo() {
           return (
             <div key={i.id} className="card" style={{ display: 'grid', gap: 8 }}>
               <div className="row between"><b>{i.prenom} {i.nom}</b><Statut s={i.statut} /></div>
+              {i.eleveId ? <span className="badge b-green" style={{ justifySelf: 'start' }}>Compte élève Mondial Code</span> : null}
               <div className="muted">{i.offre} · {fcfa(i.prix)} · {i.commune}</div>
               <div className="row" style={{ gap: 8 }}>
                 <a className="btn" href={`tel:+${num.startsWith('225') ? num : '225' + num}`}><Phone size={15} /> {telFr(i.telephone)}</a>

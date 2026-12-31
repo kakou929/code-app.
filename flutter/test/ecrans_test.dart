@@ -135,7 +135,7 @@ void main() {
   });
 
   testWidgets('onglet Offres : encart photo, sticker 35 000 F, formules ABCDE, AB et A, paiement en 3 fois', (tester) async {
-    await demarrer(tester);
+    final s = await demarrer(tester);
     await toucher(tester, 'Offres');
     expect(find.text('code et conduite'), findsOneWidget);
     expect(find.text("Je m'inscris à la promo"), findsOneWidget);
@@ -157,22 +157,30 @@ void main() {
     expect(find.text('Paiement en une fois'), findsOneWidget);
     shell.rootKey.currentState!.pop();
     await tester.pumpAndSettle();
-    // Formulaire d'inscription à la promotion, sous la formule 35 000 F.
-    await tester.scrollUntilVisible(find.text("M'inscrire à la promotion"), 300, scrollable: find.byType(Scrollable).last);
+    // Inscription à la promotion, sous la formule 35 000 F : réservée aux élèves qui ont un compte.
+    await tester.scrollUntilVisible(find.text('Inscription réservée aux élèves Mondial Code'), 300, scrollable: find.byType(Scrollable).last);
     expect(find.text('Catégories A, B, C, D et E'), findsNothing, reason: 'les formules par catégorie sont sur leur page');
+    expect(find.text('Créer mon compte'), findsOneWidget);
+    expect(find.text("M'inscrire à la promotion"), findsNothing);
+    await tester.runAsync(() async {
+      await s.inscription(prenom: 'Fatou', nom: 'Bamba', telephone: '0711223344', motDePasse: 'essai1234', categorie: 'B');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text("M'inscrire à la promotion"), 300, scrollable: find.byType(Scrollable).last);
+    final champs = find.descendant(of: find.byType(InscriptionPromo), matching: find.byType(TextField));
+    expect(tester.widget<TextField>(champs.at(0)).controller!.text, 'Fatou', reason: 'prérempli depuis le compte');
+    await tester.enterText(champs.at(3), '');
     await toucher(tester, "M'inscrire à la promotion");
     expect(find.text('Remplissez votre prénom, votre nom et votre commune.'), findsOneWidget);
-    final champs = find.descendant(of: find.byType(InscriptionPromo), matching: find.byType(TextField));
-    await tester.enterText(champs.at(0), 'Fatou');
-    await tester.enterText(champs.at(1), 'Bamba');
-    await tester.enterText(champs.at(2), '07 11 22 33 44');
     await tester.enterText(champs.at(3), 'Yopougon');
     await tester.pumpAndSettle();
     await capture('09-inscription-promo');
     await toucher(tester, "M'inscrire à la promotion");
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
     await tester.pumpAndSettle();
-    expect(find.text('Inscription envoyée'), findsOneWidget);
+    expect(find.text('Vous êtes déjà inscrit à la promotion'), findsOneWidget);
+    expect(s.promoInscrite, isTrue);
 
     await toucher(tester, 'Formule permis par catégorie');
     expect(find.text('Formule permis par catégorie'), findsWidgets);
@@ -187,7 +195,8 @@ void main() {
     await tester.tap(find.text('Choisir cette formule').first);
     await tester.pumpAndSettle();
     expect(find.text('Paiement en 3 fois'), findsOneWidget);
-    expect(find.text('Créez votre compte Mondial Code pour choisir votre formule et recevoir vos reçus.'), findsOneWidget);
+    // Élève connecté depuis l'inscription à la promotion : pas de demande de compte.
+    expect(find.text('Créez votre compte Mondial Code pour choisir votre formule et recevoir vos reçus.'), findsNothing);
     await capture('11-choix-paiement');
     expect(lienPaiementOk(''), isFalse);
     expect(lienPaiementOk('http://exemple.ci'), isFalse);

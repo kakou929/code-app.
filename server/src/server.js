@@ -1,6 +1,7 @@
 import { createApp } from './app.js';
 import { reglagesPaiement } from './paiement-auto.js';
 import { reglagesAchats } from './achats-stores.js';
+import { reglagesPush } from './push.js';
 import { tickCalendrier } from './calendrier.js';
 import { createStore } from './store.js';
 import { assurerAdmin } from './admin-initial.js';
@@ -30,7 +31,7 @@ if (adminTel && adminMdp) {
 }
 
 const corsOrigins = (process.env.CORS_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-const app = createApp({ store, jwtSecret, corsOrigins, trustProxy: Number(process.env.TRUST_PROXY ?? 0), forceHttps: process.env.FORCE_HTTPS === '1', paiement: reglagesPaiement(), achats: reglagesAchats(), staticDir: process.env.STATIC_DIR || null, adminDir: process.env.ADMIN_DIR || null });
+const app = createApp({ store, jwtSecret, corsOrigins, trustProxy: Number(process.env.TRUST_PROXY ?? 0), forceHttps: process.env.FORCE_HTTPS === '1', paiement: reglagesPaiement(), achats: reglagesAchats(), push: reglagesPush(), staticDir: process.env.STATIC_DIR || null, adminDir: process.env.ADMIN_DIR || null });
 const server = app.listen(port, () => console.log(`API Code sur le port ${port} (données : ${store.file})`));
 
 const sauvegarde = () => store.sauvegarder().then((n) => console.log(`Sauvegarde ${n}`)).catch((e) => console.error('Sauvegarde impossible', e));

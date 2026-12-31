@@ -64,9 +64,15 @@ class DemoBackend implements Backend {
         final t = '${b['telephone'] ?? ''}'.replaceAll(RegExp(r'\D'), '');
         if ('${b['prenom'] ?? ''}'.trim().isEmpty || '${b['nom'] ?? ''}'.trim().isEmpty || '${b['commune'] ?? ''}'.trim().isEmpty) throw const ApiError('Prénom, nom et commune sont obligatoires.', 400);
         if (t.length != 10) throw const ApiError('Numéro attendu sur 10 chiffres, par exemple 07 00 00 00 00.', 400);
-        if (_promo.contains(t)) throw const ApiError('Vous êtes déjà inscrit à la promotion. Nous allons vous rappeler.', 409);
+        if (_promo.contains(t) || (me != null && _promo.contains('compte:${me['id']}'))) throw const ApiError('Vous êtes déjà inscrit à la promotion. Nous allons vous rappeler.', 409);
         _promo.add(t);
+        if (me != null) _promo.add('compte:${me['id']}');
         return {'id': 'p${_promo.length}', 'statut': 'a_rappeler', 'prix': 35000};
+      case 'GET /moi/promo':
+        if (me == null) throw const ApiError('Connectez-vous.', 401);
+        final t = '${me['telephone'] ?? ''}'.replaceAll(RegExp(r'\D'), '');
+        final dedans = _promo.contains('compte:${me['id']}') || _promo.contains(t.length > 10 ? t.substring(t.length - 10) : t);
+        return dedans ? {'inscrit': true, 'statut': 'a_rappeler'} : {'inscrit': false};
       case 'GET /cours':
         // Aperçu : les cours livrés avec l'appli (ceux de l'espace admin n'existent que sur le vrai serveur).
         return {'cours': <dynamic>[], 'majLe': null};
@@ -78,6 +84,8 @@ class DemoBackend implements Backend {
           // Aperçu : numéros d'exemple ; les vrais numéros marchands se règlent dans l'espace admin.
           'paiement': {'wave': {'numero': '0700000000', 'lien': ''}, 'orange': {'numero': '0700000001'}},
           'paiementAuto': {'wave': true, 'orange': true},
+          // Aperçu : bannière d'exemple, pour voir sa place en haut des rubriques.
+          'banniere': {'active': true, 'texte': 'Votre publicité ici : contactez Mondial Code', 'lien': ''},
           'formules': [
           for (final e in _formules.entries) {'id': e.key, 'nom': e.value.$1, 'prix': e.value.$2, 'versements': e.value.$3, 'details': [for (final f in formulesParDefaut) if (f.id == e.key) ...f.details]},
         ]};

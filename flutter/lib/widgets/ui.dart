@@ -1,4 +1,5 @@
 // Composants d'interface partagés.
+import 'banniere.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
@@ -9,7 +10,7 @@ const kTabBarSpace = 104.0;
 
 /// Écran défilant avec en-tête. Sans `back` : grand titre ; avec `back` : barre avec flèche retour.
 class CScreen extends StatelessWidget {
-  const CScreen({super.key, required this.title, this.subtitle, this.back = false, this.right, this.children = const [], this.noTabBar = false, this.controller});
+  const CScreen({super.key, required this.title, this.subtitle, this.back = false, this.right, this.children = const [], this.noTabBar = false, this.controller, this.pub});
   final String title;
   final String? subtitle;
   final bool back;
@@ -17,6 +18,10 @@ class CScreen extends StatelessWidget {
   final List<Widget> children;
   final bool noTabBar;
   final ScrollController? controller;
+
+  /// Bannière publicitaire en haut : par défaut sur les rubriques (écrans avec la barre d'onglets),
+  /// jamais pendant un quiz, un paiement ou un formulaire.
+  final bool? pub;
 
   @override
   Widget build(BuildContext context) {
@@ -63,6 +68,7 @@ class CScreen extends StatelessWidget {
                       ?right,
                     ]),
                   ),
+                if (pub ?? !noTabBar) const BannierePub(),
                 ...children,
               ]),
             ),

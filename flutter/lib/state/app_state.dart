@@ -12,6 +12,7 @@ import '../models.dart';
 import '../services/achats.dart';
 import '../services/api.dart';
 import '../services/rappels.dart';
+import '../services/push.dart';
 import '../services/veille_messages.dart';
 import '../services/storage.dart';
 
@@ -123,7 +124,7 @@ class AppState extends ChangeNotifier {
     if (enLigne) {
       final s = storage.lire<Map<String, dynamic>>(_cleSession);
       session = s == null ? null : Session.fromJson(s);
-      if (session?.role == 'eleve') unawaited(VeilleMessages.demarrer());
+      if (session?.role == 'eleve') unawaited(_demarrerAlertes());
       final cache = storage.lire<List<dynamic>>(_cleEcoles) ?? [];
       autoEcoles = [for (final a in cache) AutoEcole.fromJson(Map<String, dynamic>.from(a))];
       _appliquerImages(storage.lire<Map<String, dynamic>>(_cleImages));
@@ -198,6 +199,7 @@ class AppState extends ChangeNotifier {
   /// Notifications, messages et attestations de l'élève connecté.
   Future<void> rafraichirEchanges() async {
     if (!enLigne || session == null || session!.role != 'eleve') return;
+    unawaited(verifierPromo());
     try {
       final n = await _appel('GET', '/moi/notifications') as List;
       notifications = [for (final x in n) NotifEleve.fromJson(Map<String, dynamic>.from(x))];
@@ -258,6 +260,10 @@ class AppState extends ChangeNotifier {
 
   void _appliquerConfig(Map<String, dynamic>? c) {
     if (c == null) return;
+    final bn = c['banniere'];
+    banniere = bn is Map
+        ? (active: bn['active'] == true, texte: '${bn['texte'] ?? ''}', lien: '${bn['lien'] ?? ''}')
+        : (active: false, texte: '', lien: '');
     telephoneAide = '${c['telephoneAide'] ?? ''}';
     final l = '${c['lienPaiement'] ?? ''}';
     lienPaiement = l.isNotEmpty ? l : App.lienPaiement;
@@ -438,16 +444,39 @@ class AppState extends ChangeNotifier {
     return c;
   }
 
-  /// Inscription à la promotion Code + conduite, sans compte : l'équipe rappelle la personne.
+  /// Inscription à la promotion Code + conduite, réservée aux élèves qui ont un compte Mondial Code :
+  /// elle est liée au compte, et l'équipe rappelle l'élève. Déjà inscrit : rien n'est envoyé deux fois.
   Future<void> inscrirePromo({required String prenom, required String nom, required String telephone, required String commune, String message = ''}) async {
     if (backend == null) throw const ApiError("L'inscription a besoin d'Internet et du serveur de Mondial Code.", 0);
-    await _appel('POST', '/promo/inscriptions', {'prenom': prenom, 'nom': nom, 'telephone': telephone, 'commune': commune, if (message.isNotEmpty) 'message': message});
+    if (session == null) throw const ApiError("Créez d'abord votre compte Mondial Code pour vous inscrire à la promotion.", 401);
+    try {
+      await _appel('POST', '/promo/inscriptions', {'prenom': prenom, 'nom': nom, 'telephone': telephone, 'commune': commune, if (message.isNotEmpty) 'message': message});
+      promoStatut = 'a_rappeler';
+    } on ApiError catch (e) {
+      if (e.status != 409) rethrow;
+    }
     promoInscrite = true;
     notifyListeners();
+    unawaited(verifierPromo());
   }
 
-  /// Vrai après une inscription à la promotion envoyée depuis ce téléphone.
+  /// Vrai quand l'élève connecté est déjà inscrit à la promotion (par son compte ou son numéro).
   bool promoInscrite = false;
+  String promoStatut = '';
+
+  /// Bannière publicitaire réglée dans l'espace admin.
+  ({bool active, String texte, String lien}) banniere = (active: false, texte: '', lien: '');
+
+  /// Demande au serveur si l'élève connecté est déjà inscrit à la promotion.
+  Future<void> verifierPromo() async {
+    if (!enLigne || session?.role != 'eleve') return;
+    try {
+      final r = Map<String, dynamic>.from(await _appel('GET', '/moi/promo') as Map);
+      promoInscrite = r['inscrit'] == true;
+      promoStatut = '${r['statut'] ?? ''}';
+      notifyListeners();
+    } catch (_) {}
+  }
 
   /// Relit les formules payées, les reçus et l'accès (après la validation d'un paiement par l'auto-école).
   /// L'élève a payé par Wave ou Orange Money : il envoie la référence, l'équipe vérifie puis envoie le reçu.
@@ -556,8 +585,24 @@ class AppState extends ChangeNotifier {
     };
   }
 
+  /// Alertes de nouveaux messages : immédiates avec Firebase quand il est réglé, sinon vérification
+  /// du téléphone toutes les 15 minutes environ (Android).
+  Future<void> _demarrerAlertes() async {
+    if (Push.configure) {
+      await Push.demarrer((jeton, plateforme) async => _appel('POST', '/moi/appareils', {'jeton': jeton, 'plateforme': plateforme}));
+    } else {
+      await VeilleMessages.demarrer();
+    }
+  }
+
   void _fermerSession() {
+    final ancien = session?.jeton;
+    if (ancien != null && backend != null) {
+      unawaited(Push.arreter((j) async => backend!.call('DELETE', '/moi/appareils', body: {'jeton': j}, jeton: ancien)));
+    }
     session = null;
+    promoInscrite = false;
+    promoStatut = '';
     commandes = [];
     notifications = [];
     messages = [];
@@ -583,7 +628,8 @@ class AppState extends ChangeNotifier {
     await storage.ecrire(_cleSession, s.toJson());
     if (s.role == 'eleve') {
       unawaited(Rappels.demanderAutorisation());
-      unawaited(VeilleMessages.demarrer());
+      unawaited(_demarrerAlertes());
+      unawaited(verifierPromo());
     }
     Map? distant;
     List demandes = const [];

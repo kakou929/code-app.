@@ -139,6 +139,7 @@ const db = {
 
 /** Rubriques de l'appli dont l'image peut être changée (mêmes clés que le serveur). */
 export const RUBRIQUES = [
+  { cle: 'banniere', nom: 'Bannière publicitaire', ou: 'En haut de toutes les rubriques (format large, 4 fois plus large que haut)' },
   { cle: 'promo', nom: 'Offre promotionnelle', ou: 'Onglet Offres, grand encart du haut' },
   { cle: 'offres', nom: 'Nos offres', ou: 'Onglet Offres et page Nos offres' },
   { cle: 'examen', nom: 'Examen blanc', ou: 'Onglet Code' },
@@ -369,8 +370,10 @@ export function previewApi(path: string, method: string, b: B, token: string | n
       const num = (v: unknown) => String(v ?? '').replace(/\D/g, '').slice(-10)
       for (const [k, v] of [['Numéro marchand Wave', b?.waveNumero], ['Numéro Orange Money', b?.orangeNumero]] as const) if (v && num(v).length !== 10) fail(400, `${k} : numéro ivoirien à 10 chiffres attendu`)
       if (b?.waveLien && !/^https:\/\/\S+$/.test(b.waveLien)) fail(400, 'Lien de paiement Wave : adresse https:// attendue.')
+      if (b?.banniereLien && !/^https:\/\/\S+$/.test(b.banniereLien)) fail(400, 'Lien de la bannière : adresse https:// attendue.')
       db.config = { telephoneAide: b?.telephoneAide ? `225${String(b.telephoneAide).replace(/\D/g, '').slice(-10)}` : '', emailAide: b?.emailAide ?? '', lienPaiement: lien, prixFormule: Number(b?.prixFormule ?? db.config.prixFormule), prixPriseEnCharge: Number(b?.prixPriseEnCharge ?? db.config.prixPriseEnCharge ?? 1000), prixKm: Number(b?.prixKm ?? db.config.prixKm ?? 300),
-        paiement: { wave: { numero: b?.waveNumero ? num(b.waveNumero) : '', lien: b?.waveLien ?? '' }, orange: { numero: b?.orangeNumero ? num(b.orangeNumero) : '' } } }
+        paiement: { wave: { numero: b?.waveNumero ? num(b.waveNumero) : '', lien: b?.waveLien ?? '' }, orange: { numero: b?.orangeNumero ? num(b.orangeNumero) : '' } },
+        banniere: { active: b?.banniereActive === true, texte: String(b?.banniereTexte ?? ''), lien: String(b?.banniereLien ?? '') } }
       journal(me!.id, 'réglages modifiés', '')
       return db.config
     }

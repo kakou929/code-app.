@@ -17,6 +17,7 @@ import { installerExtras } from './extras.js';
 import { installerSuivi, notifierEleve } from './suivi.js';
 import { installerPaiementAuto } from './paiement-auto.js';
 import { installerAchatsStores } from './achats-stores.js';
+import { installerPush } from './push.js';
 import { installerCalendrier, etatCalendrier } from './calendrier.js';
 
 const maintenant = () => new Date().toISOString();
@@ -33,6 +34,7 @@ const coursDefaut = () => (_coursDefaut ??= JSON.parse(readFileSync(fileURLToPat
 
 /** Rubriques de l'appli dont l'image peut être changée depuis l'espace admin. */
 export const RUBRIQUES = [
+  { cle: 'banniere', nom: 'Bannière publicitaire', ou: 'En haut de toutes les rubriques (format large, 4 fois plus large que haut)' },
   { cle: 'promo', nom: 'Offre promotionnelle', ou: 'Onglet Offres, grand encart du haut' },
   { cle: 'offres', nom: 'Nos offres', ou: 'Onglet Offres et page Nos offres' },
   { cle: 'examen', nom: 'Examen blanc', ou: 'Onglet Code' },
@@ -139,7 +141,7 @@ const ecoleSchema = {
   },
 };
 
-export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, staticDir = null, adminDir = null, forceHttps = false, paiement = { publicUrl: '', wave: null, cinetpay: null }, achats = null, achatsUrls = {}, fetchImpl = fetch, now: horloge = null }) {
+export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, staticDir = null, adminDir = null, forceHttps = false, paiement = { publicUrl: '', wave: null, cinetpay: null }, achats = null, achatsUrls = {}, push = null, pushOptions = {}, fetchImpl = fetch, now: horloge = null }) {
   const now = horloge ?? maintenant;
   const app = express();
   if (trustProxy) app.set('trust proxy', trustProxy);
@@ -185,7 +187,8 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   // ——— Public ———
   app.get('/api/config', (_req, res) => res.json({ telephoneAide: db().config.telephoneAide ?? '', emailAide: db().config.emailAide ?? '', lienPaiement: db().config.lienPaiement ?? '', prixFormule: db().config.prixFormule ?? 35000, formules: formules(), prixPriseEnCharge: db().config.prixPriseEnCharge ?? 1000, prixKm: db().config.prixKm ?? 300,
     fraisVisite: db().config.fraisVisite ?? 21100, fraisPermis: db().config.fraisPermis ?? 12500,
-    paiement: { wave: { numero: db().config.waveNumero ?? '', lien: db().config.waveLien ?? '' }, orange: { numero: db().config.orangeNumero ?? '' } }, paiementAuto: auto?.actif ?? { wave: false, orange: false } }));
+    paiement: { wave: { numero: db().config.waveNumero ?? '', lien: db().config.waveLien ?? '' }, orange: { numero: db().config.orangeNumero ?? '' } }, paiementAuto: auto?.actif ?? { wave: false, orange: false },
+    banniere: { active: db().config.banniereActive === true, texte: db().config.banniereTexte ?? '', lien: db().config.banniereLien ?? '' } }));
 
   // ——— Cours de théorie : modifiables depuis l'espace admin, sinon ceux livrés avec l'appli ———
   const ICONES_COURS = ['danger', 'priority', 'speed', 'firstAid', 'driver', 'road', 'traffic', 'rain', 'shield', 'key', 'doc', 'cours', 'conduite', 'bus', 'flag', 'pin', 'clock', 'bulb', 'star', 'users'];
@@ -287,13 +290,23 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   app.post('/api/promo/inscriptions', limitePromo, async (req, res) => {
     const b = validate(req.body, { prenom: rules.text(60), nom: rules.text(60), telephone: rules.phoneCI(), commune: rules.text(80), categorie: rules.oneOf(['A', 'B', 'C'], { required: false }), message: rules.text(500, { required: false }) });
     const telephone = tel(b.telephone);
-    if ((db().inscriptionsPromo ?? []).some((i) => i.telephone === telephone && i.statut === 'a_rappeler')) return res.status(409).json({ erreur: 'Vous êtes déjà inscrit à la promotion. Nous allons vous rappeler.' });
+    // Un élève connecté : l'inscription est liée à son compte Mondial Code.
+    const eleve = req.user?.role === 'eleve' ? moi(req) : null;
+    const deja = (db().inscriptionsPromo ?? []).find((i) => i.statut !== 'annule' && (i.telephone === telephone || (eleve && i.eleveId === eleve.id)));
+    if (deja) return res.status(409).json({ erreur: deja.statut === 'inscrit' ? 'Vous êtes déjà inscrit à la promotion.' : 'Vous êtes déjà inscrit à la promotion. Nous allons vous rappeler.', statut: deja.statut });
     const ins = await store.update((data) => {
-      const i = { id: randomUUID(), prenom: b.prenom, nom: b.nom, telephone, commune: b.commune, categorie: b.categorie ?? 'B', message: b.message ?? '', offre: 'Code + conduite', prix: data.config.prixFormule ?? 35000, statut: 'a_rappeler', creeLe: now() };
+      const i = { id: randomUUID(), prenom: b.prenom, nom: b.nom, telephone, commune: b.commune, categorie: b.categorie ?? 'B', message: b.message ?? '', offre: 'Code + conduite', prix: data.config.prixFormule ?? 35000, statut: 'a_rappeler', creeLe: now(), ...(eleve ? { eleveId: eleve.id } : {}) };
       (data.inscriptionsPromo ??= []).push(i);
       return i;
     });
     res.status(201).json({ id: ins.id, statut: ins.statut, prix: ins.prix });
+  });
+
+  // L'élève connecté est-il déjà inscrit à la promotion (par son compte ou par son numéro) ?
+  app.get('/api/moi/promo', requireRole('eleve'), (req, res) => {
+    const u = moi(req);
+    const i = (db().inscriptionsPromo ?? []).find((x) => x.statut !== 'annule' && (x.eleveId === u.id || x.telephone === u.telephone));
+    res.json(i ? { inscrit: true, statut: i.statut, le: i.creeLe } : { inscrit: false });
   });
 
   // Blocage par compte : 5 mots de passe faux en 15 minutes bloquent ce numéro 15 minutes, d'où que viennent les essais.
@@ -465,6 +478,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   installerCalendrier(app, { store, db, now, journal, monEcole });
   auto = installerPaiementAuto(app, { store, db, now, journal, commandeVue, enregistrerVersement: (...a) => enregistrerVersement(...a), reglages: paiement, fetchImpl });
   installerAchatsStores(app, { store, db, now, journal, reglages: achats, fetchImpl, urls: achatsUrls });
+  app.locals.push = installerPush(app, { store, db, now, reglages: push, fetchImpl, ...pushOptions });
 
   /** Courbes du tableau de bord : 14 derniers jours et répartition de la préparation. */
   function series(eleves, commandes, resumes) {
@@ -632,6 +646,9 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
       waveNumero: (v) => (v === '' || v === undefined ? v : rules.phoneCI()(v)),
       waveLien: lienOk,
       orangeNumero: (v) => (v === '' || v === undefined ? v : rules.phoneCI()(v)),
+      banniereActive: rules.bool({ required: false }),
+      banniereTexte: rules.text(120, { required: false }),
+      banniereLien: lienOk,
     });
     const c = await store.update((data) => {
       data.config.telephoneAide = b.telephoneAide ? `225${tel(b.telephoneAide)}` : '';
@@ -645,6 +662,9 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
       if (b.waveNumero !== undefined) data.config.waveNumero = b.waveNumero ? tel(b.waveNumero) : '';
       if (b.waveLien !== undefined) data.config.waveLien = b.waveLien;
       if (b.orangeNumero !== undefined) data.config.orangeNumero = b.orangeNumero ? tel(b.orangeNumero) : '';
+      if (b.banniereActive !== undefined) data.config.banniereActive = b.banniereActive;
+      if (b.banniereTexte !== undefined) data.config.banniereTexte = b.banniereTexte;
+      if (b.banniereLien !== undefined) data.config.banniereLien = b.banniereLien;
       journal(data, req, 'réglages modifiés', null);
       return data.config;
     });

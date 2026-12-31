@@ -285,6 +285,35 @@ test('inscription à la promotion 35 000 F : sans compte, doublon refusé, suivi
   const p = await request(app).patch(`/api/gestion/inscriptions-promo/${i.id}`).set('Authorization', `Bearer ${adminTok}`).send({ statut: 'rappele', note: 'Rappelée, vient lundi.' });
   assert.equal(p.status, 200);
   assert.equal(p.body.statut, 'rappele');
+  // Rappelée : toujours inscrite, pas de deuxième inscription.
+  assert.equal((await request(app).post('/api/promo/inscriptions').send({ prenom: 'Fatou', nom: 'Bamba', telephone: '0711223344', commune: 'Yopougon' })).status, 409);
+});
+
+test('inscription à la promotion avec un compte élève : liée au compte, puis « déjà inscrit »', async () => {
+  const t = (await request(app).post('/api/auth/inscription').send({ prenom: 'Koffi', nom: 'Yao', telephone: '0566778899', motDePasse: 'Promo-essai-2027' })).body.jeton;
+  const el = { Authorization: `Bearer ${t}` };
+  assert.deepEqual((await request(app).get('/api/moi/promo').set(el)).body, { inscrit: false });
+  assert.equal((await request(app).get('/api/moi/promo')).status, 401);
+  const r = await request(app).post('/api/promo/inscriptions').set(el).send({ prenom: 'Koffi', nom: 'Yao', telephone: '0566778899', commune: 'Cocody' });
+  assert.equal(r.status, 201);
+  const m = (await request(app).get('/api/moi/promo').set(el)).body;
+  assert.equal(m.inscrit, true);
+  assert.equal(m.statut, 'a_rappeler');
+  // Même compte, autre numéro : refusé.
+  const d = await request(app).post('/api/promo/inscriptions').set(el).send({ prenom: 'Koffi', nom: 'Yao', telephone: '0101020304', commune: 'Cocody' });
+  assert.equal(d.status, 409);
+  assert.equal(d.body.statut, 'a_rappeler');
+  const liste = await request(app).get('/api/gestion/inscriptions-promo').set('Authorization', `Bearer ${adminTok}`);
+  assert.ok(liste.body.find((x) => x.prenom === 'Koffi').eleveId);
+});
+
+test('bannière publicitaire : réglée par l\'administrateur, lue par l\'appli', async () => {
+  const adm = { Authorization: `Bearer ${adminTok}` };
+  assert.deepEqual((await request(app).get('/api/config')).body.banniere, { active: false, texte: '', lien: '' });
+  assert.equal((await request(app).put('/api/gestion/config').set(adm).send({ telephoneAide: '', banniereActive: true, banniereTexte: 'Lavage auto -20 %', banniereLien: 'http://pas-sur.ci' })).status, 400);
+  assert.equal((await request(app).put('/api/gestion/config').set(adm).send({ telephoneAide: '', banniereActive: true, banniereTexte: 'Lavage auto -20 %', banniereLien: 'https://exemple.ci/promo' })).status, 200);
+  assert.deepEqual((await request(app).get('/api/config')).body.banniere, { active: true, texte: 'Lavage auto -20 %', lien: 'https://exemple.ci/promo' });
+  assert.ok((await request(app).get('/api/gestion/images').set(adm)).body.some((r) => r.cle === 'banniere'));
 });
 
 test('cours de théorie : modifiés dans l\'espace admin, lus par l\'appli, image par leçon', async () => {

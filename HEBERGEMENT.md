@@ -43,3 +43,21 @@ Chaque envoi de code sur la branche main met le serveur à jour tout seul.
 3. Attendez que le service affiche de nouveau **Live** (quelques minutes).
 4. Connectez-vous sur `https://mondial-code-serveur.onrender.com/admin/` avec le numéro de **ADMIN_TELEPHONE**
    et le nouveau mot de passe. Les comptes et les données restent sur le disque de Render.
+
+## Alertes immédiates (Firebase, gratuit)
+
+Sans Firebase, l'appli Android vérifie les nouveaux messages environ toutes les 15 minutes. Avec Firebase, l'alerte arrive tout de suite, avec son et pastille, même appli fermée.
+
+1. Sur https://console.firebase.google.com, créez un projet « Mondial Code » (sans Google Analytics, c'est inutile ici).
+2. Ajoutez une appli **Android** avec l'identifiant `ci.mondialcode.app`. Vous n'avez pas besoin de télécharger le fichier google-services.json.
+3. Dans **Paramètres du projet > Général**, notez : la clé d'API Web, l'ID du projet, le numéro du projet (= ID de l'expéditeur) et l'ID de l'appli Android (commence par `1:`).
+4. Sur GitHub, dépôt **code-app.** > Settings > Secrets and variables > Actions > onglet **Variables**, ajoutez :
+   - `FIREBASE_API_KEY`
+   - `FIREBASE_PROJECT_ID`
+   - `FIREBASE_SENDER_ID`
+   - `FIREBASE_ANDROID_APP_ID`
+5. Dans Firebase, **Paramètres du projet > Comptes de service > Générer une nouvelle clé privée**. Ouvrez le fichier téléchargé, copiez tout son contenu.
+6. Sur Render, service **mondial-code-serveur** > **Environment**, ajoutez `FIREBASE_SERVICE_ACCOUNT_JSON` et collez ce contenu. Enregistrez, attendez **Live**. Ne partagez jamais ce fichier.
+7. Envoyez un petit changement de code (ou demandez-le-moi) pour que GitHub refasse l'APK avec Firebase.
+
+Pour l'iPhone (plus tard, avec le compte Apple Developer) : ajoutez une appli **iOS** `ci.mondialcode.app` dans Firebase, mettez son ID dans la variable `FIREBASE_IOS_APP_ID`, activez **Push Notifications** sur l'identifiant de l'appli chez Apple et déposez la clé APNs dans Firebase (Paramètres > Cloud Messaging).

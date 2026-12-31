@@ -5,6 +5,7 @@
 library;
 
 import 'dart:io';
+import 'package:code_eleves/config.dart';
 import 'package:code_eleves/logic/quiz.dart';
 import 'package:code_eleves/logic/trajet.dart';
 import 'package:code_eleves/models.dart';
@@ -105,7 +106,7 @@ void main() {
     for (final id in ids.take(5)) {
       s.voirPanneau(id);
     }
-    expect(s.peutVoirPanneau(ids[6]), isFalse);
+    expect(s.peutVoirPanneau(ids[6]), App.codeGratuit, reason: 'le code est gratuit pour tous');
     final c = await s.choisirFormule('abcde', '3x');
     expect((c.prochain, c.reste), (50000, 110000));
 
@@ -131,11 +132,21 @@ void main() {
     final s = AppState(content: contenu(), storage: Storage(), backend: api);
     await s.charger();
     final tel = '05${DateTime.now().millisecondsSinceEpoch % 100000000}'.padRight(10, '0');
+    // Réservée aux élèves qui ont un compte.
+    await expectLater(s.inscrirePromo(prenom: 'Fatou', nom: 'Bamba', telephone: tel, commune: 'Yopougon'), throwsA(isA<ApiError>()));
+    await s.inscription(prenom: 'Fatou', nom: 'Bamba', telephone: tel, motDePasse: 'essai1234', categorie: 'B');
+    await s.verifierPromo();
+    expect(s.promoInscrite, isFalse);
     await s.inscrirePromo(prenom: 'Fatou', nom: 'Bamba', telephone: tel, commune: 'Yopougon');
     expect(s.promoInscrite, isTrue);
+    await s.verifierPromo();
+    expect([s.promoInscrite, s.promoStatut], [true, 'a_rappeler']);
+    // Deuxième envoi : « déjà inscrit », sans erreur ni doublon.
+    await s.inscrirePromo(prenom: 'Fatou', nom: 'Bamba', telephone: tel, commune: 'Yopougon');
     final admin = await api.call('POST', '/auth/connexion', body: {'telephone': Platform.environment['ADMIN_TELEPHONE'], 'motDePasse': Platform.environment['ADMIN_MOT_DE_PASSE']});
     final liste = await api.call('GET', '/gestion/inscriptions-promo', jeton: admin['jeton']) as List;
-    expect(liste.any((i) => i['telephone'].toString().endsWith(tel.substring(1)) && i['commune'] == 'Yopougon' && i['statut'] == 'a_rappeler'), isTrue);
+    expect(liste.where((i) => i['telephone'].toString().endsWith(tel.substring(1)) && i['commune'] == 'Yopougon' && i['statut'] == 'a_rappeler' && i['eleveId'] != null).length, 1);
+    await s.supprimerCompte();
   }, skip: skip, timeout: const Timeout(Duration(seconds: 30)));
 
   test('cours modifiés dans l\'espace admin, lus par l\'appli', () async {

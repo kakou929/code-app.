@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, telFr } from '../api'
 import { useAction, Msg, PageHead } from '../ui'
 
-type Config = { telephoneAide: string; emailAide: string; lienPaiement: string; prixFormule: number; prixPriseEnCharge?: number; prixKm?: number; fraisVisite?: number; fraisPermis?: number; paiement?: { wave: { numero: string; lien: string }; orange: { numero: string } } }
+type Config = { telephoneAide: string; emailAide: string; lienPaiement: string; prixFormule: number; prixPriseEnCharge?: number; prixKm?: number; fraisVisite?: number; fraisPermis?: number; paiement?: { wave: { numero: string; lien: string }; orange: { numero: string } }; banniere?: { active: boolean; texte: string; lien: string } }
 
 export default function Reglages() {
   const [tel, setTel] = useState('')
@@ -16,9 +16,12 @@ export default function Reglages() {
   const [orangeNum, setOrangeNum] = useState('')
   const [visite, setVisite] = useState('21100')
   const [permis, setPermis] = useState('12500')
+  const [pubActive, setPubActive] = useState(false)
+  const [pubTexte, setPubTexte] = useState('')
+  const [pubLien, setPubLien] = useState('')
   const a = useAction()
   useEffect(() => {
-    api<Config>('/config').then((c) => { setTel(c.telephoneAide ? telFr(c.telephoneAide) : ''); setMail(c.emailAide); setLien(c.lienPaiement ?? ''); setPrix(String(c.prixFormule ?? 35000)); setPrise(String(c.prixPriseEnCharge ?? 1000)); setParKm(String(c.prixKm ?? 300)); setWaveNum(c.paiement?.wave.numero ? telFr(c.paiement.wave.numero) : ''); setWaveLien(c.paiement?.wave.lien ?? ''); setOrangeNum(c.paiement?.orange.numero ? telFr(c.paiement.orange.numero) : ''); setVisite(String(c.fraisVisite ?? 21100)); setPermis(String(c.fraisPermis ?? 12500)) }).catch(() => undefined)
+    api<Config>('/config').then((c) => { setTel(c.telephoneAide ? telFr(c.telephoneAide) : ''); setMail(c.emailAide); setLien(c.lienPaiement ?? ''); setPrix(String(c.prixFormule ?? 35000)); setPrise(String(c.prixPriseEnCharge ?? 1000)); setParKm(String(c.prixKm ?? 300)); setWaveNum(c.paiement?.wave.numero ? telFr(c.paiement.wave.numero) : ''); setWaveLien(c.paiement?.wave.lien ?? ''); setOrangeNum(c.paiement?.orange.numero ? telFr(c.paiement.orange.numero) : ''); setVisite(String(c.fraisVisite ?? 21100)); setPermis(String(c.fraisPermis ?? 12500)); setPubActive(c.banniere?.active === true); setPubTexte(c.banniere?.texte ?? ''); setPubLien(c.banniere?.lien ?? '') }).catch(() => undefined)
   }, [])
   return (
     <>
@@ -44,6 +47,11 @@ export default function Reglages() {
         <label>Lien de paiement Wave (facultatif)<input id="waveLien" type="url" value={waveLien} onChange={(e) => setWaveLien(e.target.value.trim())} placeholder="https://pay.wave.com/…" /></label>
         <PaiementAuto />
         <p className="muted" style={{ margin: 0 }}>Paiement avec référence, toujours possible en secours : l'élève voit ces numéros quand il paie. Après son paiement, il saisit la référence de la transaction ; vous la vérifiez dans Paiements et reçus, et le reçu part tout seul. Utilisez vos comptes marchands Wave Business et Orange Money.</p>
+        <h2 style={{ margin: '8px 0 0', fontSize: 17 }}>Bannière publicitaire</h2>
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input id="pubActive" type="checkbox" style={{ width: 'auto', minHeight: 0 }} checked={pubActive} onChange={(e) => setPubActive(e.target.checked)} /> Afficher la bannière en haut de toutes les rubriques de l'appli</label>
+        <label>Texte de la bannière (facultatif)<input id="pubTexte" maxLength={120} value={pubTexte} onChange={(e) => setPubTexte(e.target.value)} placeholder="Ex. Lavage auto -20 % chez notre partenaire" /></label>
+        <label>Lien quand on touche la bannière (facultatif)<input id="pubLien" type="url" value={pubLien} onChange={(e) => setPubLien(e.target.value.trim())} placeholder="https://…" /></label>
+        <p className="muted" style={{ margin: 0 }}>L'image de la bannière se choisit dans Images des rubriques, ligne « Bannière publicitaire » (format large, environ 1200 × 300). Sans image, la bannière montre seulement le texte.</p>
         <h2 style={{ margin: '8px 0 0', fontSize: 17 }}>Commande de véhicule</h2>
         <div className="grid2" style={{ gap: 12 }}>
           <label>Prise en charge (FCFA)<input id="prixPrise" inputMode="numeric" value={prise} onChange={(e) => setPrise(e.target.value.replace(/\D/g, ''))} /></label>
@@ -51,7 +59,7 @@ export default function Reglages() {
         </div>
         <p className="muted" style={{ margin: 0 }}>Prix du trajet = prise en charge + prix par km × distance, arrondi à la centaine. Exemple pour 5 km : {(Math.ceil((Number(prise || 0) + 5 * Number(parKm || 0)) / 100) * 100).toLocaleString('fr-FR')} FCFA.</p>
         <Msg msg={a.msg} />
-        <button className="btn accent" style={{ justifySelf: 'start' }} disabled={a.busy} onClick={() => a.run(() => api('/gestion/config', 'PUT', { telephoneAide: tel.replace(/\D/g, ''), emailAide: mail, lienPaiement: lien, prixFormule: Number(prix || 0), prixPriseEnCharge: Number(prise || 0), prixKm: Number(parKm || 0), fraisVisite: Number(visite || 0), fraisPermis: Number(permis || 0), waveNumero: waveNum.replace(/\D/g, ''), waveLien, orangeNumero: orangeNum.replace(/\D/g, '') }), 'Réglages enregistrés. L\'appli les prendra à sa prochaine ouverture.')}>Enregistrer</button>
+        <button className="btn accent" style={{ justifySelf: 'start' }} disabled={a.busy} onClick={() => a.run(() => api('/gestion/config', 'PUT', { telephoneAide: tel.replace(/\D/g, ''), emailAide: mail, lienPaiement: lien, prixFormule: Number(prix || 0), prixPriseEnCharge: Number(prise || 0), prixKm: Number(parKm || 0), fraisVisite: Number(visite || 0), fraisPermis: Number(permis || 0), waveNumero: waveNum.replace(/\D/g, ''), waveLien, orangeNumero: orangeNum.replace(/\D/g, ''), banniereActive: pubActive, banniereTexte: pubTexte.trim(), banniereLien: pubLien }), 'Réglages enregistrés. L\'appli les prendra à sa prochaine ouverture.')}>Enregistrer</button>
       </div>
     </>
   )

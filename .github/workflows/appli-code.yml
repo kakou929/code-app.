@@ -47,7 +47,7 @@ jobs:
           API_URL: ${{ vars.API_URL }}
         run: |
           if [ -n "$API_URL" ]; then
-            flutter build apk --release --obfuscate --split-debug-info=build/symboles --dart-define=API_URL="$API_URL"
+            flutter build apk --release --obfuscate --split-debug-info=build/symboles --dart-define=API_URL="$API_URL" --dart-define=FIREBASE_API_KEY="${{ vars.FIREBASE_API_KEY }}" --dart-define=FIREBASE_PROJECT_ID="${{ vars.FIREBASE_PROJECT_ID }}" --dart-define=FIREBASE_SENDER_ID="${{ vars.FIREBASE_SENDER_ID }}" --dart-define=FIREBASE_ANDROID_APP_ID="${{ vars.FIREBASE_ANDROID_APP_ID }}" --dart-define=FIREBASE_IOS_APP_ID="${{ vars.FIREBASE_IOS_APP_ID }}"
           else
             flutter build apk --release --obfuscate --split-debug-info=build/symboles --dart-define=DEMO=true
           fi
@@ -155,7 +155,7 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: bash ios/ci/preparer_signature.sh
       - name: Fabriquer l'IPA signée
-        run: flutter build ipa --release --obfuscate --split-debug-info=build/symboles --build-number=${{ github.run_number }} --export-options-plist=ios/ExportOptions.plist --dart-define=API_URL=${{ vars.API_URL }}
+        run: flutter build ipa --release --obfuscate --split-debug-info=build/symboles --build-number=${{ github.run_number }} --export-options-plist=ios/ExportOptions.plist --dart-define=API_URL=${{ vars.API_URL }} --dart-define=FIREBASE_API_KEY="${{ vars.FIREBASE_API_KEY }}" --dart-define=FIREBASE_PROJECT_ID="${{ vars.FIREBASE_PROJECT_ID }}" --dart-define=FIREBASE_SENDER_ID="${{ vars.FIREBASE_SENDER_ID }}" --dart-define=FIREBASE_ANDROID_APP_ID="${{ vars.FIREBASE_ANDROID_APP_ID }}" --dart-define=FIREBASE_IOS_APP_ID="${{ vars.FIREBASE_IOS_APP_ID }}"
       - uses: actions/upload-artifact@v4
         with:
           name: Mondial Code-ipa
@@ -215,7 +215,7 @@ jobs:
             echo "keyPassword=${ANDROID_CLE_MDP:-$ANDROID_KEYSTORE_MDP}"
           } > android/key.properties
       - name: Fabriquer le fichier AAB signé
-        run: flutter build appbundle --release --obfuscate --split-debug-info=build/symboles --build-number=${{ github.run_number }} --dart-define=API_URL=${{ vars.API_URL }}
+        run: flutter build appbundle --release --obfuscate --split-debug-info=build/symboles --build-number=${{ github.run_number }} --dart-define=API_URL=${{ vars.API_URL }} --dart-define=FIREBASE_API_KEY="${{ vars.FIREBASE_API_KEY }}" --dart-define=FIREBASE_PROJECT_ID="${{ vars.FIREBASE_PROJECT_ID }}" --dart-define=FIREBASE_SENDER_ID="${{ vars.FIREBASE_SENDER_ID }}" --dart-define=FIREBASE_ANDROID_APP_ID="${{ vars.FIREBASE_ANDROID_APP_ID }}" --dart-define=FIREBASE_IOS_APP_ID="${{ vars.FIREBASE_IOS_APP_ID }}"
       - name: Effacer la clé
         if: always()
         run: rm -f android/key.properties "$RUNNER_TEMP/mondial-code.jks"

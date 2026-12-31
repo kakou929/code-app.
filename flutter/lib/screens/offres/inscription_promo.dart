@@ -1,7 +1,10 @@
-// Formulaire d'inscription à la promotion Code + conduite (35 000 F), sans compte.
+// Inscription à la promotion Code + conduite (35 000 F), réservée aux élèves qui ont un compte Mondial Code.
+// Sans compte : un bouton pour le créer. Déjà inscrit : un message à la place du formulaire.
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../../nav.dart';
 import '../../state/app_state.dart';
+import '../profil/compte.dart';
 import '../../theme.dart';
 import '../../widgets/icon.dart';
 import '../../widgets/ui.dart';
@@ -14,9 +17,20 @@ class InscriptionPromo extends StatefulWidget {
 
 class _InscriptionPromoState extends State<InscriptionPromo> {
   late final AppState s = context.read<AppState>();
-  late final prenom = TextEditingController(text: s.profil?.prenom);
-  late final nom = TextEditingController(text: s.profil?.nom);
-  late final tel = TextEditingController(text: s.profil?.telephone);
+  final prenom = TextEditingController();
+  final nom = TextEditingController();
+  final tel = TextEditingController();
+  bool _prerempli = false;
+
+  /// Prénom, nom et numéro repris du compte, une fois l'élève connecté.
+  void _preremplir() {
+    if (_prerempli || !s.connecte) return;
+    _prerempli = true;
+    final u = s.session!.utilisateur;
+    prenom.text = s.profil?.prenom ?? '${u['prenom'] ?? ''}';
+    nom.text = s.profil?.nom ?? '${u['nom'] ?? ''}';
+    tel.text = s.profil?.telephone ?? '${u['telephone'] ?? ''}'.replaceFirst(RegExp(r'^225'), '');
+  }
   final commune = TextEditingController();
   final message = TextEditingController();
   String erreur = '';
@@ -56,8 +70,9 @@ class _InscriptionPromoState extends State<InscriptionPromo> {
 
   @override
   Widget build(BuildContext context) {
-    final fait = context.watch<AppState>().promoInscrite;
-    if (fait) {
+    final st = context.watch<AppState>();
+    if (st.connecte && st.promoInscrite) {
+      final confirme = st.promoStatut == 'inscrit';
       return CCard(
         child: Row(children: [
           Container(
@@ -67,13 +82,28 @@ class _InscriptionPromoState extends State<InscriptionPromo> {
             child: const AppIcon('check', size: 24, color: K.ok),
           ),
           const SizedBox(width: S.md),
-          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Inscription envoyée', style: T.h3),
-            Text("Merci ! L'équipe Mondial Code vous appelle pour confirmer votre place à 35 000 FCFA.", style: T.small),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Vous êtes déjà inscrit à la promotion', style: T.h3),
+            Text(confirme
+                ? 'Votre place à ${fcfa(st.prixFormule)} est confirmée.'
+                : "L'équipe Mondial Code vous appelle pour confirmer votre place à ${fcfa(st.prixFormule)}.", style: T.small),
           ])),
         ]),
       );
     }
+    if (!st.connecte) {
+      return CCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Inscription réservée aux élèves Mondial Code', style: T.h3),
+          const Gap(S.xs),
+          const Text("Créez votre compte en une minute, puis inscrivez-vous : l'équipe vous rappelle pour confirmer votre place.", style: T.small),
+          const Gap(S.md),
+          CButton('Créer mon compte', variant: BtnVariant.accent, onPressed: () => ouvrir(context, const CompteScreen(inscription: true, retour: true))),
+          CButton("J'ai déjà un compte", variant: BtnVariant.ghost, onPressed: () => ouvrir(context, const CompteScreen(inscription: false, retour: true))),
+        ]),
+      );
+    }
+    _preremplir();
     return CCard(
       child: AutofillGroup(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

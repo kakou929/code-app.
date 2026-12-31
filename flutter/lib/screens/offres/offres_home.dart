@@ -10,6 +10,7 @@ import '../../models.dart';
 import '../../nav.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
+import '../../widgets/banniere.dart';
 import '../../widgets/icon.dart';
 import '../../widgets/sign_view.dart';
 import '../../widgets/ui.dart';
@@ -48,6 +49,7 @@ class _OffresHomeState extends State<OffresHome> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const BannierePub(),
                   const CarteNiveau(),
                   const SizedBox(height: S.xxl),
                   Semantics(header: true, child: Text('Nos offres', style: T.h1)),
@@ -209,10 +211,10 @@ class GrandeAnnonce extends StatelessWidget {
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(R.pill),
                                 onTap: onInscription,
-                                child: const Center(
+                                child: Center(
                                   child: Text(
-                                    "Je m'inscris à la promo",
-                                    style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800),
+                                    st.promoInscrite ? 'Déjà inscrit à la promo ✓' : "Je m'inscris à la promo",
+                                    style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800),
                                   ),
                                 ),
                               ),
