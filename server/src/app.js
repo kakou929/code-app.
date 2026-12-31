@@ -647,7 +647,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
       waveLien: lienOk,
       orangeNumero: (v) => (v === '' || v === undefined ? v : rules.phoneCI()(v)),
       banniereActive: rules.bool({ required: false }),
-      banniereTexte: rules.text(120, { required: false }),
+      banniereTexte: rules.text(240, { required: false }),
       banniereLien: lienOk,
     });
     const c = await store.update((data) => {

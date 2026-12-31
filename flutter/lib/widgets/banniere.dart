@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'anime.dart';
 import 'ui.dart';
 
 class BannierePub extends StatelessWidget {
@@ -17,13 +18,22 @@ class BannierePub extends StatelessWidget {
     final image = s.image('banniere');
     if (!b.active || (image == null && b.texte.isEmpty)) return const SizedBox.shrink();
     final lien = b.lien.startsWith('https://') ? Uri.tryParse(b.lien) : null;
-    final contenu = image != null
-        ? AspectRatio(aspectRatio: 4, child: ImageRubrique(image, radius: R.md, repli: _Texte(b.texte)))
-        : _Texte(b.texte);
+    final contenu = Reflet(
+      radius: R.md,
+      child: image != null
+          ? AspectRatio(
+              aspectRatio: 4,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(R.md),
+                child: ZoomLent(duree: const Duration(seconds: 10), echelle: 1.06, child: ImageRubrique(image, radius: R.md, repli: _Texte(b.texte))),
+              ),
+            )
+          : _Texte(b.texte),
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: S.lg),
       child: Semantics(
-        label: 'Publicité${b.texte.isNotEmpty ? ' : ${b.texte}' : ''}',
+        label: 'Publicité${b.texte.isNotEmpty ? ' : ${b.texte.replaceAll('|', '. ')}' : ''}',
         button: lien != null,
         child: Stack(children: [
           Material(
@@ -56,10 +66,19 @@ class _Texte extends StatelessWidget {
   const _Texte(this.texte);
   final String texte;
   @override
-  Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.fromLTRB(S.lg, S.lg, 72, S.lg),
-        decoration: BoxDecoration(color: K.card2, borderRadius: BorderRadius.circular(R.md)),
-        child: Text(texte, style: T.h3),
-      );
+  Widget build(BuildContext context) {
+    // Plusieurs annonces séparées par « | » dans l'espace admin : elles défilent l'une après l'autre.
+    final textes = [for (final t in texte.split('|')) if (t.trim().isNotEmpty) t.trim()];
+    return Container(
+      width: double.infinity,
+      constraints: const BoxConstraints(minHeight: 76),
+      alignment: Alignment.centerLeft,
+      padding: const EdgeInsets.fromLTRB(S.lg, S.lg, 72, S.lg),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [K.primary, Color(0xFF4A6BFF)]),
+        borderRadius: BorderRadius.circular(R.md),
+      ),
+      child: TextesQuiDefilent(textes: textes.isEmpty ? [texte] : textes, style: T.h3.copyWith(color: Colors.white)),
+    );
+  }
 }

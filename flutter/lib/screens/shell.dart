@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../nav.dart';
+import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/icon.dart';
 import 'conduite/conduite_home.dart';
@@ -57,6 +58,9 @@ class _TabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.watch<ShellController>();
+    final st = context.watch<AppState>();
+    // Pastille rouge sur Profil quand un message de l'équipe ou une nouvelle n'est pas encore lu.
+    final nonLus = st.messagesNonLus + st.notificationsNonLues;
     final bas = MediaQuery.paddingOf(context).bottom;
     return SafeArea(
       top: false,
@@ -76,7 +80,7 @@ class _TabBar extends StatelessWidget {
                 Semantics(
                   button: true,
                   selected: c.onglet == o,
-                  label: label,
+                  label: o == Onglet.profil && nonLus > 0 ? '$label, $nonLus non lu${nonLus > 1 ? 's' : ''}' : label,
                   excludeSemantics: true,
                   child: Material(
                     color: c.onglet == o ? K.primary : Colors.transparent,
@@ -88,7 +92,22 @@ class _TabBar extends StatelessWidget {
                         width: 80,
                         height: 54,
                         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          AppIcon(icon, size: 22, color: c.onglet == o ? Colors.white : K.muted),
+                          Stack(clipBehavior: Clip.none, children: [
+                            AppIcon(icon, size: 22, color: c.onglet == o ? Colors.white : K.muted),
+                            if (o == Onglet.profil && nonLus > 0)
+                              Positioned(
+                                right: -9,
+                                top: -5,
+                                child: Container(
+                                  constraints: const BoxConstraints(minWidth: 17),
+                                  height: 17,
+                                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(color: const Color(0xFFE5242C), borderRadius: BorderRadius.circular(9), border: Border.all(color: Colors.white, width: 1.5)),
+                                  child: Text(nonLus > 9 ? '9+' : '$nonLus', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800, height: 1)),
+                                ),
+                              ),
+                          ]),
                           const SizedBox(height: 2),
                           Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: c.onglet == o ? Colors.white : K.muted)),
                         ]),

@@ -85,7 +85,7 @@ class DemoBackend implements Backend {
           'paiement': {'wave': {'numero': '0700000000', 'lien': ''}, 'orange': {'numero': '0700000001'}},
           'paiementAuto': {'wave': true, 'orange': true},
           // Aperçu : bannière d'exemple, pour voir sa place en haut des rubriques.
-          'banniere': {'active': true, 'texte': 'Votre publicité ici : contactez Mondial Code', 'lien': ''},
+          'banniere': {'active': true, 'texte': 'Votre publicité ici : contactez Mondial Code | Le code de la route est gratuit pour tous', 'lien': ''},
           'formules': [
           for (final e in _formules.entries) {'id': e.key, 'nom': e.value.$1, 'prix': e.value.$2, 'versements': e.value.$3, 'details': [for (final f in formulesParDefaut) if (f.id == e.key) ...f.details]},
         ]};

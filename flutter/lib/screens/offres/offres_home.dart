@@ -10,6 +10,7 @@ import '../../models.dart';
 import '../../nav.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
+import '../../widgets/anime.dart';
 import '../../widgets/banniere.dart';
 import '../../widgets/icon.dart';
 import '../../widgets/sign_view.dart';
@@ -90,15 +91,17 @@ class GrandeAnnonce extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (photo != null)
-            Image.network(
+          // Photo d'accueil : zoom très lent, aller et retour.
+          ZoomLent(
+            child: photo != null
+                ? Image.network(
               photo,
               fit: BoxFit.cover,
               alignment: const Alignment(0, -0.4),
               errorBuilder: (_, _, _) => Image.asset('assets/images/promo.jpg', fit: BoxFit.cover, alignment: const Alignment(0, -0.4)),
             )
-          else
-            Image.asset('assets/images/promo.jpg', fit: BoxFit.cover, alignment: const Alignment(0, -0.4), semanticLabel: "Jeune homme souriant qui consulte l'appli Mondial Code sur son téléphone"),
+                : Image.asset('assets/images/promo.jpg', fit: BoxFit.cover, alignment: const Alignment(0, -0.4), semanticLabel: "Jeune homme souriant qui consulte l'appli Mondial Code sur son téléphone"),
+          ),
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -159,8 +162,10 @@ class GrandeAnnonce extends StatelessWidget {
                   excludeSemantics: true,
                   child: Column(
                     children: [
-                      for (final (ligne, couleur) in [('Ton permis,', K.accent), ('code et conduite', K.accent), ('à $prix', Colors.white)])
-                        FittedBox(
+                      for (final (i, (ligne, couleur)) in [('Ton permis,', K.accent), ('code et conduite', K.accent), ('à $prix', Colors.white)].indexed)
+                        Apparition(
+                          retard: Duration(milliseconds: 150 + 180 * i),
+                          child: FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
                             ligne,
@@ -168,11 +173,15 @@ class GrandeAnnonce extends StatelessWidget {
                             style: TextStyle(fontFamily: 'Outfit', color: couleur, fontSize: taille, fontWeight: FontWeight.w800, height: 0.98, letterSpacing: -1.5, shadows: _ombre),
                           ),
                         ),
+                        ),
                     ],
                   ),
                 ),
                 const SizedBox(height: S.xxl + 26),
-                Stack(
+                Apparition(
+                  retard: const Duration(milliseconds: 750),
+                  decalage: 40,
+                  child: Stack(
                   clipBehavior: Clip.none,
                   children: [
                     Container(
@@ -226,12 +235,15 @@ class GrandeAnnonce extends StatelessWidget {
                     Positioned(
                       right: -6,
                       top: -52,
-                      child: StickerPromo(
-                        prix: st.prixFormule,
-                        onTap: () => ouvrirPleinEcran(context, const ChoixFormule(id: 'code-conduite')),
+                      child: Battement(
+                        child: StickerPromo(
+                          prix: st.prixFormule,
+                          onTap: () => ouvrirPleinEcran(context, const ChoixFormule(id: 'code-conduite')),
+                        ),
                       ),
                     ),
                   ],
+                ),
                 ),
               ],
             ),

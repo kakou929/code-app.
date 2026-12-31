@@ -80,6 +80,25 @@ export default function App() {
   return <Shell session={session} onLogout={sortir} />
 }
 
+/** Son léger de notification (deux notes douces), joué par le navigateur sans fichier audio. */
+function sonnerite() {
+  try {
+    const C = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!C) return
+    const ctx = new C()
+    const jouer = (freq: number, debut: number) => {
+      const o = ctx.createOscillator(); const g = ctx.createGain()
+      o.type = 'sine'; o.frequency.value = freq
+      g.gain.setValueAtTime(0.0001, ctx.currentTime + debut)
+      g.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + debut + 0.02)
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + debut + 0.35)
+      o.connect(g); g.connect(ctx.destination); o.start(ctx.currentTime + debut); o.stop(ctx.currentTime + debut + 0.4)
+    }
+    jouer(880, 0); jouer(1320, 0.14)
+    setTimeout(() => ctx.close().catch(() => {}), 900)
+  } catch { /* son indisponible */ }
+}
+
 const Marque = () => <div className="brand"><div className="logo"><img src={logo} alt="" /></div><div><b>Mondial Code</b><small>Espace admin</small></div></div>
 
 function Shell({ session, onLogout }: { session: Session; onLogout: () => void }) {
@@ -91,7 +110,7 @@ function Shell({ session, onLogout }: { session: Session; onLogout: () => void }
   const [fermes, setFermes] = useState<Set<string>>(new Set())
   const [menu, setMenu] = useState(false)
   const [q, setQ] = useState('')
-  const resume = useLoad<{ demandesNouvelles: number; messagesNonLus?: number; promoARappeler?: number | null; paiementsDeclares?: number | null; alertesNonLues?: number }>('/gestion/resume')
+  const resume = useLoad<{ demandesNouvelles: number; eleves?: number; messagesNonLus?: number; promoARappeler?: number | null; paiementsDeclares?: number | null; alertesNonLues?: number }>('/gestion/resume')
   const menuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -99,6 +118,26 @@ function Shell({ session, onLogout }: { session: Session; onLogout: () => void }
     addEventListener('code:maj', m)
     return () => removeEventListener('code:maj', m)
   }, [resume.reload])
+  // Nouveautés : vérifiées toutes les 20 secondes ; un son léger quand un élève s'inscrit, s'inscrit à la promo,
+  // écrit, réserve ou déclare un paiement.
+  useEffect(() => {
+    const t = setInterval(() => { resume.reload() }, 20000)
+    return () => clearInterval(t)
+  }, [resume.reload])
+  const [elevesVus, setElevesVus] = useState<number | null>(() => { try { const v = localStorage.getItem('code.admin.elevesVus'); return v === null ? null : Number(v) } catch { return null } })
+  const total = resume.data ? (resume.data.eleves ?? 0) + (resume.data.promoARappeler ?? 0) + (resume.data.messagesNonLus ?? 0) + (resume.data.demandesNouvelles ?? 0) + (resume.data.paiementsDeclares ?? 0) : null
+  const precedent = useRef<number | null>(null)
+  useEffect(() => {
+    if (total === null) return
+    if (precedent.current !== null && total > precedent.current) sonnerite()
+    precedent.current = total
+  }, [total])
+  useEffect(() => {
+    // Première visite : les élèves déjà là ne comptent pas comme nouveaux.
+    if (elevesVus === null && resume.data?.eleves !== undefined) marquerElevesVus(resume.data.eleves)
+  }, [resume.data?.eleves, elevesVus])
+  const marquerElevesVus = (n: number) => { setElevesVus(n); try { localStorage.setItem('code.admin.elevesVus', String(n)) } catch { /* aperçu */ } }
+  useEffect(() => { if (page === 'eleves' && resume.data?.eleves !== undefined) marquerElevesVus(resume.data.eleves) }, [page, resume.data?.eleves])
   useEffect(() => {
     const h = () => setPage(fromHash())
     addEventListener('hashchange', h)
@@ -122,7 +161,10 @@ function Shell({ session, onLogout }: { session: Session; onLogout: () => void }
   const initiales = `${u.prenom[0] ?? ''}${u.nom[0] ?? ''}`.toUpperCase()
   const groupes = [...new Set(pages.map((p) => p.groupe ?? ''))]
   const El = current.el
-  const compteur = (k: string) => (k === 'demandes' ? resume.data?.demandesNouvelles : k === 'messages' ? resume.data?.messagesNonLus : k === 'promo' ? resume.data?.promoARappeler : k === 'paiements' ? resume.data?.paiementsDeclares : k === 'calendrier' ? resume.data?.alertesNonLues : 0) || 0
+  const nouveauxEleves = Math.max(0, (resume.data?.eleves ?? 0) - (elevesVus ?? resume.data?.eleves ?? 0))
+  const compteur = (k: string) => (k === 'eleves' ? nouveauxEleves : k === 'demandes' ? resume.data?.demandesNouvelles : k === 'messages' ? resume.data?.messagesNonLus : k === 'promo' ? resume.data?.promoARappeler : k === 'paiements' ? resume.data?.paiementsDeclares : k === 'calendrier' ? resume.data?.alertesNonLues : 0) || 0
+  const aTraiter = pages.reduce((n, p) => n + compteur(p.key), 0)
+  useEffect(() => { document.title = aTraiter ? `(${aTraiter}) Mondial Code · Espace admin` : 'Mondial Code · Espace admin' }, [aTraiter])
   const trouves = q.trim() ? pages.filter((p) => `${p.label} ${p.groupe ?? ''}`.toLowerCase().includes(q.trim().toLowerCase())) : []
   return (
     <div className="layout">
@@ -165,7 +207,7 @@ function Shell({ session, onLogout }: { session: Session; onLogout: () => void }
               {!ferme ? pages.filter((p) => (p.groupe ?? '') === g).map((p) => (
                 <button key={p.key} className={`nav${p.key === current.key ? ' on' : ''}`} onClick={() => go(p.key)} aria-current={p.key === current.key ? 'page' : undefined}>
                   <p.icon size={22} />{p.label}
-                  {compteur(p.key) ? <span className="count">{compteur(p.key)}</span> : null}
+                  {compteur(p.key) ? <span className="count rouge" aria-label={`${compteur(p.key)} nouveau${compteur(p.key) > 1 ? 'x' : ''}`}>{compteur(p.key)}</span> : null}
                 </button>
               )) : null}
             </div>

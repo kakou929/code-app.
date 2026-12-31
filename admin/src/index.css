@@ -52,6 +52,9 @@ h3 { font-size: 15px; font-weight: 650; }
 .nav.on { background: rgba(255, 255, 255, 0.06); color: var(--blue); }
 .nav.on svg { color: var(--blue); }
 .nav .count { margin-left: auto; background: var(--blue-soft); color: var(--blue); border: 1px solid rgba(91,124,255,.35); border-radius: 999px; font-size: 12px; padding: 0 8px; font-weight: 700; line-height: 20px; }
+.nav .count.rouge { background: #E5242C; color: #fff; border-color: #E5242C; animation: pastille 2.4s ease-in-out infinite; }
+@keyframes pastille { 0%, 100% { box-shadow: 0 0 0 0 rgba(229,36,44,.55); } 50% { box-shadow: 0 0 0 6px rgba(229,36,44,0); } }
+@media (prefers-reduced-motion: reduce) { .nav .count.rouge { animation: none; } }
 .main { padding: 28px 40px 64px; }
 .avatar { width: 40px; height: 40px; border-radius: 50%; background: #000; border: 1px solid var(--line); display: grid; place-items: center; font-weight: 700; font-size: 14px; cursor: pointer; flex: none; }
 .menu-compte { position: absolute; right: 24px; top: 64px; z-index: 30; width: 240px; padding: 8px; display: grid; gap: 2px; }

@@ -1,6 +1,7 @@
 // Parcours de l'élève dans l'appli, avec le serveur simulé. Les captures des écrans fixes sont comparées
 // à test/captures (flutter test --update-goldens pour les régénérer). Quiz et résultats changent à chaque tirage.
 import 'dart:io';
+import 'package:code_eleves/models.dart';
 import 'package:code_eleves/config.dart';
 import 'package:code_eleves/main.dart';
 import 'package:code_eleves/nav.dart';
@@ -78,6 +79,17 @@ void main() {
     await chargerPolices();
   });
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('pastille rouge sur Profil pour un message non lu, bannière à plusieurs annonces', (tester) async {
+    final s = await demarrer(tester);
+    expect(find.text('Votre publicité ici : contactez Mondial Code'), findsOneWidget, reason: 'première annonce de la bannière');
+    expect(find.bySemanticsLabel(RegExp(r'^Profil, ')), findsNothing);
+    s.messages = [const MessageEleve(id: 'm1', de: 'equipe', texte: 'Bonjour', creeLe: '2026-12-31T10:00:00Z')];
+    s.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Profil, 1 non lu'), findsOneWidget);
+    expect(find.text('1'), findsWidgets);
+  });
 
   testWidgets('accueil Code : encart promotionnel et entraînement', (tester) async {
     await demarrer(tester);
