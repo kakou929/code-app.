@@ -33,10 +33,28 @@ for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Devel
   mkdir -p "$d" && cp "$T/profil.mobileprovision" "$d/$UUID.mobileprovision"
 done
 
+# Alertes immédiates (Firebase) : le droit « Push Notifications » est ajouté quand le profil Apple le permet
+# (case Push Notifications cochée sur l'identifiant ci.mondialcode.app avant de créer le profil).
+APS="$(/usr/libexec/PlistBuddy -c 'Print Entitlements:aps-environment' "$T/profil.plist" 2>/dev/null || true)"
+if [ -n "$APS" ]; then
+  cat > Runner/Runner.entitlements <<EN
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>aps-environment</key><string>$APS</string>
+</dict>
+</plist>
+EN
+  echo "Alertes Push : activées dans la version iPhone ($APS)."
+else
+  echo "::warning::Le profil Apple ne permet pas les alertes Push : cochez Push Notifications sur l'identifiant ci.mondialcode.app, puis refaites le profil (voir app-store/ETAPES.md)."
+fi
+
 # Signature manuelle pour la cible Runner seulement (identifiant ci.mondialcode.app).
-python3 - "$APPLE_TEAM_ID" "$NOM" <<'PY'
+python3 - "$APPLE_TEAM_ID" "$NOM" "$APS" <<'PY'
 import sys
-equipe, nom = sys.argv[1], sys.argv[2]
+equipe, nom, aps = sys.argv[1], sys.argv[2], sys.argv[3]
 p = 'Runner.xcodeproj/project.pbxproj'
 s = open(p).read()
 ligne = '\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = ci.mondialcode.app;\n'
@@ -45,7 +63,8 @@ ajout = (ligne
          + f'\t\t\t\tDEVELOPMENT_TEAM = {equipe};\n'
          + f'\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "{nom}";\n'
          + '\t\t\t\tCODE_SIGN_IDENTITY = "Apple Distribution";\n'
-         + '\t\t\t\t"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";\n')
+         + '\t\t\t\t"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";\n'
+         + ('\t\t\t\tCODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;\n' if aps else ''))
 n = s.count(ligne)
 if n != 3:
     sys.exit(f'Cible Runner introuvable ({n} réglages au lieu de 3)')

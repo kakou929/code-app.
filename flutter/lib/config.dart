@@ -33,6 +33,10 @@ class App {
 
   /// Code de la route gratuit pour tous (choix du 30 déc. 2026) : cours, panneaux et questions
   /// s'ouvrent sans formule ni achat. Remettre false pour revenir à la limite [gratuits].
+  /// Filigrane « copie interdite » au nom de l'élève sur tout l'écran : retiré à la demande de l'auto-école (31 déc.).
+  /// Le blocage des captures d'écran sur Android et l'avertissement sur iPhone restent en place.
+  static const bool filigrane = false;
+
   static bool codeGratuit = true;
 
   /// Achat « accès complet au code » dans Google Play et l'App Store. Coupé tant que le code est gratuit ;

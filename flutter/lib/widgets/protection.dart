@@ -51,6 +51,7 @@ class _ProtectionState extends State<Protection> {
 
   @override
   Widget build(BuildContext context) {
+    if (!App.filigrane) return widget.child;
     final texte = texteFiligrane(context.watch<AppState>());
     return Stack(children: [
       widget.child,

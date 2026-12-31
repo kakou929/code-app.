@@ -51,7 +51,7 @@ Sans Firebase, l'appli Android vérifie les nouveaux messages environ toutes les
 1. Sur https://console.firebase.google.com, créez un projet « Mondial Code » (sans Google Analytics, c'est inutile ici).
 2. Ajoutez une appli **Android** avec l'identifiant `ci.mondialcode.app`. Vous n'avez pas besoin de télécharger le fichier google-services.json.
 3. Dans **Paramètres du projet > Général**, notez : la clé d'API Web, l'ID du projet, le numéro du projet (= ID de l'expéditeur) et l'ID de l'appli Android (commence par `1:`).
-4. Sur GitHub, dépôt **code-app.** > Settings > Secrets and variables > Actions > onglet **Variables**, ajoutez :
+4. Sur GitHub, dépôt **code-app.** > Settings > Secrets and variables > Actions > onglet **Variables** (l'onglet **Secrets** marche aussi), ajoutez, avec exactement ces noms :
    - `FIREBASE_API_KEY`
    - `FIREBASE_PROJECT_ID`
    - `FIREBASE_SENDER_ID`
