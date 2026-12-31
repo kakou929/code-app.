@@ -54,7 +54,7 @@ jobs:
           case "$FB_A" in AIza*) echo "Clé d'API : bon format";; "") ;; *) echo "::warning::FIREBASE_API_KEY ne commence pas par AIza";; esac
       - name: Fabriquer l'APK
         env:
-          API_URL: ${{ vars.API_URL }}
+          API_URL: ${{ vars.API_URL || secrets.API_URL }}
         run: |
           if [ -n "$API_URL" ]; then
             flutter build apk --release --obfuscate --split-debug-info=build/symboles --dart-define=API_URL="$API_URL" --dart-define=FIREBASE_API_KEY="${{ vars.FIREBASE_API_KEY || secrets.FIREBASE_API_KEY }}" --dart-define=FIREBASE_PROJECT_ID="${{ vars.FIREBASE_PROJECT_ID || secrets.FIREBASE_PROJECT_ID }}" --dart-define=FIREBASE_SENDER_ID="${{ vars.FIREBASE_SENDER_ID || secrets.FIREBASE_SENDER_ID }}" --dart-define=FIREBASE_ANDROID_APP_ID="${{ vars.FIREBASE_ANDROID_APP_ID || secrets.FIREBASE_ANDROID_APP_ID }}" --dart-define=FIREBASE_IOS_APP_ID="${{ vars.FIREBASE_IOS_APP_ID || secrets.FIREBASE_IOS_APP_ID }}"
@@ -121,7 +121,7 @@ jobs:
       - run: flutter pub get
       - name: Fabriquer la version web
         env:
-          API_URL: ${{ vars.API_URL }}
+          API_URL: ${{ vars.API_URL || secrets.API_URL }}
         run: |
           if [ -n "$API_URL" ]; then
             flutter build web --release --no-web-resources-cdn --no-source-maps --dart-define=API_URL="$API_URL"
@@ -154,7 +154,7 @@ jobs:
       - run: flutter pub get
       - name: Vérifier l'adresse du serveur
         env:
-          API_URL: ${{ vars.API_URL }}
+          API_URL: ${{ vars.API_URL || secrets.API_URL }}
         run: |
           if [ -z "$API_URL" ]; then echo "::error::Variable GitHub API_URL vide : l'App Store demande l'appli branchée sur le vrai serveur (voir app-store/ETAPES.md)"; exit 1; fi
       - name: Préparer la signature Apple
@@ -165,7 +165,7 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: bash ios/ci/preparer_signature.sh
       - name: Fabriquer l'IPA signée
-        run: flutter build ipa --release --obfuscate --split-debug-info=build/symboles --build-number=${{ github.run_number }} --export-options-plist=ios/ExportOptions.plist --dart-define=API_URL=${{ vars.API_URL }} --dart-define=FIREBASE_API_KEY="${{ vars.FIREBASE_API_KEY || secrets.FIREBASE_API_KEY }}" --dart-define=FIREBASE_PROJECT_ID="${{ vars.FIREBASE_PROJECT_ID || secrets.FIREBASE_PROJECT_ID }}" --dart-define=FIREBASE_SENDER_ID="${{ vars.FIREBASE_SENDER_ID || secrets.FIREBASE_SENDER_ID }}" --dart-define=FIREBASE_ANDROID_APP_ID="${{ vars.FIREBASE_ANDROID_APP_ID || secrets.FIREBASE_ANDROID_APP_ID }}" --dart-define=FIREBASE_IOS_APP_ID="${{ vars.FIREBASE_IOS_APP_ID || secrets.FIREBASE_IOS_APP_ID }}"
+        run: flutter build ipa --release --obfuscate --split-debug-info=build/symboles --build-number=${{ github.run_number }} --export-options-plist=ios/ExportOptions.plist --dart-define=API_URL=${{ vars.API_URL || secrets.API_URL }} --dart-define=FIREBASE_API_KEY="${{ vars.FIREBASE_API_KEY || secrets.FIREBASE_API_KEY }}" --dart-define=FIREBASE_PROJECT_ID="${{ vars.FIREBASE_PROJECT_ID || secrets.FIREBASE_PROJECT_ID }}" --dart-define=FIREBASE_SENDER_ID="${{ vars.FIREBASE_SENDER_ID || secrets.FIREBASE_SENDER_ID }}" --dart-define=FIREBASE_ANDROID_APP_ID="${{ vars.FIREBASE_ANDROID_APP_ID || secrets.FIREBASE_ANDROID_APP_ID }}" --dart-define=FIREBASE_IOS_APP_ID="${{ vars.FIREBASE_IOS_APP_ID || secrets.FIREBASE_IOS_APP_ID }}"
       - uses: actions/upload-artifact@v4
         with:
           name: Mondial Code-ipa
@@ -205,7 +205,7 @@ jobs:
       - run: flutter test
       - name: Vérifier l'adresse du serveur
         env:
-          API_URL: ${{ vars.API_URL }}
+          API_URL: ${{ vars.API_URL || secrets.API_URL }}
         run: |
           if [ -z "$API_URL" ]; then echo "::error::Variable GitHub API_URL vide : Google Play demande l'appli branchée sur le vrai serveur (voir play-store/ETAPES.md)"; exit 1; fi
           case "$API_URL" in https://*) ;; *) echo "::error::API_URL doit commencer par https://"; exit 1;; esac
@@ -225,7 +225,7 @@ jobs:
             echo "keyPassword=${ANDROID_CLE_MDP:-$ANDROID_KEYSTORE_MDP}"
           } > android/key.properties
       - name: Fabriquer le fichier AAB signé
-        run: flutter build appbundle --release --obfuscate --split-debug-info=build/symboles --build-number=${{ github.run_number }} --dart-define=API_URL=${{ vars.API_URL }} --dart-define=FIREBASE_API_KEY="${{ vars.FIREBASE_API_KEY || secrets.FIREBASE_API_KEY }}" --dart-define=FIREBASE_PROJECT_ID="${{ vars.FIREBASE_PROJECT_ID || secrets.FIREBASE_PROJECT_ID }}" --dart-define=FIREBASE_SENDER_ID="${{ vars.FIREBASE_SENDER_ID || secrets.FIREBASE_SENDER_ID }}" --dart-define=FIREBASE_ANDROID_APP_ID="${{ vars.FIREBASE_ANDROID_APP_ID || secrets.FIREBASE_ANDROID_APP_ID }}" --dart-define=FIREBASE_IOS_APP_ID="${{ vars.FIREBASE_IOS_APP_ID || secrets.FIREBASE_IOS_APP_ID }}"
+        run: flutter build appbundle --release --obfuscate --split-debug-info=build/symboles --build-number=${{ github.run_number }} --dart-define=API_URL=${{ vars.API_URL || secrets.API_URL }} --dart-define=FIREBASE_API_KEY="${{ vars.FIREBASE_API_KEY || secrets.FIREBASE_API_KEY }}" --dart-define=FIREBASE_PROJECT_ID="${{ vars.FIREBASE_PROJECT_ID || secrets.FIREBASE_PROJECT_ID }}" --dart-define=FIREBASE_SENDER_ID="${{ vars.FIREBASE_SENDER_ID || secrets.FIREBASE_SENDER_ID }}" --dart-define=FIREBASE_ANDROID_APP_ID="${{ vars.FIREBASE_ANDROID_APP_ID || secrets.FIREBASE_ANDROID_APP_ID }}" --dart-define=FIREBASE_IOS_APP_ID="${{ vars.FIREBASE_IOS_APP_ID || secrets.FIREBASE_IOS_APP_ID }}"
       - name: Effacer la clé
         if: always()
         run: rm -f android/key.properties "$RUNNER_TEMP/mondial-code.jks"
