@@ -30,7 +30,7 @@ class ConduiteHome extends StatelessWidget {
     final acquis = s.content.competences.where((x) => c.competences[x.id] == 2).length;
     final total = s.content.competences.length;
     final pratique = s.content.chapters.where((x) => x.id == 'pratique').firstOrNull;
-    return CScreen(title: 'Conduite', children: [
+    return CScreen(title: 'Conduite', bulle: true, children: [
       if (s.calendrier.renseigne) const CarteProgramme(),
       CarteProgression(heures: c.heures, objectifHeures: c.objectifHeures, acquis: acquis, total: total),
       const Section('Mon apprentissage'),

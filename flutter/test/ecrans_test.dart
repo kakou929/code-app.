@@ -118,6 +118,29 @@ void main() {
     expect(find.text("Je m'inscris à la promo"), findsWidgets);
   });
 
+  testWidgets('bulle du chat en direct : pastille des messages non lus, ouvre le chat', (tester) async {
+    final s = await demarrer(tester);
+    expect(find.bySemanticsLabel("Chat avec l'équipe"), findsOneWidget);
+    await tester.runAsync(() async {
+      await s.inscription(prenom: 'Awa', nom: 'Koné', telephone: '0707070707', motDePasse: 'Bonne-route-2027', categorie: 'B');
+    });
+    s.messages = [const MessageEleve(id: 'm9', de: 'equipe', texte: 'Bonjour Awa', creeLe: '2026-12-31T10:00:00Z')];
+    s.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel("Chat avec l'équipe, 1 message non lu"), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel("Chat avec l'équipe, 1 message non lu"));
+    await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text("Chat en direct : la réponse s'affiche ici"), findsOneWidget);
+    expect(s.chatOuvert, isTrue);
+    await tester.tap(find.bySemanticsLabel('Retour').last);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(s.chatOuvert, isFalse);
+  });
+
   testWidgets('accueil Code : encart promotionnel et entraînement', (tester) async {
     await demarrer(tester);
     expect(find.text('Code'), findsWidgets);

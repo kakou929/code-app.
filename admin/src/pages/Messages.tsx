@@ -7,6 +7,8 @@ import { useLoad, useAction, Loading, Err, Msg, Modal, Oui, PageHead, Table, ilY
 export default function Messages() {
   const { data, error, reload } = useLoad<Fil[]>('/gestion/messages')
   const [ouvert, setOuvert] = useState<Fil | null>(null)
+  // Chat en direct : la liste se met à jour toute seule toutes les 8 secondes.
+  useEffect(() => { const t = setInterval(() => { reload() }, 8000); return () => clearInterval(t) }, [reload])
   if (error) return <Err e={error} retry={reload} />
   if (!data) return <Loading />
   const nonLus = data.reduce((s, f) => s + f.nonLus, 0)
@@ -34,10 +36,14 @@ function Conversation({ f, onClose }: { f: Fil; onClose: () => void }) {
   const [texte, setTexte] = useState('')
   const { busy, msg, run } = useAction()
   const bas = useRef<HTMLDivElement>(null)
-  useEffect(() => { bas.current?.scrollIntoView({ block: 'end' }) }, [data])
+  // Chat en direct : les nouveaux messages de l'élève arrivent toutes les 3 secondes, sans recharger.
+  useEffect(() => { const t = setInterval(() => { reload() }, 3000); return () => clearInterval(t) }, [reload])
+  const nb = data?.messages.length ?? 0
+  useEffect(() => { bas.current?.scrollIntoView({ block: 'end' }) }, [nb])
+  const envoyer = () => { if (texte.trim() && !busy) run(async () => { await api(`/gestion/messages/${f.eleveId}`, 'POST', { texte }); setTexte(''); reload() }) }
   return (
     <Modal title={f.eleve} onClose={onClose}>
-      <p className="muted" style={{ marginTop: -8 }}>Téléphone : {telFr(f.telephone)}</p>
+      <p className="muted" style={{ marginTop: -8 }}><span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 4, background: '#3ecf8e', marginRight: 6 }} />Chat en direct · Téléphone : {telFr(f.telephone)}</p>
       {error ? <Err e={error} retry={reload} /> : !data ? <Loading /> : (
         <div className="chat">
           {data.messages.map((m) => (
@@ -47,8 +53,8 @@ function Conversation({ f, onClose }: { f: Fil; onClose: () => void }) {
         </div>
       )}
       <Msg msg={msg} />
-      <form className="row" style={{ flexWrap: 'nowrap', marginTop: 8 }} onSubmit={(e) => { e.preventDefault(); if (texte.trim()) run(async () => { await api(`/gestion/messages/${f.eleveId}`, 'POST', { texte }); setTexte(''); reload() }) }}>
-        <textarea rows={2} value={texte} onChange={(e) => setTexte(e.target.value)} maxLength={1000} placeholder="Votre réponse à l'élève" aria-label="Votre réponse" />
+      <form className="row" style={{ flexWrap: 'nowrap', marginTop: 8 }} onSubmit={(e) => { e.preventDefault(); envoyer() }}>
+        <textarea rows={2} value={texte} onChange={(e) => setTexte(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); envoyer() } }} maxLength={1000} placeholder="Votre réponse (Entrée pour envoyer)" aria-label="Votre réponse" />
         <button className="btn primary" disabled={busy || !texte.trim()}><Send size={16} /> Envoyer</button>
       </form>
     </Modal>

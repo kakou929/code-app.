@@ -5,6 +5,7 @@ import '../nav.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/affiches.dart';
+import '../widgets/bulle_chat.dart';
 import '../widgets/icon.dart';
 import 'conduite/conduite_home.dart';
 import 'cours/cours_home.dart';
@@ -34,7 +35,7 @@ class Shell extends StatelessWidget {
     // Bouton retour d'Android : il ferme d'abord l'écran ouvert dans l'onglet courant.
     return NavigatorPopHandler(
       onPopWithResult: (_) => c.keys[c.onglet]!.currentState?.maybePop(),
-      child: GuetteurNouvelleOffre(child: Scaffold(
+      child: VeilleChat(child: GuetteurNouvelleOffre(child: Scaffold(
         backgroundColor: K.bg,
         body: Stack(children: [
           IndexedStack(
@@ -49,7 +50,7 @@ class Shell extends StatelessWidget {
           ),
           const Positioned(left: 0, right: 0, bottom: 0, child: _TabBar()),
         ]),
-      )),
+      ))),
     );
   }
 }

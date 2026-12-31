@@ -285,8 +285,29 @@ class AppState extends ChangeNotifier {
   Future<void> marquerNotificationsLues() async {
     if (notificationsNonLues == 0) return;
     await _appel('POST', '/moi/notifications/lues');
+    unawaited(effacerNotificationMessages());
     notifications = [for (final n in notifications) NotifEleve(id: n.id, titre: n.titre, message: n.message, type: n.type, creeLe: n.creeLe, lu: true)];
     notifyListeners();
+  }
+
+  /// Vrai quand le chat est à l'écran : ses nouveaux messages ne font pas sonner de notification.
+  bool chatOuvert = false;
+
+  /// Relit seulement les messages (chat en direct) et rend les nouveaux messages de l'équipe.
+  Future<List<MessageEleve>> rafraichirMessages() async {
+    if (!enLigne || session == null || session!.role != 'eleve') return const [];
+    try {
+      final m = await _appel('GET', '/moi/messages') as List;
+      final connus = {for (final x in messages) x.id};
+      final l = [for (final x in m) MessageEleve.fromJson(Map<String, dynamic>.from(x))];
+      final nouveaux = [for (final x in l) if (!connus.contains(x.id) && x.deLEquipe && !x.lu) x];
+      final change = l.length != messages.length || nouveaux.isNotEmpty || l.where((x) => x.lu).length != messages.where((x) => x.lu).length;
+      messages = l;
+      if (change) notifyListeners();
+      return nouveaux;
+    } catch (_) {
+      return const [];
+    }
   }
 
   Future<void> envoyerMessage(String texte) async {
@@ -298,6 +319,7 @@ class AppState extends ChangeNotifier {
   Future<void> marquerMessagesLus() async {
     if (messagesNonLus == 0) return;
     await _appel('POST', '/moi/messages/lus');
+    unawaited(effacerNotificationMessages());
     messages = [for (final m in messages) MessageEleve(id: m.id, de: m.de, texte: m.texte, creeLe: m.creeLe, parNom: m.parNom, lu: m.deLEquipe ? true : m.lu)];
     notifyListeners();
   }

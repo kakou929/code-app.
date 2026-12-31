@@ -13,6 +13,7 @@ import '../../theme.dart';
 import '../../widgets/affiches.dart';
 import '../../widgets/anime.dart';
 import '../../widgets/banniere.dart';
+import '../../widgets/bulle_chat.dart';
 import '../../widgets/icon.dart';
 import '../../widgets/sign_view.dart';
 import '../../widgets/ui.dart';
@@ -40,6 +41,8 @@ class _OffresHomeState extends State<OffresHome> {
     final bas = MediaQuery.paddingOf(context).bottom + kTabBarSpace;
     return Scaffold(
       backgroundColor: K.bg,
+      // Plus haut que sur les autres onglets, pour ne pas couvrir le bouton de l'encart bleu.
+      floatingActionButton: const Padding(padding: EdgeInsets.only(bottom: kTabBarSpace + 56), child: BulleChat()),
       body: SingleChildScrollView(
         padding: EdgeInsets.only(bottom: bas),
         child: Column(

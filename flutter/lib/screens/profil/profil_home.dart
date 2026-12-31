@@ -40,6 +40,7 @@ class _ProfilHomeState extends State<ProfilHome> {
       ('Niveau de préparation', '${readiness(s.questions, pr)}/100'),
     ];
     return CScreen(
+      bulle: true,
       title: 'Profil',
       subtitle: p == null ? 'Créez votre profil ${App.nom} pour que votre auto-école suive votre préparation.' : null,
       children: [

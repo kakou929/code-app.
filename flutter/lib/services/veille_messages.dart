@@ -121,3 +121,13 @@ Future<void> afficherNotification(String titre, String texte, int nombre) async 
     payload: jsonEncode({'ouvrir': 'messages'}),
   );
 }
+
+/// Retire la notification des messages quand l'élève les a lus : le point sur l'icône de l'appli s'efface.
+Future<void> effacerNotificationMessages() async {
+  if (Rappels.enTest || kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+  try {
+    await FlutterLocalNotificationsPlugin().cancel(id: 2000);
+  } catch (_) {
+    // Rien à effacer.
+  }
+}

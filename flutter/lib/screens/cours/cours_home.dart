@@ -27,6 +27,7 @@ class CoursHome extends StatelessWidget {
     final dernier = p.exams.lastOrNull;
     final vues = p.answers.length;
     return CScreen(
+      bulle: true,
       title: s.profil != null ? 'Bonjour ${s.profil!.prenom}' : 'Code',
       subtitle: App.slogan,
       right: jours > 0

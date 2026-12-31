@@ -79,15 +79,17 @@ class _MessagesScreenState extends State<MessagesScreen> {
   final _texte = TextEditingController();
   final _scroll = ScrollController();
   Timer? _minuteur;
+  AppState? _app;
   bool _envoi = false;
   String _erreur = '';
 
   @override
   void initState() {
     super.initState();
+    _app = context.read<AppState>()..chatOuvert = true;
     _actualiser();
-    // La réponse de l'équipe arrive sans quitter l'écran.
-    _minuteur = Timer.periodic(const Duration(seconds: 10), (_) => _actualiser());
+    // Chat en direct : la réponse de l'équipe arrive en quelques secondes, sans quitter l'écran.
+    _minuteur = Timer.periodic(const Duration(seconds: 3), (_) => _enDirect());
   }
 
   Future<void> _actualiser() async {
@@ -95,6 +97,18 @@ class _MessagesScreenState extends State<MessagesScreen> {
     await s.rafraichirEchanges();
     await s.marquerMessagesLus().catchError((_) {});
     _enBas();
+  }
+
+  Future<void> _enDirect() async {
+    if (!mounted) return;
+    final s = context.read<AppState>();
+    final avant = s.messages.length;
+    await s.rafraichirMessages();
+    if (!mounted) return;
+    if (s.messages.length != avant) {
+      await s.marquerMessagesLus().catchError((_) {});
+      _enBas();
+    }
   }
 
   void _enBas() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -122,6 +136,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
   @override
   void dispose() {
     _minuteur?.cancel();
+    _app?.chatOuvert = false;
     _texte.dispose();
     _scroll.dispose();
     super.dispose();
@@ -168,7 +183,11 @@ class _MessagesScreenState extends State<MessagesScreen> {
                             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: K.title),
                           ),
                         ),
-                        const Text('Réponse en général dans la journée', style: T.small),
+                        Row(children: [
+                          Container(width: 8, height: 8, decoration: const BoxDecoration(color: K.ok, shape: BoxShape.circle)),
+                          const SizedBox(width: 6),
+                          const Flexible(child: Text("Chat en direct : la réponse s'affiche ici", style: T.small)),
+                        ]),
                       ],
                     ),
                   ),
@@ -260,7 +279,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                       height: 44,
                       decoration: const BoxDecoration(color: K.primary, shape: BoxShape.circle),
                       alignment: Alignment.center,
-                      child: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
+                      child: const AppIcon('send', size: 20, color: Colors.white),
                     ),
                   ),
                 ],
