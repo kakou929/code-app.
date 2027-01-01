@@ -109,3 +109,40 @@ test('moniteur : compte, numéro, disponibilités, réservation par numéro, le�
   assert.equal((await request(app).get('/api/moniteur/moi').set(mo)).status, 403);
   assert.ok(!(await request(app).get('/api/gestion/equipe').set(adm)).body.some((u) => u.role === 'moniteur'), 'les moniteurs ne sont pas dans Mon équipe');
 });
+
+test('moniteur : code d\'accès à 6 chiffres, numéro déjà utilisé par l\'équipe relié à la fiche, liste publique avec photo', async () => {
+  const { app, adm, el, ecole } = await prep();
+  // Le gérant est aussi moniteur : sa fiche porte le même numéro que son compte admin.
+  const m = await request(app).post('/api/gestion/moniteurs').set(adm).send({ prenom: 'Parfait', nom: 'Kakou', telephone: '01 01 01 01 01', autoEcoleId: ecole, categories: ['B'] });
+  const c = await request(app).post(`/api/gestion/moniteurs/${m.body.id}/compte`).set(adm);
+  assert.equal(c.status, 200);
+  assert.equal(c.body.relie, true);
+  assert.equal(c.body.motDePasseProvisoire, null);
+  const cx = await request(app).post('/api/auth/connexion').send({ telephone: '0101010101', motDePasse: 'admin-secret-1' });
+  assert.equal(cx.body.utilisateur.role, 'admin');
+  assert.equal(cx.body.utilisateur.moniteurId, m.body.id);
+  const moi = await request(app).get('/api/moniteur/moi').set({ Authorization: `Bearer ${cx.body.jeton}` });
+  assert.equal(moi.status, 200);
+  assert.equal(moi.body.moniteur.prenom, 'Parfait');
+  assert.equal((await request(app).get('/api/moniteur/moi').set(el)).status, 403, 'un élève non relié n\'entre pas');
+  const fiches = (await request(app).get('/api/gestion/moniteurs-comptes').set(adm)).body;
+  assert.equal(fiches.find((x) => x.id === m.body.id).compte.relie, true);
+
+  // Nouveau moniteur : code d'accès à 6 chiffres.
+  const m2 = await request(app).post('/api/gestion/moniteurs').set(adm).send({ prenom: 'Guy', nom: 'Bamba', telephone: '0102020520', autoEcoleId: ecole, categories: ['B'] });
+  const c2 = await request(app).post(`/api/gestion/moniteurs/${m2.body.id}/compte`).set(adm);
+  assert.equal(c2.status, 201);
+  assert.match(c2.body.motDePasseProvisoire, /^\d{6}$/);
+  assert.equal((await request(app).post('/api/auth/connexion').send({ telephone: '01 02 02 05 20', motDePasse: c2.body.motDePasseProvisoire })).status, 200);
+
+  // Photo du moniteur, puis liste publique des moniteurs.
+  const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a3a10000000049454e44ae426082', 'hex');
+  assert.equal((await request(app).put(`/api/gestion/images/moniteur-${m2.body.id}`).set(adm).set('Content-Type', 'image/png').send(png)).status, 200);
+  const liste = (await request(app).get('/api/moniteurs')).body;
+  const guy = liste.find((x) => x.id === m2.body.id);
+  assert.match(guy.photo, new RegExp(`^/api/images/moniteur-${m2.body.id}\\?v=`));
+  assert.match(guy.numero, /^\d{5}$/);
+  assert.equal(guy.autoEcole.id, ecole);
+  assert.equal((await request(app).get(guy.photo)).status, 200);
+  assert.ok((await request(app).get(`/api/moniteurs?autoEcoleId=${ecole}`)).body.length >= 2);
+});

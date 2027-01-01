@@ -18,7 +18,16 @@ const fcfa = (n) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} F`;
 const dateFr = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
 export function installerEspaceMoniteur(app, { store, db, now, journal, tel, provisoire, publicUser, monEcole }) {
-  const moniteur = requireRole('moniteur');
+  // Accès moniteur : un compte moniteur, ou un compte existant (équipe, élève) relié à une fiche de moniteur.
+  const connecte = requireRole();
+  const moniteur = (req, res, next) => connecte(req, res, () => {
+    const u = db().utilisateurs.find((x) => x.id === req.user.id);
+    if (req.user.role === 'moniteur' || u?.moniteurId) return next();
+    res.status(403).json({ erreur: "Ce compte n'est pas relié à une fiche de moniteur. Demandez à votre auto-école de créer votre accès." });
+  });
+  /** Code d'accès à 6 chiffres, facile à dicter : le moniteur le remplace par son mot de passe à la première connexion. */
+  const codeAcces = () => String(randomInt(0, 1000000)).padStart(6, '0');
+  const photoDe = (m) => { const i = db().images?.[`moniteur-${m.id}`]; return i ? `/api/images/moniteur-${m.id}?v=${i.v}` : null; };
   const eleve = requireRole('eleve');
   const admin = requireRole('admin', 'gestionnaire', 'ecole');
 
@@ -77,8 +86,8 @@ export function installerEspaceMoniteur(app, { store, db, now, journal, tel, pro
   app.get('/api/gestion/moniteurs-comptes', admin, async (req, res) => {
     await numeroter();
     res.json((db().moniteurs ?? []).filter((m) => !monEcole(req) || m.autoEcoleId === monEcole(req)).map((m) => {
-      const u = db().utilisateurs.find((x) => x.role === 'moniteur' && x.moniteurId === m.id);
-      return { id: m.id, numero: m.numero, compte: u ? { telephone: u.telephone, actif: u.actif !== false, derniereConnexion: u.derniereConnexion ?? null } : null, documents: m.documents ?? {}, avis: avisDe(m.id), lecons: (db().lecons ?? []).filter((l) => l.moniteurId === m.id && l.statut === 'faite').length };
+      const u = db().utilisateurs.find((x) => x.role === 'moniteur' && x.moniteurId === m.id) ?? db().utilisateurs.find((x) => x.moniteurId === m.id);
+      return { id: m.id, numero: m.numero, photo: photoDe(m), compte: u ? { telephone: u.telephone, actif: u.actif !== false, derniereConnexion: u.derniereConnexion ?? null, relie: u.role !== 'moniteur' } : null, documents: m.documents ?? {}, avis: avisDe(m.id), lecons: (db().lecons ?? []).filter((l) => l.moniteurId === m.id && l.statut === 'faite').length };
     }));
   });
   const duMemeEcole = (req, m) => !monEcole(req) || m.autoEcoleId === monEcole(req);
@@ -89,15 +98,25 @@ export function installerEspaceMoniteur(app, { store, db, now, journal, tel, pro
     if (!m.telephone) throw new ValidationError({ telephone: 'ajoutez d\'abord le numéro de téléphone du moniteur' });
     const t = tel(m.telephone);
     const existant = db().utilisateurs.find((u) => u.telephone === t);
-    if (existant && !(existant.role === 'moniteur' && existant.moniteurId === m.id)) return res.status(409).json({ erreur: 'Ce numéro a déjà un compte Mondial Code (élève ou équipe).' });
-    const mdp = provisoire();
+    // Numéro déjà utilisé par un compte de l'équipe ou d'élève : on le relie à la fiche, sans toucher à son mot de passe.
+    if (existant && existant.role !== 'moniteur') {
+      if (existant.moniteurId && existant.moniteurId !== m.id) return res.status(409).json({ erreur: 'Ce numéro est déjà relié à un autre moniteur.' });
+      await store.update((data) => {
+        const u = data.utilisateurs.find((x) => x.id === existant.id);
+        u.moniteurId = m.id;
+        journal(data, req, 'compte existant relié à la fiche du moniteur', u.id);
+      });
+      return res.json({ telephone: t, numero: (db().moniteurs ?? []).find((x) => x.id === m.id).numero, relie: true, motDePasseProvisoire: null });
+    }
+    if (existant && existant.moniteurId !== m.id) return res.status(409).json({ erreur: 'Ce numéro est déjà le compte d\'un autre moniteur.' });
+    const code = codeAcces();
     await store.update((data) => {
       let u = data.utilisateurs.find((x) => x.role === 'moniteur' && x.moniteurId === m.id);
       if (!u) { u = { id: randomUUID(), role: 'moniteur', moniteurId: m.id, prenom: m.prenom, nom: m.nom, telephone: t, autoEcoleId: m.autoEcoleId, creeLe: now() }; data.utilisateurs.push(u); }
-      Object.assign(u, { motDePasse: hashPassword(mdp), aChanger: true, actif: true, jv: (u.jv ?? 0) + 1, telephone: t });
-      journal(data, req, existant ? 'mot de passe du moniteur réinitialisé' : 'compte moniteur créé', u.id);
+      Object.assign(u, { motDePasse: hashPassword(code), aChanger: true, actif: true, jv: (u.jv ?? 0) + 1, telephone: t });
+      journal(data, req, existant ? 'code d\'accès du moniteur renouvelé' : 'compte moniteur créé', u.id);
     });
-    res.status(existant ? 200 : 201).json({ telephone: t, numero: (db().moniteurs ?? []).find((x) => x.id === m.id).numero, motDePasseProvisoire: mdp });
+    res.status(existant ? 200 : 201).json({ telephone: t, numero: (db().moniteurs ?? []).find((x) => x.id === m.id).numero, relie: false, motDePasseProvisoire: code });
   });
   app.put('/api/gestion/moniteurs/:id/documents', admin, async (req, res) => {
     const b = validate(req.body, Object.fromEntries(DOCUMENTS.map((d) => [d, rules.bool({ required: false })])));
@@ -117,7 +136,7 @@ export function installerEspaceMoniteur(app, { store, db, now, journal, tel, pro
     await numeroter();
     const m = sonMoniteur(req, res); if (!m) return;
     const e = ecoleDe(m);
-    res.json({ compte: publicUser(compteDe(req)), moniteur: { id: m.id, prenom: m.prenom, nom: m.nom, numero: m.numero, telephone: m.telephone ?? null, categories: m.categories ?? [], documents: m.documents ?? {}, autoEcole: e ? { nom: e.nom, commune: e.commune } : null }, disponibilites: m.disponibilites ?? [], avis: avisDe(m.id), prixLecon: prixLecon() });
+    res.json({ compte: publicUser(compteDe(req)), moniteur: { id: m.id, prenom: m.prenom, nom: m.nom, numero: m.numero, photo: photoDe(m), telephone: m.telephone ?? null, categories: m.categories ?? [], documents: m.documents ?? {}, autoEcole: e ? { nom: e.nom, commune: e.commune } : null }, disponibilites: m.disponibilites ?? [], avis: avisDe(m.id), prixLecon: prixLecon() });
   });
   app.put('/api/moniteur/disponibilites', moniteur, async (req, res) => {
     const m = sonMoniteur(req, res); if (!m) return;
@@ -227,14 +246,22 @@ export function installerEspaceMoniteur(app, { store, db, now, journal, tel, pro
     res.json({ pret: b.pret });
   });
 
-  // ——— Élève : réserver avec le numéro du moniteur ———
+  // ——— Élève : liste des moniteurs avec photo, et réservation avec leur numéro ———
+  app.get('/api/moniteurs', async (req, res) => {
+    await numeroter();
+    const ecole = typeof req.query.autoEcoleId === 'string' ? req.query.autoEcoleId : null;
+    res.json((db().moniteurs ?? [])
+      .filter((m) => m.actif !== false && (!ecole || m.autoEcoleId === ecole))
+      .map((m) => { const e = ecoleDe(m); const a = avisDe(m.id); return { id: m.id, numero: m.numero, prenom: m.prenom, nom: m.nom, photo: photoDe(m), categories: m.categories ?? [], autoEcole: e ? { id: e.id, nom: e.nom, commune: e.commune } : null, avis: { moyenne: a.moyenne, nombre: a.nombre }, libre: creneaux(m).some((c) => c.heures.length > 0) }; })
+      .sort((a, b) => Number(b.libre) - Number(a.libre) || (b.avis.moyenne ?? 0) - (a.avis.moyenne ?? 0) || a.prenom.localeCompare(b.prenom)));
+  });
   app.get('/api/moniteurs/numero/:numero', eleve, async (req, res) => {
     await numeroter();
     const n = String(req.params.numero).replace(/\D/g, '');
     const m = (db().moniteurs ?? []).find((x) => x.numero === n && x.actif !== false);
     if (!m) return res.status(404).json({ erreur: 'Aucun moniteur avec ce numéro. Vérifiez les 5 chiffres.' });
     const e = ecoleDe(m);
-    res.json({ id: m.id, numero: m.numero, prenom: m.prenom, nom: m.nom, categories: m.categories ?? [], autoEcole: e ? { nom: e.nom, commune: e.commune } : null, avis: avisDe(m.id), prixLecon: prixLecon(), creneaux: creneaux(m) });
+    res.json({ id: m.id, numero: m.numero, prenom: m.prenom, nom: m.nom, photo: photoDe(m), categories: m.categories ?? [], autoEcole: e ? { nom: e.nom, commune: e.commune } : null, avis: avisDe(m.id), prixLecon: prixLecon(), creneaux: creneaux(m) });
   });
   app.get('/api/moi/lecons', eleve, (req, res) => {
     res.json((db().lecons ?? []).filter((l) => l.eleveId === req.user.id).sort((a, b) => (b.date + b.heure).localeCompare(a.date + a.heure)).map(vueLeconEleve));
@@ -270,5 +297,7 @@ export function installerEspaceMoniteur(app, { store, db, now, journal, tel, pro
     res.json(vueLeconEleve(l));
   });
 
-  return { STATUTS, fcfa };
+  /** Photo d'un moniteur : clé d'image « moniteur-<id> », changée dans l'espace admin. */
+  const cleImage = (cle) => /^moniteur-[A-Za-z0-9-]{1,60}$/.test(cle) && (db().moniteurs ?? []).some((m) => `moniteur-${m.id}` === cle);
+  return { STATUTS, fcfa, cleImage };
 }

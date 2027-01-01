@@ -7,6 +7,7 @@ import '../../moniteur/espace.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/icon.dart';
+import '../../widgets/photo_moniteur.dart';
 import '../../widgets/ui.dart';
 
 enum OngletMoniteur { accueil, disponibilites, calendrier, eleves, profil }
@@ -491,19 +492,25 @@ class ProfilMoniteur extends StatelessWidget {
     final a = e.avis;
     return CScreen(
       title: 'Mon profil',
-      subtitle: e.nom,
+      subtitle: e.autoEcole.isEmpty ? null : e.autoEcole,
       pub: false,
       children: [
         CCard(
           color: K.primary,
           border: K.primary,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              PhotoMoniteur(photo: e.fiche?['photo'] as String?, prenom: e.prenom, nom: '${e.fiche?['nom'] ?? ''}', taille: 64),
+              const SizedBox(width: S.md),
+              Expanded(child: Text(e.nom, style: const TextStyle(fontFamily: 'Outfit', fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white))),
+            ]),
+            const Gap(S.md),
             Text('Mon numéro de moniteur', style: T.small.copyWith(color: const Color(0xCCFFFFFF))),
             Semantics(label: 'Numéro de moniteur ${e.numero.split('').join(' ')}', child: Text(e.numero.isEmpty ? '…' : e.numero, style: const TextStyle(fontFamily: 'Outfit', fontSize: 40, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: 4))),
-            Text("L'élève tape ce numéro dans l'appli Mondial Code pour réserver une leçon avec vous.", style: T.small.copyWith(color: const Color(0xE6FFFFFF))),
+            Text("Les élèves vous choisissent dans la liste des moniteurs de l'appli Mondial Code, ou tapent ce numéro.", style: T.small.copyWith(color: const Color(0xE6FFFFFF))),
             const Gap(S.md),
             CButton('Partager mon numéro sur WhatsApp', icon: 'whatsapp', variant: BtnVariant.light, disabled: e.numero.isEmpty, onPressed: () {
-              final t = 'Réservez vos leçons de conduite avec moi sur l\'appli Mondial Code : dans l\'onglet Conduite, touchez « Réserver avec un moniteur » et tapez mon numéro ${e.numero}.';
+              final t = 'Réservez vos leçons de conduite avec moi sur l\'appli Mondial Code : dans l\'onglet Conduite, touchez « Nos moniteurs » et choisissez ${e.nom} (mon numéro : ${e.numero}).';
               launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(t)}'), mode: LaunchMode.externalApplication).catchError((_) => false);
             }),
           ]),
@@ -539,7 +546,7 @@ class ProfilMoniteur extends StatelessWidget {
                 ]),
               ),
             const Gap(S.xs),
-            const Text('Votre auto-école vérifie les documents et les coche dans l\'espace admin.', style: T.small),
+            const Text('Votre auto-école vérifie les documents et les coche dans l\'espace admin. Elle y ajoute aussi votre photo, que les élèves voient dans la liste des moniteurs.', style: T.small),
           ]),
         ),
         const Gap(S.xl),

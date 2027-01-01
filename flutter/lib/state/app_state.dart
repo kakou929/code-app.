@@ -695,7 +695,11 @@ class AppState extends ChangeNotifier {
 
   /// Après connexion : on garde la progression la plus récente (téléphone ou serveur).
   /// Vrai quand un moniteur est connecté : l'appli ouvre l'espace moniteur.
-  bool get estMoniteur => session?.role == 'moniteur';
+  /// Dans Mondial Moniteur, un compte de l'équipe ou d'élève relié à une fiche de moniteur ouvre aussi l'espace moniteur.
+  bool get estMoniteur => session?.role == 'moniteur' || (kAppliMoniteur && session?.utilisateur['moniteurId'] != null);
+
+  /// Adresse complète d'une image du serveur (photo d'un moniteur, par exemple).
+  String urlServeur(String chemin) => backend!.absolu(chemin);
 
   /// Appel au serveur avec la session ouverte (espace moniteur).
   Future<dynamic> appel(String method, String path, [Object? body]) => _appel(method, path, body);
@@ -789,7 +793,10 @@ class AppState extends ChangeNotifier {
 
   Future<void> connexion(String telephone, String motDePasse) async {
     final s = Session.fromJson(Map<String, dynamic>.from(await backend!.call('POST', '/auth/connexion', body: {'telephone': telephone, 'motDePasse': motDePasse})));
-    if (s.role != 'eleve' && s.role != 'moniteur') throw const ApiError("Ce compte est un compte de l'équipe. Utilisez l'espace admin sur ordinateur.", 403);
+    final relie = kAppliMoniteur && s.utilisateur['moniteurId'] != null;
+    if (s.role != 'eleve' && s.role != 'moniteur' && !relie) {
+      throw ApiError(kAppliMoniteur ? "Ce compte n'est pas encore relié à une fiche de moniteur. Demandez à votre auto-école de vous donner l'accès (espace admin, Moniteurs, bouton Compte)." : "Ce compte est un compte de l'équipe. Utilisez l'espace admin sur ordinateur.", 403);
+    }
     await _ouvrirSession(s);
   }
 

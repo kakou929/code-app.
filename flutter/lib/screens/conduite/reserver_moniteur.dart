@@ -6,6 +6,7 @@ import '../../nav.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/icon.dart';
+import '../../widgets/photo_moniteur.dart';
 import '../../widgets/ui.dart';
 
 Map<String, dynamic> _m(Object? x) => Map<String, dynamic>.from(x as Map);
@@ -22,6 +23,28 @@ class _ReserverAvecMoniteurState extends State<ReserverAvecMoniteur> {
   String _erreur = '';
   bool _envoi = false;
   String? _date, _heure;
+  List<Map<String, dynamic>>? _liste;
+  bool _numeroVisible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _chargerListe();
+  }
+
+  Future<void> _chargerListe() async {
+    try {
+      final l = await context.read<AppState>().appel('GET', '/moniteurs') as List;
+      if (mounted) setState(() => _liste = [for (final x in l) _m(x)]);
+    } catch (_) {
+      if (mounted) setState(() { _liste = const []; _numeroVisible = true; });
+    }
+  }
+
+  Future<void> _choisir(String numero) async {
+    _numero.text = numero;
+    await _chercher();
+  }
 
   Future<void> _chercher() async {
     final n = _numero.text.replaceAll(RegExp(r'\D'), '');
@@ -61,19 +84,31 @@ class _ReserverAvecMoniteurState extends State<ReserverAvecMoniteur> {
     final creneaux = [for (final c in (m?['creneaux'] as List? ?? const [])) _m(c)].where((c) => (c['heures'] as List).isNotEmpty).toList();
     final avis = m?['avis'] as Map?;
     return CScreen(
-      title: 'Réserver avec un moniteur',
-      subtitle: 'Tapez le numéro que votre moniteur vous a donné',
+      title: m == null ? 'Nos moniteurs' : 'Réserver une leçon',
+      subtitle: m == null ? 'Choisissez votre moniteur pour voir ses créneaux libres' : null,
       back: true,
       pub: false,
+      right: IconButton(tooltip: 'Mes leçons', onPressed: () => Navigator.of(context).push(route(const MesLecons())), icon: const AppIcon('calendar', size: 22, color: K.primary)),
       children: [
-        CField(label: 'Numéro de moniteur (5 chiffres)', controller: _numero, keyboard: TextInputType.number, placeholder: 'Ex. 48210'),
-        CButton(_envoi && m == null ? 'Recherche…' : 'Trouver le moniteur', disabled: _envoi, onPressed: _chercher),
+        if (m == null) ...[
+          if (_liste == null) const Center(child: Padding(padding: EdgeInsets.all(S.xl), child: CircularProgressIndicator())),
+          if (_liste != null && _liste!.isEmpty && !_numeroVisible) const Text('Aucun moniteur pour le moment.', style: T.small),
+          for (final x in _liste ?? const <Map<String, dynamic>>[]) _CarteMoniteur(x, onTap: _envoi ? null : () => _choisir('${x['numero']}')),
+          const Gap(S.md),
+          if (!_numeroVisible)
+            TextButton(onPressed: () => setState(() => _numeroVisible = true), child: const Text('Vous avez le numéro de votre moniteur ?', style: TextStyle(fontWeight: FontWeight.w800)))
+          else ...[
+            CField(label: 'Numéro de moniteur (5 chiffres)', controller: _numero, keyboard: TextInputType.number, placeholder: 'Ex. 48210'),
+            CButton(_envoi ? 'Recherche…' : 'Trouver le moniteur', disabled: _envoi, onPressed: _chercher),
+          ],
+        ] else
+          TextButton(onPressed: () => setState(() { _moniteur = null; _date = null; _heure = null; _erreur = ''; }), child: const Text('‹ Choisir un autre moniteur', style: TextStyle(fontWeight: FontWeight.w800))),
         if (_erreur.isNotEmpty) ...[const Gap(S.sm), ErrorLine(_erreur)],
         if (m != null) ...[
           const Gap(S.xl),
           CCard(
             child: Row(children: [
-              const IconBox('driver', size: 48),
+              PhotoMoniteur(photo: m['photo'] as String?, prenom: '${m['prenom']}', nom: '${m['nom']}', taille: 56),
               const SizedBox(width: S.md),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${m['prenom']} ${m['nom']}', style: T.h3),
@@ -218,6 +253,42 @@ class _MesLeconsState extends State<MesLecons> {
             ]),
           ),
       ],
+    );
+  }
+}
+
+class _CarteMoniteur extends StatelessWidget {
+  const _CarteMoniteur(this.x, {required this.onTap});
+  final Map<String, dynamic> x;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) {
+    final avis = x['avis'] as Map?;
+    final ecole = x['autoEcole'] as Map?;
+    final cats = (x['categories'] as List? ?? const []).join(', ');
+    return CCard(
+      margin: const EdgeInsets.only(bottom: S.sm),
+      onTap: onTap,
+      label: 'Moniteur ${x['prenom']} ${x['nom']}',
+      child: Row(children: [
+        PhotoMoniteur(photo: x['photo'] as String?, prenom: '${x['prenom']}', nom: '${x['nom']}', taille: 60),
+        const SizedBox(width: S.md),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('${x['prenom']} ${x['nom']}', style: T.h3),
+          Text([if (ecole?['nom'] != null) '${ecole!['nom']}', if (cats.isNotEmpty) 'Permis $cats'].join(' · '), style: T.small),
+          const Gap(4),
+          Row(children: [
+            if (avis?['moyenne'] != null) ...[
+              const AppIcon('star', size: 14, color: Color(0xFFF5A524)),
+              const SizedBox(width: 3),
+              Text('${'${avis!['moyenne']}'.replaceAll('.', ',')} (${avis['nombre']})', style: T.small.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(width: S.sm),
+            ],
+            Text(x['libre'] == true ? 'Créneaux libres' : 'Complet pour 14 jours', style: T.small.copyWith(fontWeight: FontWeight.w700, color: x['libre'] == true ? K.ok : K.muted)),
+          ]),
+        ])),
+        const AppIcon('chevronRight', size: 20, color: K.muted),
+      ]),
     );
   }
 }

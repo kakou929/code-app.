@@ -143,6 +143,11 @@ class DemoMoniteur {
       }
       throw ApiError('Adresse inconnue : $method $path', 404);
     }
+    if (method == 'GET' && path == '/moniteurs') {
+      return [
+        {'id': 'mon-demo', 'numero': numero, 'prenom': _moniteur['prenom'], 'nom': _moniteur['nom'], 'photo': null, 'categories': ['B'], 'autoEcole': _moniteur['autoEcole'], 'avis': {'moyenne': _avis()['moyenne'], 'nombre': _avis()['nombre']}, 'libre': _creneaux().any((c) => (c['heures'] as List).isNotEmpty)},
+      ];
+    }
     if (path.startsWith('/moniteurs/numero/')) {
       if (seg[3] != numero) throw const ApiError('Aucun moniteur avec ce numéro. Vérifiez les 5 chiffres. (Aperçu : essayez 48210.)', 404);
       return {..._moniteur, 'categories': ['B'], 'avis': _avis(), 'prixLecon': 5000, 'creneaux': _creneaux()};

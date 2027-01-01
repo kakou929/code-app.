@@ -407,7 +407,7 @@ export function previewApi(path: string, method: string, b: B, token: string | n
     case 'POST /gestion/affiches/:id/arreter': { role('admin', 'gestionnaire'); const a = db.affiches.find((x) => x.id === id) ?? fail(404, 'Affiche introuvable.'); a.statut = 'arretee'; return a }
     case 'PUT /gestion/images/:id': {
       role('admin', 'gestionnaire')
-      if (!RUBRIQUES.some((r) => r.cle === id) && !/^(cours|lecon|question|affiche)-[a-z0-9-]+$/.test(String(id))) fail(404, 'Rubrique inconnue.')
+      if (!RUBRIQUES.some((r) => r.cle === id) && !/^(cours|lecon|question|affiche|moniteur)-[a-z0-9-]+$/.test(String(id))) fail(404, 'Rubrique inconnue.')
       if (!/^data:image\/(jpeg|png|webp);base64,/.test(String(b?.dataUrl ?? ''))) fail(400, 'Envoyez une image JPEG, PNG ou WebP.')
       db.images[id] = { url: b!.dataUrl, majLe: now() }
       journal(me!.id, `image changée : ${id}`, '')
@@ -539,9 +539,9 @@ export function previewApi(path: string, method: string, b: B, token: string | n
     }
     case 'GET /gestion/moniteurs-comptes': {
       const u = role('admin', 'gestionnaire', 'ecole'); const e = ecoleDe(u)
-      return db.moniteurs.filter((x) => !e || x.autoEcoleId === e).map((m, i) => ({ id: m.id, numero: String(48210 + i * 1379), compte: i === 0 ? { telephone: m.telephone ?? '', actif: true, derniereConnexion: now() } : null, documents: i === 0 ? { permis: true, carte: true } : {}, avis: i === 0 ? { moyenne: 4.7, nombre: 12 } : { moyenne: null, nombre: 0 }, lecons: i === 0 ? 34 : 0 }))
+      return db.moniteurs.filter((x) => !e || x.autoEcoleId === e).map((m, i) => ({ id: m.id, numero: String(48210 + i * 1379), photo: db.images[`moniteur-${m.id}`]?.url ?? null, compte: i === 0 ? { telephone: m.telephone ?? '', actif: true, derniereConnexion: now() } : null, documents: i === 0 ? { permis: true, carte: true } : {}, avis: i === 0 ? { moyenne: 4.7, nombre: 12 } : { moyenne: null, nombre: 0 }, lecons: i === 0 ? 34 : 0 }))
     }
-    case 'POST /gestion/moniteurs/:id/compte': role('admin', 'gestionnaire', 'ecole'); return { motDePasseProvisoire: 'k7pm-3xqa-9tdw' }
+    case 'POST /gestion/moniteurs/:id/compte': role('admin', 'gestionnaire', 'ecole'); return { motDePasseProvisoire: String(100000 + Math.floor(Math.random() * 900000)), relie: false }
     case 'PUT /gestion/moniteurs/:id/documents': role('admin', 'gestionnaire', 'ecole'); return { documents: b }
     case 'GET /gestion/moniteurs': case 'GET /gestion/vehicules': { const u = role('admin', 'gestionnaire', 'support', 'ecole'); const e = ecoleDe(u); return db[res as 'moniteurs' | 'vehicules'].filter((x) => !e || x.autoEcoleId === e) }
     case 'POST /gestion/moniteurs': case 'POST /gestion/vehicules': case 'PUT /gestion/moniteurs/:id': case 'PUT /gestion/vehicules/:id': {

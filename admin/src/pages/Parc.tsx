@@ -1,7 +1,8 @@
 // Moniteurs et véhicules des auto-écoles, choisis au moment de confirmer une commande de véhicule.
-import { useState } from 'react'
-import { KeyRound, Pencil, Plus, Star } from 'lucide-react'
-import { api, telFr, type AutoEcole, type Moniteur, type Vehicule } from '../api'
+import { useRef, useState } from 'react'
+import { Camera, KeyRound, MessageCircle, Pencil, Plus, Star, UserRound } from 'lucide-react'
+import { api, envoyerImage, telFr, urlImage, type AutoEcole, type Moniteur, type Vehicule } from '../api'
+import { reduire } from './Images'
 import { useLoad, useAction, Loading, Err, Msg, Modal, Oui, PageHead, Table } from '../ui'
 import type { PageProps } from '../App'
 
@@ -32,7 +33,7 @@ export function Moniteurs({ session }: PageProps) {
           { h: 'Catégories', c: (m) => <div className="row" style={{ gap: 4 }}>{(m.categories ?? []).map((c) => <span key={c} className="badge b-blue">{c}</span>)}</div> },
           ...(peut ? [
             { h: 'Numéro', c: (m: Moniteur) => <b style={{ letterSpacing: 1 }}>{infos(m.id)?.numero ?? '…'}</b> },
-            { h: 'Compte', c: (m: Moniteur) => infos(m.id)?.compte ? <span className="badge b-green">Ouvert</span> : <span className="badge b-gray">Pas encore</span> },
+            { h: 'Compte', c: (m: Moniteur) => infos(m.id)?.compte ? <span className="badge b-green">{infos(m.id)?.compte?.relie ? 'Relié' : 'Ouvert'}</span> : <span className="badge b-gray">Pas encore</span> },
             { h: 'Avis', c: (m: Moniteur) => { const a = infos(m.id)?.avis; return a?.moyenne ? <span><Star size={14} /> {String(a.moyenne).replace('.', ',')} ({a.nombre})</span> : <span className="muted">—</span> } },
           ] : []),
           { h: 'Actif', c: (m) => <Oui v={m.actif} /> },
@@ -44,35 +45,63 @@ export function Moniteurs({ session }: PageProps) {
           ) }] : []),
         ]} />
       {edit ? <EditionMoniteur m={edit} ecoles={ecoles.data} onClose={() => setEdit(null)} onOk={() => { setEdit(null); reload(); comptes.reload() }} /> : null}
-      {compte ? <CompteDuMoniteur m={compte} infos={infos(compte.id)} onClose={() => { setCompte(null); comptes.reload() }} /> : null}
+      {compte ? <CompteDuMoniteur m={compte} infos={infos(compte.id)} onChange={() => comptes.reload()} onClose={() => { setCompte(null); comptes.reload() }} /> : null}
     </>
   )
 }
 
-type CompteMoniteur = { id: string; numero: string; compte: { telephone: string; actif: boolean; derniereConnexion: string | null } | null; documents: Record<string, boolean>; avis: { moyenne: number | null; nombre: number }; lecons: number }
+type CompteMoniteur = { id: string; numero: string; photo: string | null; compte: { telephone: string; actif: boolean; derniereConnexion: string | null; relie?: boolean } | null; documents: Record<string, boolean>; avis: { moyenne: number | null; nombre: number }; lecons: number }
 const DOCS: [string, string][] = [['permis', 'Permis de conduire'], ['carte', 'Carte professionnelle de moniteur'], ['identite', 'Pièce d\'identité']]
 
 /** Compte de l'espace moniteur : mot de passe provisoire, numéro et documents vérifiés. */
-function CompteDuMoniteur({ m, infos, onClose }: { m: Moniteur; infos?: CompteMoniteur; onClose: () => void }) {
-  const [mdp, setMdp] = useState<string | null>(null)
+const LIEN_APK_MONITEUR = 'https://github.com/kakou929/code-app./releases/download/android-derniere/Moniteur.apk'
+const LIEN_WEB_MONITEUR = 'https://kakou929.github.io/code-app./moniteur/'
+
+/** Message WhatsApp prêt à envoyer au moniteur : lien de l'appli, son numéro de téléphone et son code d'accès. */
+function lienWhatsApp(telephone: string, prenom: string, code: string | null) {
+  const t = telephone.replace(/\D/g, '')
+  const texte = `Bonjour ${prenom}, voici votre accès à Mondial Moniteur.\n1. Installez l'appli : ${LIEN_APK_MONITEUR} (sur iPhone : ${LIEN_WEB_MONITEUR})\n2. Connectez-vous avec votre numéro ${telFr(telephone)}${code ? ` et le code ${code}` : ' et votre mot de passe habituel'}.${code ? '\n3. Choisissez ensuite votre propre mot de passe.' : ''}`
+  return `https://wa.me/${t.length === 10 ? `225${t}` : t}?text=${encodeURIComponent(texte)}`
+}
+
+function CompteDuMoniteur({ m, infos, onClose, onChange }: { m: Moniteur; infos?: CompteMoniteur; onClose: () => void; onChange: () => void }) {
+  const [code, setCode] = useState<string | null>(null)
+  const [relie, setRelie] = useState(false)
+  const [photo, setPhoto] = useState<string | null>(infos?.photo ?? null)
   const [docs, setDocs] = useState<Record<string, boolean>>(infos?.documents ?? {})
+  const fichier = useRef<HTMLInputElement>(null)
   const { busy, msg, run } = useAction()
   const ouvert = !!infos?.compte
+  const dejaRelie = relie || !!infos?.compte?.relie
   return (
     <Modal title={`Espace moniteur de ${m.prenom} ${m.nom}`} onClose={onClose}>
       <div style={{ display: 'grid', gap: 14 }}>
-        <div className="card" style={{ background: 'var(--panel-2)' }}>
-          <div className="muted" style={{ fontSize: 13 }}>Numéro de moniteur, à donner aux élèves</div>
-          <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: 3 }}>{infos?.numero ?? '…'}</div>
-          <div className="muted" style={{ fontSize: 13 }}>{infos?.lecons ?? 0} leçon{(infos?.lecons ?? 0) > 1 ? 's' : ''} faite{(infos?.lecons ?? 0) > 1 ? 's' : ''}{infos?.avis.moyenne ? ` · avis ${String(infos.avis.moyenne).replace('.', ',')}/5 (${infos.avis.nombre})` : ''}</div>
+        <div className="card" style={{ background: 'var(--panel-2)', display: 'flex', gap: 16, alignItems: 'center' }}>
+          <button type="button" className="btn" title="Changer la photo" style={{ width: 76, height: 76, padding: 0, borderRadius: '50%', overflow: 'hidden', flex: 'none' }} onClick={() => fichier.current?.click()} aria-label="Changer la photo du moniteur">
+            {photo ? <img src={urlImage(photo)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <UserRound size={34} />}
+          </button>
+          <input ref={fichier} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) run(async () => { const r = await envoyerImage(`moniteur-${m.id}`, await reduire(f)); setPhoto(r.image); onChange() }, 'Photo enregistrée : les élèves la voient dans la liste des moniteurs.') }} />
+          <div>
+            <div className="muted" style={{ fontSize: 13 }}>Numéro de moniteur, à donner aux élèves</div>
+            <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: 3 }}>{infos?.numero ?? '…'}</div>
+            <div className="muted" style={{ fontSize: 13 }}>{infos?.lecons ?? 0} leçon{(infos?.lecons ?? 0) > 1 ? 's' : ''} faite{(infos?.lecons ?? 0) > 1 ? 's' : ''}{infos?.avis.moyenne ? ` · avis ${String(infos.avis.moyenne).replace('.', ',')}/5 (${infos.avis.nombre})` : ''}</div>
+            <button type="button" className="btn" style={{ marginTop: 6, fontSize: 13 }} onClick={() => fichier.current?.click()}><Camera size={14} /> {photo ? 'Changer la photo' : 'Ajouter une photo'}</button>
+          </div>
         </div>
         {!m.telephone && !infos?.compte ? <p className="msg err" style={{ margin: 0 }}>Ajoutez d'abord le téléphone du moniteur (bouton Modifier) : il se connecte avec ce numéro.</p> : (
           <>
-            <p style={{ margin: 0 }}>{ouvert ? `Compte ouvert avec le ${telFr(m.telephone)}.` : `Le moniteur se connectera dans l'appli Mondial Code avec le ${telFr(m.telephone)} et un mot de passe provisoire, qu'il changera à la première connexion.`}</p>
-            {mdp ? <div className="msg">Mot de passe provisoire : <b style={{ fontSize: 18, letterSpacing: 1 }}>{mdp}</b>. Donnez-le au moniteur de vive voix ou par message, il ne sera plus affiché.</div> : null}
-            <button className="btn primary" style={{ justifySelf: 'start' }} disabled={busy} onClick={() => run(async () => { const r = await api<{ motDePasseProvisoire: string }>(`/gestion/moniteurs/${m.id}/compte`, 'POST'); setMdp(r.motDePasseProvisoire) })}>
-              <KeyRound size={16} /> {ouvert ? 'Nouveau mot de passe provisoire' : 'Créer le compte du moniteur'}
-            </button>
+            <p style={{ margin: 0 }}>{dejaRelie
+              ? `Le ${telFr(m.telephone)} avait déjà un compte Mondial Code : il est maintenant relié à cette fiche. Le moniteur se connecte dans Mondial Moniteur avec ce numéro et son mot de passe habituel.`
+              : ouvert ? `Accès ouvert avec le ${telFr(m.telephone)}.` : `Le moniteur se connectera dans l'appli Mondial Moniteur avec le ${telFr(m.telephone)} et un code à 6 chiffres.`}</p>
+            {code ? <div className="msg">Code d'accès : <b style={{ fontSize: 22, letterSpacing: 4 }}>{code}</b>. Envoyez-le au moniteur maintenant : il ne sera plus affiché, et il choisira son propre mot de passe à la première connexion.</div> : null}
+            <div className="row">
+              {!dejaRelie ? (
+                <button className="btn primary" disabled={busy} onClick={() => run(async () => { const r = await api<{ motDePasseProvisoire: string | null; relie: boolean }>(`/gestion/moniteurs/${m.id}/compte`, 'POST'); setCode(r.motDePasseProvisoire); setRelie(r.relie); onChange() })}>
+                  <KeyRound size={16} /> {ouvert ? 'Nouveau code d\'accès' : 'Donner l\'accès au moniteur'}
+                </button>
+              ) : null}
+              {(code || dejaRelie) && m.telephone ? <a className="btn" style={{ textDecoration: 'none' }} href={lienWhatsApp(m.telephone, m.prenom, code)} target="_blank" rel="noreferrer"><MessageCircle size={16} /> Envoyer l'accès par WhatsApp</a> : null}
+            </div>
           </>
         )}
         <div style={{ display: 'grid', gap: 8 }}>

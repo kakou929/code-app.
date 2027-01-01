@@ -94,7 +94,7 @@ const lienOk = (v) => (v === '' || v === undefined || (typeof v === 'string' && 
 /** Ce qu'on renvoie d'un compte : jamais le mot de passe. */
 export const publicUser = (u) => u && ({
   id: u.id, role: u.role, prenom: u.prenom, nom: u.nom, telephone: u.telephone, categorie: u.categorie ?? 'B',
-  autoEcoleId: u.autoEcoleId ?? null, dateExamen: u.dateExamen ?? null, creeLe: u.creeLe, aChanger: !!u.aChanger,
+  autoEcoleId: u.autoEcoleId ?? null, dateExamen: u.dateExamen ?? null, creeLe: u.creeLe, aChanger: !!u.aChanger, moniteurId: u.moniteurId ?? null,
   acces: u.role === 'eleve' ? !!u.acces : undefined,
 });
 
@@ -165,6 +165,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   const db = () => store.data;
   let extras = null;
   let affiches = null;
+  let espaceMoniteur = null;
   let auto = null;
   /** Formules : la première suit le prix réglé dans l'espace admin. */
   const formules = () => FORMULES.map((f) => (f.id === 'code-conduite' ? { ...f, prix: db().config.prixFormule ?? f.prix } : f));
@@ -201,7 +202,8 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
     || (/^cours-[a-z0-9-]{1,60}$/.test(cle) && tousLesCours().some((c) => `cours-${c.id}` === cle))
     || (/^lecon-[a-z0-9-]{1,60}$/.test(cle) && tousLesCours().some((c) => c.lessons.some((l) => `lecon-${l.id}` === cle)))
     || !!extras?.cleImage(cle)
-    || !!affiches?.cleImage(cle);
+    || !!affiches?.cleImage(cle)
+    || !!espaceMoniteur?.cleImage(cle);
   const parOrdre = (a, b) => (a.ordre ?? 0) - (b.ordre ?? 0);
   const coursPublics = () => {
     const img = listeImages();
@@ -479,7 +481,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   const monEcole = (req) => (req.user.role === 'ecole' ? moi(req).autoEcoleId : null);
   extras = installerExtras(app, { store, db, now, journal, moi, monEcole, listeImages: () => listeImages() });
   affiches = installerAffiches(app, { store, db, now, journal, listeImages: () => listeImages() });
-  installerEspaceMoniteur(app, { store, db, now, journal, tel, provisoire, publicUser, monEcole });
+  espaceMoniteur = installerEspaceMoniteur(app, { store, db, now, journal, tel, provisoire, publicUser, monEcole });
   installerSuivi(app, { store, db, now, journal, moi, monEcole, commandeVue, enregistrerVersement: (...a) => enregistrerVersement(...a) });
   installerCalendrier(app, { store, db, now, journal, monEcole });
   auto = installerPaiementAuto(app, { store, db, now, journal, commandeVue, enregistrerVersement: (...a) => enregistrerVersement(...a), reglages: paiement, fetchImpl });
