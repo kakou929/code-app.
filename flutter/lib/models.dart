@@ -356,9 +356,10 @@ class Declaration {
 /// Note donnée à l'élève par son moniteur ou l'équipe.
 class NoteEleve {
   final String id, domaine, commentaire, le, parNom;
-  final double note;
+  /// Null pour un simple commentaire du moniteur, sans note.
+  final double? note;
   const NoteEleve({required this.id, required this.note, required this.domaine, required this.commentaire, required this.le, required this.parNom});
-  factory NoteEleve.fromJson(Json j) => NoteEleve(id: j['id'], note: (j['note'] as num).toDouble(), domaine: j['domaine'] ?? 'conduite', commentaire: j['commentaire'] ?? '', le: j['le'] ?? '', parNom: j['parNom'] ?? '');
+  factory NoteEleve.fromJson(Json j) => NoteEleve(id: j['id'], note: (j['note'] as num?)?.toDouble(), domaine: j['domaine'] ?? 'conduite', commentaire: j['commentaire'] ?? '', le: j['le'] ?? '', parNom: j['parNom'] ?? '');
   static const libelles = {'code': 'Code', 'conduite': 'Conduite', 'manoeuvres': 'Manœuvres', 'circulation': 'Circulation', 'comportement': 'Comportement', 'examen-blanc': 'Examen blanc'};
   String get libelle => libelles[domaine] ?? domaine;
 }

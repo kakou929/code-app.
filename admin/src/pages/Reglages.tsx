@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, telFr } from '../api'
 import { useAction, Msg, PageHead } from '../ui'
 
-type Config = { telephoneAide: string; emailAide: string; lienPaiement: string; prixFormule: number; prixPriseEnCharge?: number; prixKm?: number; fraisVisite?: number; fraisPermis?: number; paiement?: { wave: { numero: string; lien: string }; orange: { numero: string } }; banniere?: { active: boolean; texte: string; lien: string } }
+type Config = { telephoneAide: string; emailAide: string; lienPaiement: string; prixFormule: number; prixPriseEnCharge?: number; prixKm?: number; prixLecon?: number; fraisVisite?: number; fraisPermis?: number; paiement?: { wave: { numero: string; lien: string }; orange: { numero: string } }; banniere?: { active: boolean; texte: string; lien: string } }
 
 /** État des alertes immédiates (Firebase) sur le serveur. */
 function EtatAlertes() {
@@ -26,6 +26,7 @@ export default function Reglages() {
   const [prix, setPrix] = useState('35000')
   const [prise, setPrise] = useState('1000')
   const [parKm, setParKm] = useState('300')
+  const [lecon, setLecon] = useState('5000')
   const [waveNum, setWaveNum] = useState('')
   const [waveLien, setWaveLien] = useState('')
   const [orangeNum, setOrangeNum] = useState('')
@@ -36,7 +37,7 @@ export default function Reglages() {
   const [pubLien, setPubLien] = useState('')
   const a = useAction()
   useEffect(() => {
-    api<Config>('/config').then((c) => { setTel(c.telephoneAide ? telFr(c.telephoneAide) : ''); setMail(c.emailAide); setLien(c.lienPaiement ?? ''); setPrix(String(c.prixFormule ?? 35000)); setPrise(String(c.prixPriseEnCharge ?? 1000)); setParKm(String(c.prixKm ?? 300)); setWaveNum(c.paiement?.wave.numero ? telFr(c.paiement.wave.numero) : ''); setWaveLien(c.paiement?.wave.lien ?? ''); setOrangeNum(c.paiement?.orange.numero ? telFr(c.paiement.orange.numero) : ''); setVisite(String(c.fraisVisite ?? 21100)); setPermis(String(c.fraisPermis ?? 12500)); setPubActive(c.banniere?.active === true); setPubTexte(c.banniere?.texte ?? ''); setPubLien(c.banniere?.lien ?? '') }).catch(() => undefined)
+    api<Config>('/config').then((c) => { setTel(c.telephoneAide ? telFr(c.telephoneAide) : ''); setMail(c.emailAide); setLien(c.lienPaiement ?? ''); setPrix(String(c.prixFormule ?? 35000)); setPrise(String(c.prixPriseEnCharge ?? 1000)); setParKm(String(c.prixKm ?? 300)); setLecon(String(c.prixLecon ?? 5000)); setWaveNum(c.paiement?.wave.numero ? telFr(c.paiement.wave.numero) : ''); setWaveLien(c.paiement?.wave.lien ?? ''); setOrangeNum(c.paiement?.orange.numero ? telFr(c.paiement.orange.numero) : ''); setVisite(String(c.fraisVisite ?? 21100)); setPermis(String(c.fraisPermis ?? 12500)); setPubActive(c.banniere?.active === true); setPubTexte(c.banniere?.texte ?? ''); setPubLien(c.banniere?.lien ?? '') }).catch(() => undefined)
   }, [])
   return (
     <>
@@ -72,10 +73,11 @@ export default function Reglages() {
         <div className="grid2" style={{ gap: 12 }}>
           <label>Prise en charge (FCFA)<input id="prixPrise" inputMode="numeric" value={prise} onChange={(e) => setPrise(e.target.value.replace(/\D/g, ''))} /></label>
           <label>Prix par km (FCFA)<input id="prixKm" inputMode="numeric" value={parKm} onChange={(e) => setParKm(e.target.value.replace(/\D/g, ''))} /></label>
+          <label>Prix d'une leçon d'1 h avec un moniteur (FCFA)<input id="prixLecon" inputMode="numeric" value={lecon} onChange={(e) => setLecon(e.target.value.replace(/\D/g, ''))} /></label>
         </div>
         <p className="muted" style={{ margin: 0 }}>Prix du trajet = prise en charge + prix par km × distance, arrondi à la centaine. Exemple pour 5 km : {(Math.ceil((Number(prise || 0) + 5 * Number(parKm || 0)) / 100) * 100).toLocaleString('fr-FR')} FCFA.</p>
         <Msg msg={a.msg} />
-        <button className="btn accent" style={{ justifySelf: 'start' }} disabled={a.busy} onClick={() => a.run(() => api('/gestion/config', 'PUT', { telephoneAide: tel.replace(/\D/g, ''), emailAide: mail, lienPaiement: lien, prixFormule: Number(prix || 0), prixPriseEnCharge: Number(prise || 0), prixKm: Number(parKm || 0), fraisVisite: Number(visite || 0), fraisPermis: Number(permis || 0), waveNumero: waveNum.replace(/\D/g, ''), waveLien, orangeNumero: orangeNum.replace(/\D/g, ''), banniereActive: pubActive, banniereTexte: pubTexte.trim(), banniereLien: pubLien }), 'Réglages enregistrés. L\'appli les prendra à sa prochaine ouverture.')}>Enregistrer</button>
+        <button className="btn accent" style={{ justifySelf: 'start' }} disabled={a.busy} onClick={() => a.run(() => api('/gestion/config', 'PUT', { telephoneAide: tel.replace(/\D/g, ''), emailAide: mail, lienPaiement: lien, prixFormule: Number(prix || 0), prixPriseEnCharge: Number(prise || 0), prixKm: Number(parKm || 0), prixLecon: Number(lecon || 0), fraisVisite: Number(visite || 0), fraisPermis: Number(permis || 0), waveNumero: waveNum.replace(/\D/g, ''), waveLien, orangeNumero: orangeNum.replace(/\D/g, ''), banniereActive: pubActive, banniereTexte: pubTexte.trim(), banniereLien: pubLien }), 'Réglages enregistrés. L\'appli les prendra à sa prochaine ouverture.')}>Enregistrer</button>
       </div>
     </>
   )

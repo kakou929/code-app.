@@ -30,6 +30,7 @@ import 'package:code_eleves/widgets/ouverture.dart';
 import 'package:code_eleves/services/achats.dart';
 import 'dart:async';
 import 'package:code_eleves/screens/offres/acces_store.dart';
+import 'package:code_eleves/widgets/ui.dart';
 
 Future<void> chargerPolices() async {
   for (final famille in ['Inter', 'Outfit']) {
@@ -116,6 +117,70 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Offres du moment'), findsOneWidget);
     expect(find.text("Je m'inscris à la promo"), findsWidgets);
+  });
+
+  testWidgets('espace moniteur : demandes à accepter, revenus, numéro de moniteur', (tester) async {
+    final s = await demarrer(tester);
+    await tester.runAsync(() => s.connexion('0700000009', 'moniteur2027'));
+    await tester.pump();
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    expect(find.text('Bonjour Ibrahim'), findsOneWidget);
+    expect(find.text('Revenus du mois'), findsOneWidget);
+    expect(find.text('Demandes à accepter (1)'), findsOneWidget);
+    await capture('moniteur-accueil');
+    await tester.tap(find.text('Accepter').first);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    expect(find.text('Demandes à accepter'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Profil'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('48210'), findsOneWidget);
+    await capture('moniteur-profil');
+    await tester.tap(find.bySemanticsLabel('Élèves'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Awa Traoré'), findsOneWidget);
+    await capture('moniteur-eleves');
+    await tester.tap(find.bySemanticsLabel('Horaires'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Enregistrer mes horaires'), findsOneWidget);
+  });
+
+  testWidgets('élève : réserver une leçon avec le numéro du moniteur', (tester) async {
+    final s = await demarrer(tester);
+    await tester.runAsync(() => s.inscription(prenom: 'Awa', nom: 'Koné', telephone: '0707070707', motDePasse: 'Bonne-route-2027', categorie: 'B'));
+    shell.choisir(Onglet.conduite);
+    await tester.pumpAndSettle();
+    await toucher(tester, 'Réserver avec un moniteur');
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+    await tester.pumpAndSettle();
+    await toucher(tester, 'Réserver une nouvelle leçon');
+    await tester.enterText(find.byType(TextField).first, '48210');
+    await tester.tap(find.text('Trouver le moniteur'));
+    await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+    await tester.pumpAndSettle();
+    expect(find.text('Ibrahim Koné'), findsOneWidget);
+    expect(find.text('Choisissez un créneau'), findsWidgets);
+    await capture('eleve-reserver-moniteur');
+    final chip = find.byType(CChip).first;
+    await tester.ensureVisible(chip);
+    await tester.pumpAndSettle();
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
+    final bouton = find.textContaining('Demander le ');
+    await tester.ensureVisible(bouton);
+    await tester.pumpAndSettle();
+    await tester.tap(bouton);
+    await tester.pump();
+    for (var i = 0; i < 4; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(find.text('Mes leçons avec un moniteur'), findsOneWidget);
+    expect(find.text('À accepter'), findsOneWidget);
   });
 
   testWidgets('bulle du chat en direct : pastille des messages non lus, ouvre le chat', (tester) async {

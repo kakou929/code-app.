@@ -90,7 +90,7 @@ const db = {
   ] as Any[],
   compteurAttestations: 1,
   moniteurs: [
-    { id: 'mon1', prenom: 'Moniteur', nom: 'Exemple 1', telephone: '', autoEcoleId: 'lagune', categories: ['B'], actif: true },
+    { id: 'mon1', prenom: 'Moniteur', nom: 'Exemple 1', telephone: '0700000009', autoEcoleId: 'lagune', categories: ['B'], actif: true },
     { id: 'mon2', prenom: 'Monitrice', nom: 'Exemple 2', telephone: '', autoEcoleId: 'lagune', categories: ['A', 'B'], actif: true },
     { id: 'mon3', prenom: 'Moniteur', nom: 'Exemple 3', telephone: '', autoEcoleId: 'plateau', categories: ['B', 'C'], actif: true },
     { id: 'mon4', prenom: 'Monitrice', nom: 'Exemple 4', telephone: '', autoEcoleId: 'yop', categories: ['B'], actif: true },
@@ -537,6 +537,12 @@ export function previewApi(path: string, method: string, b: B, token: string | n
       db.attestations.push(a); journal(u.id, 'attestation délivrée', x.id)
       return { ...a, eleve: `${x.prenom} ${x.nom}`, parNom: `${u.prenom} ${u.nom}` }
     }
+    case 'GET /gestion/moniteurs-comptes': {
+      const u = role('admin', 'gestionnaire', 'ecole'); const e = ecoleDe(u)
+      return db.moniteurs.filter((x) => !e || x.autoEcoleId === e).map((m, i) => ({ id: m.id, numero: String(48210 + i * 1379), compte: i === 0 ? { telephone: m.telephone ?? '', actif: true, derniereConnexion: now() } : null, documents: i === 0 ? { permis: true, carte: true } : {}, avis: i === 0 ? { moyenne: 4.7, nombre: 12 } : { moyenne: null, nombre: 0 }, lecons: i === 0 ? 34 : 0 }))
+    }
+    case 'POST /gestion/moniteurs/:id/compte': role('admin', 'gestionnaire', 'ecole'); return { motDePasseProvisoire: 'k7pm-3xqa-9tdw' }
+    case 'PUT /gestion/moniteurs/:id/documents': role('admin', 'gestionnaire', 'ecole'); return { documents: b }
     case 'GET /gestion/moniteurs': case 'GET /gestion/vehicules': { const u = role('admin', 'gestionnaire', 'support', 'ecole'); const e = ecoleDe(u); return db[res as 'moniteurs' | 'vehicules'].filter((x) => !e || x.autoEcoleId === e) }
     case 'POST /gestion/moniteurs': case 'POST /gestion/vehicules': case 'PUT /gestion/moniteurs/:id': case 'PUT /gestion/vehicules/:id': {
       const u = role('admin', 'gestionnaire', 'ecole'); const e = ecoleDe(u)

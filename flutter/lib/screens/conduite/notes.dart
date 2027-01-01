@@ -40,7 +40,7 @@ class CarteProgression extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.only(bottom: 6),
-              child: Text(m == null ? 'Votre moniteur vous notera après vos leçons.' : 'Moyenne de ${s.notes.length} note${s.notes.length > 1 ? 's' : ''}', style: T.small),
+              child: Text(m == null ? 'Votre moniteur vous notera après vos leçons.' : 'Moyenne de ${s.notesChiffrees.length} note${s.notesChiffrees.length > 1 ? 's' : ''}', style: T.small),
             ),
           ),
         ]),
@@ -90,7 +90,7 @@ class _MesNotesState extends State<MesNotes> {
     final s = context.watch<AppState>();
     final m = s.moyenneNotes;
     final parDomaine = <String, List<NoteEleve>>{};
-    for (final n in s.notes) {
+    for (final n in s.notesChiffrees) {
       parDomaine.putIfAbsent(n.domaine, () => []).add(n);
     }
     return CScreen(
@@ -119,7 +119,7 @@ class _MesNotesState extends State<MesNotes> {
               for (final (i, e) in parDomaine.entries.indexed) ...[
                 if (i > 0) const Gap(S.md),
                 Builder(builder: (_) {
-                  final moy = e.value.fold<double>(0, (a, n) => a + n.note) / e.value.length;
+                  final moy = e.value.fold<double>(0, (a, n) => a + n.note!) / e.value.length;
                   return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       Expanded(child: Text(e.value.first.libelle, style: T.body.copyWith(fontWeight: FontWeight.w700))),
@@ -140,11 +140,13 @@ class _MesNotesState extends State<MesNotes> {
                 Container(
                   width: 64,
                   padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(color: couleurNote(n.note).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(R.sm)),
-                  child: Column(children: [
-                    Text(noteFr(n.note), style: TextStyle(fontFamily: 'Outfit', fontSize: 24, fontWeight: FontWeight.w800, color: couleurNote(n.note), height: 1)),
-                    const Text('/20', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: K.muted)),
-                  ]),
+                  decoration: BoxDecoration(color: (n.note == null ? K.primary : couleurNote(n.note!)).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(R.sm)),
+                  child: n.note == null
+                      ? const Center(child: AppIcon('chat', size: 26, color: K.primary))
+                      : Column(children: [
+                          Text(noteFr(n.note!), style: TextStyle(fontFamily: 'Outfit', fontSize: 24, fontWeight: FontWeight.w800, color: couleurNote(n.note!), height: 1)),
+                          const Text('/20', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: K.muted)),
+                        ]),
                 ),
                 const SizedBox(width: S.md),
                 Expanded(

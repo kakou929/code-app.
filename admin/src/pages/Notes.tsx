@@ -12,14 +12,14 @@ export default function Notes() {
   const { data, error, reload } = useLoad<Note[]>('/gestion/notes')
   if (error) return <Err e={error} retry={reload} />
   if (!data) return <Loading />
-  const moyenne = data.length ? Math.round((data.reduce((s, n) => s + n.note, 0) / data.length) * 10) / 10 : null
+  const moyenne = (() => { const c = data.filter((n) => typeof n.note === 'number'); return c.length ? Math.round((c.reduce((s, n) => s + (n.note ?? 0), 0) / c.length) * 10) / 10 : null })()
   return (
     <>
       <PageHead trail={['Élèves', 'Notes']} title="Notes des élèves" sub={moyenne != null ? <>Moyenne générale : <b>{fr(moyenne)}/20</b> sur {data.length} note{data.length > 1 ? 's' : ''}</> : 'Aucune note pour le moment'} />
       <p className="muted" style={{ marginTop: -14, marginBottom: 20 }}>Pour noter un élève, ouvrez sa fiche dans la page Élèves. Chaque note apparaît dans son appli, avec une notification.</p>
       <Table rows={data} search={(n) => `${n.eleve} ${n.commentaire} ${n.parNom}`} filtres={[{ label: 'Domaine', options: DOMAINES_NOTE, test: (n, v) => n.domaine === v }]} empty="Les notes données aux élèves apparaîtront ici." cols={[
         { h: 'Élève', c: (n) => <b>{n.eleve}</b> },
-        { h: 'Note', c: (n) => <b style={{ color: couleurNote(n.note), fontSize: 16 }}>{fr(n.note)}/20</b>, sort: (n) => n.note },
+        { h: 'Note', c: (n) => typeof n.note === 'number' ? <b style={{ color: couleurNote(n.note), fontSize: 16 }}>{fr(n.note)}/20</b> : <span className="muted">Commentaire</span>, sort: (n) => n.note ?? -1 },
         { h: 'Domaine', c: (n) => libelleDomaine(n.domaine) },
         { h: 'Commentaire', c: (n) => <span className="clamp">{n.commentaire || '—'}</span> },
         { h: 'Par', c: (n) => (n.moniteur ? `${n.moniteur.prenom} ${n.moniteur.nom}` : n.parNom) },
@@ -49,11 +49,11 @@ export function NotesEleve({ eleve }: { eleve: Pick<Eleve, 'id' | 'autoEcoleId'>
     } catch (e) { setMsg({ text: (e as Error).message, err: true }) } finally { setBusy(false) }
   }
   const supprimer = async (n: Note) => {
-    if (!window.confirm(`Supprimer la note ${fr(n.note)}/20 ?`)) return
+    if (!window.confirm(typeof n.note === 'number' ? `Supprimer la note ${fr(n.note)}/20 ?` : 'Supprimer ce commentaire ?')) return
     await api(`/gestion/notes/${n.id}`, 'DELETE').catch(() => undefined); reload()
   }
   const moniteurs = (mons.data ?? []).filter((m) => !eleve.autoEcoleId || m.autoEcoleId === eleve.autoEcoleId)
-  const moyenne = data?.length ? Math.round((data.reduce((s, n) => s + n.note, 0) / data.length) * 10) / 10 : null
+  const moyenne = (() => { const c = (data ?? []).filter((n) => typeof n.note === 'number'); return c.length ? Math.round((c.reduce((s, n) => s + (n.note ?? 0), 0) / c.length) * 10) / 10 : null })()
   return (
     <>
       <h3 style={{ margin: '18px 0 8px' }}>Notes {moyenne != null ? <span className="muted" style={{ fontWeight: 600 }}>· moyenne {fr(moyenne)}/20</span> : null}</h3>
@@ -67,7 +67,7 @@ export function NotesEleve({ eleve }: { eleve: Pick<Eleve, 'id' | 'autoEcoleId'>
       {data?.length ? (
         <div style={{ marginTop: 10 }}>
           <Table simple rows={data} cols={[
-            { h: 'Note', c: (n) => <b style={{ color: couleurNote(n.note) }}>{fr(n.note)}/20</b> },
+            { h: 'Note', c: (n) => typeof n.note === 'number' ? <b style={{ color: couleurNote(n.note) }}>{fr(n.note)}/20</b> : <span className="muted">Commentaire</span> },
             { h: 'Domaine', c: (n) => libelleDomaine(n.domaine) },
             { h: 'Commentaire', c: (n) => n.commentaire || '—' },
             { h: 'Par', c: (n) => (n.moniteur ? `${n.moniteur.prenom} ${n.moniteur.nom}` : n.parNom) },

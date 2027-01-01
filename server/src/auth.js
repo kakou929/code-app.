@@ -2,7 +2,7 @@
 import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 
-export const ROLES = ['eleve', 'ecole', 'support', 'gestionnaire', 'admin'];
+export const ROLES = ['eleve', 'moniteur', 'ecole', 'support', 'gestionnaire', 'admin'];
 /** Rôles de l'équipe (espace admin). L'élève utilise l'appli mobile. */
 export const ROLES_EQUIPE = ['admin', 'gestionnaire', 'support', 'ecole'];
 

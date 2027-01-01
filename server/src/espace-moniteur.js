@@ -1,0 +1,274 @@
+// Espace moniteur : le moniteur se connecte dans l'appli Mondial Code avec son propre compte.
+// Il voit ses leçons du jour, accepte les demandes, donne ses disponibilités, gère son calendrier,
+// suit ses élèves et montre son numéro de moniteur. L'élève tape ce numéro pour réserver directement.
+import { randomInt, randomUUID } from 'node:crypto';
+import { requireRole, hashPassword } from './auth.js';
+import { validate, rules, ValidationError } from './validate.js';
+import { notifierEleve, DOMAINES_NOTE, LIBELLES } from './suivi.js';
+
+const HEURE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const DOCUMENTS = ['permis', 'carte', 'identite'];
+const STATUTS = ['demandee', 'acceptee', 'refusee', 'annulee', 'faite'];
+const minutes = (h) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+/** Jour de la semaine d'une date AAAA-MM-JJ : 1 = lundi … 7 = dimanche. */
+const jourSemaine = (d) => { const j = new Date(`${d}T12:00:00Z`).getUTCDay(); return j === 0 ? 7 : j; };
+const plusJours = (d, n) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+const fcfa = (n) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} F`;
+const dateFr = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+
+export function installerEspaceMoniteur(app, { store, db, now, journal, tel, provisoire, publicUser, monEcole }) {
+  const moniteur = requireRole('moniteur');
+  const eleve = requireRole('eleve');
+  const admin = requireRole('admin', 'gestionnaire', 'ecole');
+
+  const compteDe = (req) => db().utilisateurs.find((u) => u.id === req.user.id);
+  const ficheDe = (req) => { const u = compteDe(req); return (db().moniteurs ?? []).find((m) => m.id === u?.moniteurId && m.actif !== false) ?? null; };
+  const sonMoniteur = (req, res) => { const m = ficheDe(req); if (!m) res.status(403).json({ erreur: 'Votre fiche de moniteur est introuvable ou désactivée. Contactez votre auto-école.' }); return m; };
+  const ecoleDe = (m) => db().autoEcoles.find((a) => a.id === m.autoEcoleId) ?? null;
+  const prixLecon = () => Number(db().config?.prixLecon ?? 5000);
+  const avisDe = (id) => { const l = (db().lecons ?? []).filter((x) => x.moniteurId === id && x.avis); return { moyenne: l.length ? Math.round((l.reduce((s, x) => s + x.avis.note, 0) / l.length) * 10) / 10 : null, nombre: l.length, derniers: l.slice(-5).reverse().map((x) => ({ note: x.avis.note, texte: x.avis.texte ?? '', le: x.avis.le })) }; };
+  const nomEleve = (id) => { const u = db().utilisateurs.find((x) => x.id === id); return u ? `${u.prenom} ${u.nom}` : 'Élève'; };
+  const occupe = (moniteurId, date, exceptId = null) => (db().lecons ?? []).filter((l) => l.moniteurId === moniteurId && l.date === date && l.id !== exceptId && ['demandee', 'acceptee'].includes(l.statut));
+  const chevauche = (moniteurId, date, heure, duree, exceptId = null) => occupe(moniteurId, date, exceptId).some((l) => minutes(heure) < minutes(l.heure) + l.duree && minutes(l.heure) < minutes(heure) + duree);
+
+  /** Numéro de moniteur à 5 chiffres, unique : l'élève le tape pour réserver. */
+  const numeroter = async () => {
+    if (!(db().moniteurs ?? []).some((m) => !m.numero)) return;
+    await store.update((data) => {
+      const pris = new Set((data.moniteurs ?? []).map((m) => m.numero).filter(Boolean));
+      for (const m of data.moniteurs ?? []) {
+        if (m.numero) continue;
+        let n;
+        do { n = String(randomInt(10000, 100000)); } while (pris.has(n));
+        pris.add(n); m.numero = n;
+      }
+    });
+  };
+
+  /** Créneaux libres d'une heure sur 14 jours, d'après les disponibilités et les leçons déjà prises. */
+  const creneaux = (m) => {
+    const dispo = m.disponibilites ?? [];
+    const aujourdHui = now().slice(0, 10);
+    const maintenant = minutes(now().slice(11, 16));
+    const out = [];
+    for (let i = 0; i < 14; i++) {
+      const d = plusJours(aujourdHui, i);
+      const heures = [];
+      for (const p of dispo.filter((x) => x.jour === jourSemaine(d))) {
+        for (let t = minutes(p.debut); t + 60 <= minutes(p.fin); t += 60) {
+          if (i === 0 && t <= maintenant + 60) continue;
+          const h = hhmm(t);
+          if (!chevauche(m.id, d, h, 60)) heures.push(h);
+        }
+      }
+      if (heures.length) out.push({ date: d, heures: [...new Set(heures)].sort() });
+    }
+    return out;
+  };
+
+  const vueLecon = (l) => ({ ...l, eleve: nomEleve(l.eleveId), eleveTelephone: db().utilisateurs.find((u) => u.id === l.eleveId)?.telephone ?? null });
+  const vueLeconEleve = (l) => {
+    const m = (db().moniteurs ?? []).find((x) => x.id === l.moniteurId);
+    return { id: l.id, date: l.date, heure: l.heure, duree: l.duree, statut: l.statut, lieu: l.lieu ?? '', prix: l.prix, avis: l.avis ?? null, commentaire: l.commentaire ?? '', moniteur: m ? { prenom: m.prenom, nom: m.nom, numero: m.numero, telephone: m.telephone ?? null } : null, autoEcole: m ? ecoleDe(m)?.nom ?? '' : '' };
+  };
+
+  // ——— Espace admin : compte du moniteur, documents, numéro ———
+  app.get('/api/gestion/moniteurs-comptes', admin, async (req, res) => {
+    await numeroter();
+    res.json((db().moniteurs ?? []).filter((m) => !monEcole(req) || m.autoEcoleId === monEcole(req)).map((m) => {
+      const u = db().utilisateurs.find((x) => x.role === 'moniteur' && x.moniteurId === m.id);
+      return { id: m.id, numero: m.numero, compte: u ? { telephone: u.telephone, actif: u.actif !== false, derniereConnexion: u.derniereConnexion ?? null } : null, documents: m.documents ?? {}, avis: avisDe(m.id), lecons: (db().lecons ?? []).filter((l) => l.moniteurId === m.id && l.statut === 'faite').length };
+    }));
+  });
+  const duMemeEcole = (req, m) => !monEcole(req) || m.autoEcoleId === monEcole(req);
+  app.post('/api/gestion/moniteurs/:id/compte', admin, async (req, res) => {
+    await numeroter();
+    const m = (db().moniteurs ?? []).find((x) => x.id === req.params.id && duMemeEcole(req, x));
+    if (!m) return res.status(404).json({ erreur: 'Moniteur introuvable.' });
+    if (!m.telephone) throw new ValidationError({ telephone: 'ajoutez d\'abord le numéro de téléphone du moniteur' });
+    const t = tel(m.telephone);
+    const existant = db().utilisateurs.find((u) => u.telephone === t);
+    if (existant && !(existant.role === 'moniteur' && existant.moniteurId === m.id)) return res.status(409).json({ erreur: 'Ce numéro a déjà un compte Mondial Code (élève ou équipe).' });
+    const mdp = provisoire();
+    await store.update((data) => {
+      let u = data.utilisateurs.find((x) => x.role === 'moniteur' && x.moniteurId === m.id);
+      if (!u) { u = { id: randomUUID(), role: 'moniteur', moniteurId: m.id, prenom: m.prenom, nom: m.nom, telephone: t, autoEcoleId: m.autoEcoleId, creeLe: now() }; data.utilisateurs.push(u); }
+      Object.assign(u, { motDePasse: hashPassword(mdp), aChanger: true, actif: true, jv: (u.jv ?? 0) + 1, telephone: t });
+      journal(data, req, existant ? 'mot de passe du moniteur réinitialisé' : 'compte moniteur créé', u.id);
+    });
+    res.status(existant ? 200 : 201).json({ telephone: t, numero: (db().moniteurs ?? []).find((x) => x.id === m.id).numero, motDePasseProvisoire: mdp });
+  });
+  app.put('/api/gestion/moniteurs/:id/documents', admin, async (req, res) => {
+    const b = validate(req.body, Object.fromEntries(DOCUMENTS.map((d) => [d, rules.bool({ required: false })])));
+    const m = await store.update((data) => {
+      const x = (data.moniteurs ?? []).find((y) => y.id === req.params.id && duMemeEcole(req, y));
+      if (!x) return null;
+      x.documents = { ...(x.documents ?? {}), ...b };
+      journal(data, req, 'documents du moniteur mis à jour', x.id);
+      return x;
+    });
+    if (!m) return res.status(404).json({ erreur: 'Moniteur introuvable.' });
+    res.json({ documents: m.documents });
+  });
+
+  // ——— Moniteur ———
+  app.get('/api/moniteur/moi', moniteur, async (req, res) => {
+    await numeroter();
+    const m = sonMoniteur(req, res); if (!m) return;
+    const e = ecoleDe(m);
+    res.json({ compte: publicUser(compteDe(req)), moniteur: { id: m.id, prenom: m.prenom, nom: m.nom, numero: m.numero, telephone: m.telephone ?? null, categories: m.categories ?? [], documents: m.documents ?? {}, autoEcole: e ? { nom: e.nom, commune: e.commune } : null }, disponibilites: m.disponibilites ?? [], avis: avisDe(m.id), prixLecon: prixLecon() });
+  });
+  app.put('/api/moniteur/disponibilites', moniteur, async (req, res) => {
+    const m = sonMoniteur(req, res); if (!m) return;
+    const l = req.body?.disponibilites;
+    if (!Array.isArray(l) || l.length > 28) throw new ValidationError({ disponibilites: 'liste de plages attendue (28 au plus)' });
+    const propres = l.map((p) => ({ jour: Number(p?.jour), debut: String(p?.debut ?? ''), fin: String(p?.fin ?? '') }));
+    for (const p of propres) {
+      if (!Number.isInteger(p.jour) || p.jour < 1 || p.jour > 7 || !HEURE.test(p.debut) || !HEURE.test(p.fin) || minutes(p.fin) - minutes(p.debut) < 60) throw new ValidationError({ disponibilites: 'chaque plage : un jour et au moins une heure de travail' });
+    }
+    await store.update((data) => { const x = data.moniteurs.find((y) => y.id === m.id); x.disponibilites = propres.sort((a, b) => a.jour - b.jour || a.debut.localeCompare(b.debut)); });
+    res.json({ disponibilites: (db().moniteurs.find((y) => y.id === m.id)).disponibilites });
+  });
+  app.get('/api/moniteur/lecons', moniteur, (req, res) => {
+    const m = sonMoniteur(req, res); if (!m) return;
+    const depuis = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.depuis ?? '')) ? String(req.query.depuis) : plusJours(now().slice(0, 10), -31);
+    res.json((db().lecons ?? []).filter((l) => l.moniteurId === m.id && (l.date >= depuis || l.statut === 'demandee')).sort((a, b) => (a.date + a.heure).localeCompare(b.date + b.heure)).map(vueLecon));
+  });
+  app.get('/api/moniteur/resume', moniteur, (req, res) => {
+    const m = sonMoniteur(req, res); if (!m) return;
+    const l = (db().lecons ?? []).filter((x) => x.moniteurId === m.id);
+    const jour = now().slice(0, 10), mois = jour.slice(0, 7);
+    const faitesMois = l.filter((x) => x.statut === 'faite' && x.date.startsWith(mois));
+    res.json({
+      aujourdHui: l.filter((x) => x.date === jour && ['acceptee', 'faite'].includes(x.statut)).sort((a, b) => a.heure.localeCompare(b.heure)).map(vueLecon),
+      demandes: l.filter((x) => x.statut === 'demandee').sort((a, b) => (a.date + a.heure).localeCompare(b.date + b.heure)).map(vueLecon),
+      revenusMois: faitesMois.reduce((s, x) => s + (x.prix ?? 0), 0),
+      leconsMois: faitesMois.length,
+      aVenir: l.filter((x) => x.statut === 'acceptee' && x.date >= jour).length,
+    });
+  });
+  // Le moniteur ajoute une leçon pour un de ses élèves (élève qui a déjà une leçon avec lui, ou par téléphone).
+  app.post('/api/moniteur/lecons', moniteur, async (req, res) => {
+    const m = sonMoniteur(req, res); if (!m) return;
+    const b = validate(req.body, { eleveId: rules.text(60, { required: false }), telephone: rules.phoneCI({ required: false }), date: rules.date(), heure: (v) => (typeof v === 'string' && HEURE.test(v) ? null : 'heure HH:MM'), duree: rules.int(30, 240, { required: false }), lieu: rules.text(200, { required: false }) });
+    const u = b.eleveId ? db().utilisateurs.find((x) => x.id === b.eleveId && x.role === 'eleve') : b.telephone ? db().utilisateurs.find((x) => x.telephone === tel(b.telephone) && x.role === 'eleve') : null;
+    if (!u) throw new ValidationError({ eleveId: 'élève introuvable : il doit avoir un compte Mondial Code' });
+    if (b.date < now().slice(0, 10)) throw new ValidationError({ date: 'date passée' });
+    const duree = b.duree ?? 60;
+    if (chevauche(m.id, b.date, b.heure, duree)) return res.status(409).json({ erreur: 'Vous avez déjà une leçon à cette heure-là.' });
+    const l = await store.update((data) => {
+      const x = { id: randomUUID(), moniteurId: m.id, eleveId: u.id, autoEcoleId: m.autoEcoleId, date: b.date, heure: b.heure, duree, lieu: b.lieu ?? '', prix: prixLecon(), statut: 'acceptee', par: 'moniteur', creeLe: now() };
+      (data.lecons ??= []).push(x);
+      notifierEleve(data, now, u.id, 'Leçon de conduite prévue', `${m.prenom} ${m.nom} a prévu une leçon le ${dateFr(b.date)} à ${b.heure}.`, 'rappel');
+      return x;
+    });
+    res.status(201).json(vueLecon(l));
+  });
+  app.patch('/api/moniteur/lecons/:id', moniteur, async (req, res) => {
+    const m = sonMoniteur(req, res); if (!m) return;
+    const b = validate(req.body, { action: rules.oneOf(['accepter', 'refuser', 'annuler', 'deplacer', 'faite']), date: rules.date({ required: false }), heure: (v) => (v === undefined || (typeof v === 'string' && HEURE.test(v)) ? null : 'heure HH:MM'), commentaire: rules.text(500, { required: false }) });
+    const l0 = (db().lecons ?? []).find((x) => x.id === req.params.id && x.moniteurId === m.id);
+    if (!l0) return res.status(404).json({ erreur: 'Leçon introuvable.' });
+    const permis = { accepter: ['demandee'], refuser: ['demandee'], annuler: ['demandee', 'acceptee'], deplacer: ['demandee', 'acceptee'], faite: ['acceptee'] };
+    if (!permis[b.action].includes(l0.statut)) return res.status(409).json({ erreur: 'Cette leçon ne peut plus être modifiée ainsi.' });
+    if (b.action === 'deplacer') {
+      if (!b.date || !b.heure) throw new ValidationError({ date: 'nouvelle date et heure requises' });
+      if (b.date < now().slice(0, 10)) throw new ValidationError({ date: 'date passée' });
+      if (chevauche(m.id, b.date, b.heure, l0.duree, l0.id)) return res.status(409).json({ erreur: 'Vous avez déjà une leçon à cette heure-là.' });
+    }
+    const l = await store.update((data) => {
+      const x = data.lecons.find((y) => y.id === l0.id);
+      const nom = `${m.prenom} ${m.nom}`;
+      if (b.action === 'accepter') { x.statut = 'acceptee'; notifierEleve(data, now, x.eleveId, 'Leçon acceptée', `${nom} a accepté votre leçon du ${dateFr(x.date)} à ${x.heure}.`, 'rappel'); }
+      if (b.action === 'refuser') { x.statut = 'refusee'; notifierEleve(data, now, x.eleveId, 'Leçon pas possible', `${nom} ne peut pas le ${dateFr(x.date)} à ${x.heure}. Choisissez un autre créneau.`, 'rappel'); }
+      if (b.action === 'annuler') { x.statut = 'annulee'; notifierEleve(data, now, x.eleveId, 'Leçon annulée', `${nom} a annulé la leçon du ${dateFr(x.date)} à ${x.heure}.`, 'rappel'); }
+      if (b.action === 'deplacer') { notifierEleve(data, now, x.eleveId, 'Leçon déplacée', `${nom} a déplacé votre leçon du ${dateFr(x.date)} à ${x.heure} au ${dateFr(b.date)} à ${b.heure}.`, 'rappel'); x.date = b.date; x.heure = b.heure; }
+      if (b.action === 'faite') { x.statut = 'faite'; x.faiteLe = now(); if (b.commentaire) x.commentaire = b.commentaire; notifierEleve(data, now, x.eleveId, 'Leçon terminée', `Leçon du ${dateFr(x.date)} avec ${nom} terminée. Donnez votre avis dans l'appli.`, 'rappel'); }
+      x.majLe = now();
+      return x;
+    });
+    res.json(vueLecon(l));
+  });
+  app.get('/api/moniteur/eleves', moniteur, (req, res) => {
+    const m = sonMoniteur(req, res); if (!m) return;
+    const siennes = (db().lecons ?? []).filter((l) => l.moniteurId === m.id && l.statut !== 'refusee');
+    const ids = [...new Set(siennes.map((l) => l.eleveId))];
+    res.json(ids.map((id) => db().utilisateurs.find((u) => u.id === id && u.role === 'eleve')).filter(Boolean).map((u) => {
+      const r = db().progressions[u.id]?.resume ?? null;
+      const notes = (db().notes ?? []).filter((n) => n.eleveId === u.id && n.moniteurId === m.id).sort((a, b) => b.le.localeCompare(a.le));
+      const l = siennes.filter((x) => x.eleveId === u.id);
+      return { id: u.id, prenom: u.prenom, nom: u.nom, telephone: u.telephone, categorie: u.categorie ?? 'B', preparation: r?.preparation ?? null, examens: r?.examens ?? 0, leconsFaites: l.filter((x) => x.statut === 'faite').length, prochaine: l.filter((x) => x.statut === 'acceptee' && x.date >= now().slice(0, 10)).sort((a, b) => (a.date + a.heure).localeCompare(b.date + b.heure))[0] ?? null, pret: !!u.pretExamen, commentaires: notes.slice(0, 5).map((n) => ({ note: n.note, domaine: n.domaine, commentaire: n.commentaire, le: n.le })) };
+    }));
+  });
+  const monEleve = (m, id) => (db().lecons ?? []).some((l) => l.moniteurId === m.id && l.eleveId === id && l.statut !== 'refusee') ? db().utilisateurs.find((u) => u.id === id && u.role === 'eleve') : null;
+  app.post('/api/moniteur/eleves/:id/commentaire', moniteur, async (req, res) => {
+    const m = sonMoniteur(req, res); if (!m) return;
+    const b = validate(req.body, { commentaire: rules.text(500), domaine: rules.oneOf(DOMAINES_NOTE, { required: false }), note: (v) => (v === undefined || v === null || (typeof v === 'number' && v >= 0 && v <= 20 && Math.round(v * 2) === v * 2) ? null : 'entre 0 et 20') });
+    const u = monEleve(m, req.params.id);
+    if (!u) return res.status(404).json({ erreur: 'Élève introuvable dans vos élèves.' });
+    const domaine = b.domaine ?? 'conduite';
+    await store.update((data) => {
+      (data.notes ??= []).push({ id: randomUUID(), eleveId: u.id, note: typeof b.note === 'number' ? b.note : null, sur: 20, domaine, commentaire: b.commentaire, moniteurId: m.id, par: req.user.id, parNom: `${m.prenom} ${m.nom}`, le: now() });
+      notifierEleve(data, now, u.id, 'Commentaire de votre moniteur', `${m.prenom} ${m.nom} (${LIBELLES[domaine].toLowerCase()}) : « ${b.commentaire.slice(0, 140)} »`, 'note');
+    });
+    res.status(201).json({ ok: true });
+  });
+  app.post('/api/moniteur/eleves/:id/pret', moniteur, async (req, res) => {
+    const m = sonMoniteur(req, res); if (!m) return;
+    const b = validate(req.body, { pret: rules.bool() });
+    const u = monEleve(m, req.params.id);
+    if (!u) return res.status(404).json({ erreur: 'Élève introuvable dans vos élèves.' });
+    await store.update((data) => {
+      const x = data.utilisateurs.find((y) => y.id === u.id);
+      x.pretExamen = b.pret ? { moniteurId: m.id, le: now() } : null;
+      if (b.pret) notifierEleve(data, now, u.id, 'Prêt pour l\'examen', `${m.prenom} ${m.nom} vous juge prêt pour l'examen de conduite. Bravo !`, 'examen');
+    });
+    res.json({ pret: b.pret });
+  });
+
+  // ——— Élève : réserver avec le numéro du moniteur ———
+  app.get('/api/moniteurs/numero/:numero', eleve, async (req, res) => {
+    await numeroter();
+    const n = String(req.params.numero).replace(/\D/g, '');
+    const m = (db().moniteurs ?? []).find((x) => x.numero === n && x.actif !== false);
+    if (!m) return res.status(404).json({ erreur: 'Aucun moniteur avec ce numéro. Vérifiez les 5 chiffres.' });
+    const e = ecoleDe(m);
+    res.json({ id: m.id, numero: m.numero, prenom: m.prenom, nom: m.nom, categories: m.categories ?? [], autoEcole: e ? { nom: e.nom, commune: e.commune } : null, avis: avisDe(m.id), prixLecon: prixLecon(), creneaux: creneaux(m) });
+  });
+  app.get('/api/moi/lecons', eleve, (req, res) => {
+    res.json((db().lecons ?? []).filter((l) => l.eleveId === req.user.id).sort((a, b) => (b.date + b.heure).localeCompare(a.date + a.heure)).map(vueLeconEleve));
+  });
+  app.post('/api/moi/lecons', eleve, async (req, res) => {
+    const b = validate(req.body, { numero: rules.text(10), date: rules.date(), heure: (v) => (typeof v === 'string' && HEURE.test(v) ? null : 'heure HH:MM'), lieu: rules.text(200, { required: false }) });
+    const m = (db().moniteurs ?? []).find((x) => x.numero === String(b.numero).replace(/\D/g, '') && x.actif !== false);
+    if (!m) return res.status(404).json({ erreur: 'Aucun moniteur avec ce numéro.' });
+    if (!creneaux(m).some((c) => c.date === b.date && c.heures.includes(b.heure))) return res.status(409).json({ erreur: 'Ce créneau n\'est plus libre. Choisissez-en un autre.' });
+    const enAttente = (db().lecons ?? []).filter((l) => l.eleveId === req.user.id && l.statut === 'demandee').length;
+    if (enAttente >= 5) return res.status(429).json({ erreur: 'Vous avez déjà 5 demandes en attente. Attendez la réponse du moniteur.' });
+    const l = await store.update((data) => {
+      const x = { id: randomUUID(), moniteurId: m.id, eleveId: req.user.id, autoEcoleId: m.autoEcoleId, date: b.date, heure: b.heure, duree: 60, lieu: b.lieu ?? '', prix: prixLecon(), statut: 'demandee', par: 'eleve', creeLe: now() };
+      (data.lecons ??= []).push(x);
+      journal(data, req, `leçon demandée à ${m.prenom} ${m.nom}`, x.id);
+      return x;
+    });
+    res.status(201).json(vueLeconEleve(l));
+  });
+  app.post('/api/moi/lecons/:id/annuler', eleve, async (req, res) => {
+    const l0 = (db().lecons ?? []).find((x) => x.id === req.params.id && x.eleveId === req.user.id);
+    if (!l0) return res.status(404).json({ erreur: 'Leçon introuvable.' });
+    if (!['demandee', 'acceptee'].includes(l0.statut)) return res.status(409).json({ erreur: 'Cette leçon ne peut plus être annulée.' });
+    const l = await store.update((data) => { const x = data.lecons.find((y) => y.id === l0.id); x.statut = 'annulee'; x.annuleePar = 'eleve'; x.majLe = now(); return x; });
+    res.json(vueLeconEleve(l));
+  });
+  app.post('/api/moi/lecons/:id/avis', eleve, async (req, res) => {
+    const b = validate(req.body, { note: rules.int(1, 5), texte: rules.text(300, { required: false }) });
+    const l0 = (db().lecons ?? []).find((x) => x.id === req.params.id && x.eleveId === req.user.id);
+    if (!l0) return res.status(404).json({ erreur: 'Leçon introuvable.' });
+    if (l0.statut !== 'faite') return res.status(409).json({ erreur: 'Vous pourrez donner votre avis une fois la leçon faite.' });
+    const l = await store.update((data) => { const x = data.lecons.find((y) => y.id === l0.id); x.avis = { note: b.note, texte: b.texte ?? '', le: now() }; return x; });
+    res.json(vueLeconEleve(l));
+  });
+
+  return { STATUTS, fcfa };
+}

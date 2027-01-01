@@ -1,4 +1,5 @@
 // Coque de l'appli : un navigateur par onglet et la barre d'onglets flottante.
+import 'moniteur/espace_moniteur.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../nav.dart';
@@ -31,6 +32,7 @@ class Shell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (context.select<AppState, bool>((s) => s.estMoniteur)) return const EspaceMoniteurApp();
     final c = context.watch<ShellController>();
     // Bouton retour d'Android : il ferme d'abord l'écran ouvert dans l'onglet courant.
     return NavigatorPopHandler(

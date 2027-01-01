@@ -19,6 +19,7 @@ import { installerPaiementAuto } from './paiement-auto.js';
 import { installerAchatsStores } from './achats-stores.js';
 import { installerPush } from './push.js';
 import { installerAffiches } from './affiches.js';
+import { installerEspaceMoniteur } from './espace-moniteur.js';
 import { installerCalendrier, etatCalendrier } from './calendrier.js';
 
 const maintenant = () => new Date().toISOString();
@@ -187,7 +188,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   });
 
   // ——— Public ———
-  app.get('/api/config', (_req, res) => res.json({ telephoneAide: db().config.telephoneAide ?? '', emailAide: db().config.emailAide ?? '', lienPaiement: db().config.lienPaiement ?? '', prixFormule: db().config.prixFormule ?? 35000, formules: formules(), prixPriseEnCharge: db().config.prixPriseEnCharge ?? 1000, prixKm: db().config.prixKm ?? 300,
+  app.get('/api/config', (_req, res) => res.json({ telephoneAide: db().config.telephoneAide ?? '', emailAide: db().config.emailAide ?? '', lienPaiement: db().config.lienPaiement ?? '', prixFormule: db().config.prixFormule ?? 35000, formules: formules(), prixPriseEnCharge: db().config.prixPriseEnCharge ?? 1000, prixKm: db().config.prixKm ?? 300, prixLecon: db().config.prixLecon ?? 5000,
     fraisVisite: db().config.fraisVisite ?? 21100, fraisPermis: db().config.fraisPermis ?? 12500,
     paiement: { wave: { numero: db().config.waveNumero ?? '', lien: db().config.waveLien ?? '' }, orange: { numero: db().config.orangeNumero ?? '' } }, paiementAuto: auto?.actif ?? { wave: false, orange: false },
     banniere: { active: db().config.banniereActive === true, texte: db().config.banniereTexte ?? '', lien: db().config.banniereLien ?? '' } }));
@@ -478,6 +479,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   const monEcole = (req) => (req.user.role === 'ecole' ? moi(req).autoEcoleId : null);
   extras = installerExtras(app, { store, db, now, journal, moi, monEcole, listeImages: () => listeImages() });
   affiches = installerAffiches(app, { store, db, now, journal, listeImages: () => listeImages() });
+  installerEspaceMoniteur(app, { store, db, now, journal, tel, provisoire, publicUser, monEcole });
   installerSuivi(app, { store, db, now, journal, moi, monEcole, commandeVue, enregistrerVersement: (...a) => enregistrerVersement(...a) });
   installerCalendrier(app, { store, db, now, journal, monEcole });
   auto = installerPaiementAuto(app, { store, db, now, journal, commandeVue, enregistrerVersement: (...a) => enregistrerVersement(...a), reglages: paiement, fetchImpl });
@@ -519,7 +521,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
       paiementsDeclares: e ? null : db().commandes.reduce((s, c) => s + (c.declarations ?? []).filter((d) => d.statut === 'a_verifier').length, 0),
       examens7Jours: (() => { const a = now().slice(0, 10); return eleves.reduce((s, u) => { const c = etatCalendrier(u.calendrier, a); return s + [c.joursAvantCode, c.joursAvantConduite].filter((j) => j !== null && j >= 0 && j <= 7).length; }, 0); })(),
       alertesNonLues: (db().alertes ?? []).filter((x) => !x.lue && (!e || x.autoEcoleId === e)).length,
-      noteMoyenne: (() => { const ids = new Set(eleves.map((u) => u.id)); const l = (db().notes ?? []).filter((n) => ids.has(n.eleveId)); return l.length ? Math.round((l.reduce((a, n) => a + n.note, 0) / l.length) * 10) / 10 : null; })(),
+      noteMoyenne: (() => { const ids = new Set(eleves.map((u) => u.id)); const l = (db().notes ?? []).filter((n) => ids.has(n.eleveId) && typeof n.note === 'number'); return l.length ? Math.round((l.reduce((a, n) => a + n.note, 0) / l.length) * 10) / 10 : null; })(),
       ...series(eleves, e ? null : db().commandes, resumes),
       dernieresDemandes: dem.sort((a, b) => b.creeLe.localeCompare(a.creeLe)).slice(0, 5).map((d) => ({ id: d.id, type: d.type, statut: d.statut, date: d.date, creneau: d.creneau, autoEcole: db().autoEcoles.find((a) => a.id === d.autoEcoleId)?.nom ?? '', eleve: (() => { const u = db().utilisateurs.find((x) => x.id === d.eleveId); return u ? `${u.prenom} ${u.nom}` : ''; })() })),
     });
@@ -645,6 +647,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
       prixFormule: rules.int(0, 5_000_000, { required: false }),
       prixPriseEnCharge: rules.int(0, 1_000_000, { required: false }),
       prixKm: rules.int(0, 100_000, { required: false }),
+      prixLecon: rules.int(0, 200_000, { required: false }),
       fraisVisite: rules.int(0, 1_000_000, { required: false }),
       fraisPermis: rules.int(0, 1_000_000, { required: false }),
       waveNumero: (v) => (v === '' || v === undefined ? v : rules.phoneCI()(v)),
@@ -661,6 +664,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
       if (b.prixFormule !== undefined) data.config.prixFormule = b.prixFormule;
       if (b.prixPriseEnCharge !== undefined) data.config.prixPriseEnCharge = b.prixPriseEnCharge;
       if (b.prixKm !== undefined) data.config.prixKm = b.prixKm;
+      if (b.prixLecon !== undefined) data.config.prixLecon = b.prixLecon;
       if (b.fraisVisite !== undefined) data.config.fraisVisite = b.fraisVisite;
       if (b.fraisPermis !== undefined) data.config.fraisPermis = b.fraisPermis;
       if (b.waveNumero !== undefined) data.config.waveNumero = b.waveNumero ? tel(b.waveNumero) : '';
@@ -708,7 +712,7 @@ export function createApp({ store, jwtSecret, corsOrigins = [], trustProxy = 0, 
   const membre = (u) => ({ ...publicUser(u), actif: u.actif !== false, derniereConnexion: u.derniereConnexion ?? null, autoEcole: db().autoEcoles.find((a) => a.id === u.autoEcoleId)?.nom ?? null });
   const adminsActifs = () => db().utilisateurs.filter((u) => u.role === 'admin' && u.actif !== false).length;
 
-  app.get('/api/gestion/equipe', admin, (_req, res) => res.json(db().utilisateurs.filter((u) => u.role !== 'eleve').map(membre)));
+  app.get('/api/gestion/equipe', admin, (_req, res) => res.json(db().utilisateurs.filter((u) => u.role !== 'eleve' && u.role !== 'moniteur').map(membre)));
 
   app.post('/api/gestion/equipe', admin, async (req, res) => {
     const b = validate(req.body, { prenom: rules.text(60), nom: rules.text(60), telephone: rules.phoneCI(), role: rules.oneOf(ROLES_EQUIPE), autoEcoleId: rules.text(60, { required: false }) });

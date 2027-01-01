@@ -127,5 +127,5 @@ export const TYPES_NOTIF: Record<string, string> = { general: 'Général', promo
 export const LIBELLE_NOTIF: Record<string, string> = { ...TYPES_NOTIF, paiement: 'Paiement', note: 'Note' }
 
 export type Declaration = { id: string; commandeId: string; formule: string; eleveId: string; eleve: string; moyen: string; montant: number; reference: string; telephone: string; le: string; statut: 'a_verifier' | 'validee' | 'refusee'; reste: number; recu?: string; motif?: string }
-export type Note = { id: string; eleveId: string; eleve: string; note: number; sur: number; domaine: string; commentaire: string; moniteurId: string | null; moniteur: { prenom: string; nom: string } | null; parNom: string; le: string }
+export type Note = { id: string; eleveId: string; eleve: string; note: number | null; sur: number; domaine: string; commentaire: string; moniteurId: string | null; moniteur: { prenom: string; nom: string } | null; parNom: string; le: string }
 export const DOMAINES_NOTE: [string, string][] = [['code', 'Code'], ['conduite', 'Conduite'], ['manoeuvres', 'Manœuvres'], ['circulation', 'Circulation'], ['comportement', 'Comportement'], ['examen-blanc', 'Examen blanc']]

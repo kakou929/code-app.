@@ -17,6 +17,7 @@ import 'notes.dart';
 import '../cours/theorie.dart';
 import '../cours/panneaux.dart' show montrerContenuFerme;
 import 'vehicule.dart';
+import 'reserver_moniteur.dart';
 import '../programme/programme.dart';
 
 class ConduiteHome extends StatelessWidget {
@@ -56,6 +57,7 @@ class ConduiteHome extends StatelessWidget {
           const AppIcon('chevronRight', size: 20, color: K.ink),
         ]),
       ),
+      RowTile(icon: 'driver', title: 'Réserver avec un moniteur', subtitle: 'Tapez son numéro à 5 chiffres', onTap: () => ouvrir(context, const MesLecons())),
       RowTile(vignette: 'heures', image: s.image('heures'), title: 'Mes heures de conduite', subtitle: '${nombreFr(c.heures)} h sur ${c.objectifHeures} h conseillées', onTap: () => ouvrir(context, const Heures())),
       if (c.demandes.isNotEmpty)
         RowTile(icon: 'calendar', title: 'Mes demandes', subtitle: '$ouvertes demande${ouvertes > 1 ? 's' : ''} en cours', onTap: () => ouvrir(context, const Demandes())),

@@ -81,7 +81,9 @@ class AppState extends ChangeNotifier {
 
   /// Notes données par le moniteur ou l'équipe, la plus récente d'abord.
   List<NoteEleve> notes = [];
-  double? get moyenneNotes => notes.isEmpty ? null : (notes.fold<double>(0, (a, n) => a + n.note) / notes.length * 10).round() / 10;
+  /// Notes chiffrées seulement : un commentaire du moniteur sans note ne compte pas dans la moyenne.
+  List<NoteEleve> get notesChiffrees => [for (final n in notes) if (n.note != null) n];
+  double? get moyenneNotes => notesChiffrees.isEmpty ? null : (notesChiffrees.fold<double>(0, (a, n) => a + n.note!) / notesChiffrees.length * 10).round() / 10;
 
   /// Tarif du trajet en véhicule (réglé dans l'espace admin).
   int prixPriseEnCharge = 1000, prixKm = 300;
@@ -167,6 +169,9 @@ class AppState extends ChangeNotifier {
       final s = storage.lire<Map<String, dynamic>>(_cleSession);
       session = s == null ? null : Session.fromJson(s);
       if (session?.role == 'eleve') unawaited(_demarrerAlertes());
+      if (session?.role == 'moniteur') {
+        notifyListeners();
+      }
       final cache = storage.lire<List<dynamic>>(_cleEcoles) ?? [];
       autoEcoles = [for (final a in cache) AutoEcole.fromJson(Map<String, dynamic>.from(a))];
       _appliquerImages(storage.lire<Map<String, dynamic>>(_cleImages));
@@ -689,9 +694,28 @@ class AppState extends ChangeNotifier {
       autoEcoleId: u['autoEcoleId'], dateExamen: u['dateExamen']);
 
   /// Après connexion : on garde la progression la plus récente (téléphone ou serveur).
+  /// Vrai quand un moniteur est connecté : l'appli ouvre l'espace moniteur.
+  bool get estMoniteur => session?.role == 'moniteur';
+
+  /// Appel au serveur avec la session ouverte (espace moniteur).
+  Future<dynamic> appel(String method, String path, [Object? body]) => _appel(method, path, body);
+
+  /// Nouveau mot de passe choisi : le serveur renvoie un nouveau jeton, gardé dans la session.
+  Future<void> changerMotDePasse(String actuel, String nouveau) async {
+    final r = Map<String, dynamic>.from(await _appel('POST', '/moi/mot-de-passe', {'actuel': actuel, 'nouveau': nouveau}) as Map);
+    final u = {...session!.utilisateur, 'aChanger': false};
+    session = Session('${r['jeton']}', u);
+    await storage.ecrire(_cleSession, session!.toJson());
+    notifyListeners();
+  }
+
   Future<void> _ouvrirSession(Session s) async {
     session = s;
     await storage.ecrire(_cleSession, s.toJson());
+    if (s.role == 'moniteur') {
+      notifyListeners();
+      return;
+    }
     if (s.role == 'eleve') {
       unawaited(Rappels.demanderAutorisation());
       unawaited(_demarrerAlertes());
@@ -765,7 +789,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> connexion(String telephone, String motDePasse) async {
     final s = Session.fromJson(Map<String, dynamic>.from(await backend!.call('POST', '/auth/connexion', body: {'telephone': telephone, 'motDePasse': motDePasse})));
-    if (s.role != 'eleve') throw const ApiError("Ce compte est un compte de l'équipe. Utilisez l'espace admin sur ordinateur.", 403);
+    if (s.role != 'eleve' && s.role != 'moniteur') throw const ApiError("Ce compte est un compte de l'équipe. Utilisez l'espace admin sur ordinateur.", 403);
     await _ouvrirSession(s);
   }
 

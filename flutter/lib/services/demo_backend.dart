@@ -7,6 +7,7 @@ import 'api.dart';
 import '../logic/trajet.dart';
 import '../state/app_state.dart' show formulesParDefaut;
 import '../logic/calendrier.dart';
+import 'demo_moniteur.dart';
 
 class DemoBackend implements Backend {
   final _users = <Map<String, dynamic>>[];
@@ -21,6 +22,7 @@ class DemoBackend implements Backend {
   int _recus = 0;
   final _enLigne = <String, Map<String, dynamic>>{};
   final _calendriers = <String, Map<String, dynamic>>{};
+  late final _moniteur = DemoMoniteur(_uid, (id, titre, message) => _notifs.putIfAbsent(id, () => []).add({'id': _uid(), 'titre': titre, 'message': message, 'type': 'conduite', 'creeLe': _now(), 'lu': false}));
 
   static const _formules = {
     'code-conduite': ('Code + conduite', 35000, <int>[]),
@@ -57,6 +59,9 @@ class DemoBackend implements Backend {
     final b = (body as Map<String, dynamic>?) ?? {};
     final me = jeton == null ? null : _users.where((u) => u['id'] == _jetons[jeton]).firstOrNull;
     Map<String, dynamic> need() => me ?? (throw const ApiError('Connexion requise.', 401));
+    _moniteur.installer(_users);
+    final mon = _moniteur.traiter(method, path, b, me);
+    if (mon != null) return mon;
     final seg = path.split('/');
     final key = '$method ${seg.length > 4 && seg[1] == 'moi' && (seg[2] == 'demandes' || seg[2] == 'commandes') ? '/moi/${seg[2]}/:id/${seg[4]}' : seg.length == 4 && seg[2] == 'paiements-en-ligne' ? '/moi/paiements-en-ligne' : path}';
     switch (key) {
