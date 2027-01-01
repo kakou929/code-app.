@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../config.dart';
 import '../../logic/quiz.dart';
 import '../../models.dart';
@@ -230,7 +231,18 @@ class _VehiculeScreenState extends State<VehiculeScreen> {
           child: Text('Prise en charge ${fcfa(s.prixPriseEnCharge)} + ${fcfa(s.prixKm)} par km, selon la distance.', style: T.small),
         ),
       const Gap(S.sm),
-      CField(label: 'Précisions sur le lieu de prise en charge (facultatif)', controller: lieu, placeholder: 'Ex. Cocody Angré, devant la pharmacie', maxLength: 200, onChanged: (_) => setState(() {})),
+      CField(label: 'Commune et repère (facultatif)', controller: lieu, placeholder: 'Ex. Cocody Angré, devant la pharmacie du carrefour', maxLength: 200, onChanged: (_) => setState(() {})),
+      // Position de prise en charge envoyée au numéro de l'auto-école par WhatsApp, avec le repère.
+      if (depart != null && RegExp(r'^\d{8,15}$').hasMatch(s.telephoneAide.replaceAll(RegExp(r'\D'), '')))
+        Padding(
+          padding: const EdgeInsets.only(bottom: S.md),
+          child: CButton('Envoyer ma position sur WhatsApp', icon: 'whatsapp', variant: BtnVariant.ghost, onPressed: () {
+            final tel = s.telephoneAide.replaceAll(RegExp(r'\D'), '');
+            final repere = lieu.text.trim();
+            final texte = 'Bonjour, voici ma position pour la prise en charge : https://maps.google.com/?q=${depart!.lat.toStringAsFixed(6)},${depart!.lng.toStringAsFixed(6)}${repere.isEmpty ? '' : '\nRepère : $repere'}';
+            launchUrl(Uri.parse('https://wa.me/$tel?text=${Uri.encodeComponent(texte)}'), mode: LaunchMode.externalApplication).catchError((_) => false);
+          }),
+        ),
       CField(label: 'Message (facultatif)', controller: note, placeholder: "Ex. je veux m'entraîner aux créneaux", maxLines: 3, maxLength: 500, onChanged: (_) => setState(() {})),
       if (s.enLigne && !s.connecte)
         const CompteRequis(texte: "Créez votre compte ${App.nom} pour commander un véhicule et suivre la réponse de l'auto-école.")
