@@ -135,6 +135,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
     }
     expect(find.text('Demandes à accepter'), findsOneWidget);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
     await tester.tap(find.bySemanticsLabel('Profil'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('48210'), findsOneWidget);
@@ -146,6 +149,11 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Horaires'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Enregistrer mes horaires'), findsOneWidget);
+    await capture('moniteur-horaires');
+    await tester.tap(find.bySemanticsLabel('Calendrier'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Ajouter une leçon'), findsOneWidget);
+    await capture('moniteur-calendrier');
   });
 
   testWidgets('élève : réserver une leçon avec le numéro du moniteur', (tester) async {

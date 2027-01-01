@@ -69,6 +69,8 @@ class _EspaceMoniteurAppState extends State<EspaceMoniteurApp> {
                             shape: const StadiumBorder(),
                             child: InkWell(
                               customBorder: const StadiumBorder(),
+                              hoverColor: Colors.transparent,
+                              focusColor: Colors.transparent,
                               onTap: () => setState(() => onglet = o),
                               child: SizedBox(
                                 height: 54,
@@ -215,9 +217,9 @@ Future<(String, String)?> choisirJourEtHeure(BuildContext context, {String? date
       builder: (ctx, set) => AlertDialog(
         title: Text(titre),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          DropdownButtonFormField<String>(initialValue: d, decoration: const InputDecoration(labelText: 'Jour'), items: [for (final j in jours) DropdownMenuItem(value: j, child: Text(jourLong(j)))], onChanged: (v) => set(() => d = v ?? d)),
+          DropdownButtonFormField<String>(icon: const AppIcon('chevronRight', size: 16, color: K.primary), initialValue: d, decoration: const InputDecoration(labelText: 'Jour'), items: [for (final j in jours) DropdownMenuItem(value: j, child: Text(jourLong(j)))], onChanged: (v) => set(() => d = v ?? d)),
           const SizedBox(height: S.md),
-          DropdownButtonFormField<String>(initialValue: heures.contains(h) ? h : heures[2], decoration: const InputDecoration(labelText: 'Heure'), items: [for (final x in heures) DropdownMenuItem(value: x, child: Text(x))], onChanged: (v) => set(() => h = v ?? h)),
+          DropdownButtonFormField<String>(icon: const AppIcon('chevronRight', size: 16, color: K.primary), initialValue: heures.contains(h) ? h : heures[2], decoration: const InputDecoration(labelText: 'Heure'), items: [for (final x in heures) DropdownMenuItem(value: x, child: Text(x))], onChanged: (v) => set(() => h = v ?? h)),
         ]),
         actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')), FilledButton(onPressed: () => Navigator.pop(ctx, (d, h)), child: const Text('Valider'))],
       ),
@@ -283,14 +285,25 @@ class DisponibilitesMoniteur extends StatefulWidget {
 }
 
 class _DisponibilitesMoniteurState extends State<DisponibilitesMoniteur> {
-  Map<int, (String, String)>? _jours;
+  /// Plages de chaque jour (1 = lundi) : plusieurs par jour, par exemple matin et après-midi.
+  Map<int, List<(String, String)>>? _jours;
   bool _envoi = false;
   static final _heures = [for (var t = 6; t <= 21; t++) '${t.toString().padLeft(2, '0')}:00'];
+
+  String _apres(String h) => _heures[(_heures.indexOf(h) + 1).clamp(0, _heures.length - 1)];
 
   @override
   Widget build(BuildContext context) {
     final e = context.watch<EspaceMoniteur>();
-    if (_jours == null && e.charge) _jours = {for (final p in e.disponibilites) p.jour: (p.debut, p.fin)};
+    if (_jours == null && e.charge) {
+      _jours = {};
+      for (final p in e.disponibilites) {
+        (_jours![p.jour] ??= []).add((p.debut, p.fin));
+      }
+      for (final l in _jours!.values) {
+        l.sort((x, y) => x.$1.compareTo(y.$1));
+      }
+    }
     final j = _jours ?? {};
     return CScreen(
       title: 'Mes horaires',
@@ -301,33 +314,48 @@ class _DisponibilitesMoniteurState extends State<DisponibilitesMoniteur> {
           CCard(
             margin: const EdgeInsets.only(bottom: S.sm),
             padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: S.sm),
-            child: Row(children: [
-              SizedBox(width: 92, child: Text(joursSemaine[d - 1], style: T.h3)),
-              Expanded(
-                child: j.containsKey(d)
-                    ? Row(children: [
-                        Expanded(child: _Heure(j[d]!.$1, _heures.sublist(0, _heures.length - 1), (v) => setState(() => _jours![d] = (v, _plusTard(v, j[d]!.$2))))),
-                        const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Text('à')),
-                        Expanded(child: _Heure(j[d]!.$2, _heures.where((h) => h.compareTo(j[d]!.$1) > 0).toList(), (v) => setState(() => _jours![d] = (j[d]!.$1, v)))),
-                      ])
-                    : const Text('Repos', style: T.small),
-              ),
-              Switch(value: j.containsKey(d), onChanged: (v) => setState(() { _jours ??= {}; if (v) { _jours![d] = ('08:00', '12:00'); } else { _jours!.remove(d); } })),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(child: Text(joursSemaine[d - 1], style: T.h3)),
+                if (!j.containsKey(d)) const Text('Repos', style: T.small),
+                Switch(value: j.containsKey(d), onChanged: (v) => setState(() { _jours ??= {}; if (v) { _jours![d] = [('08:00', '12:00')]; } else { _jours!.remove(d); } })),
+              ]),
+              if (j.containsKey(d)) ...[
+                for (final (i, p) in j[d]!.indexed)
+                  Row(children: [
+                    const Text('De ', style: T.small),
+                    Expanded(child: _Heure(p.$1, _heures.sublist(0, _heures.length - 1), (v) => setState(() => _jours![d]![i] = (v, p.$2.compareTo(v) > 0 ? p.$2 : _apres(v))))),
+                    const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Text('à', style: T.small)),
+                    Expanded(child: _Heure(p.$2, _heures.where((h) => h.compareTo(p.$1) > 0).toList(), (v) => setState(() => _jours![d]![i] = (p.$1, v)))),
+                    IconButton(
+                      tooltip: 'Retirer cette plage',
+                      onPressed: () => setState(() { _jours![d]!.removeAt(i); if (_jours![d]!.isEmpty) _jours!.remove(d); }),
+                      icon: const AppIcon('close', size: 18, color: K.muted),
+                    ),
+                  ]),
+                if (j[d]!.length < 3)
+                  TextButton(
+                    onPressed: () => setState(() {
+                      final fin = j[d]!.last.$2;
+                      final debut = fin.compareTo('20:00') < 0 ? _apres(fin) : '14:00';
+                      _jours![d]!.add((debut, _apres(_apres(_apres(debut)))));
+                    }),
+                    child: const Text('+ Ajouter une plage', style: TextStyle(fontWeight: FontWeight.w800)),
+                  ),
+              ],
             ]),
           ),
         const Gap(S.md),
         CButton(_envoi ? 'Enregistrement…' : 'Enregistrer mes horaires', disabled: _envoi || _jours == null, onPressed: () async {
           setState(() => _envoi = true);
-          await _tenter(context, () => e.enregistrerDisponibilites([for (final x in (_jours ?? {}).entries) Plage(x.key, x.value.$1, x.value.$2)]), 'Horaires enregistrés : les élèves voient vos créneaux libres.');
-          if (mounted) setState(() => _envoi = false);
+          await _tenter(context, () => e.enregistrerDisponibilites([for (final x in (_jours ?? {}).entries) for (final p in x.value) Plage(x.key, p.$1, p.$2)]), 'Horaires enregistrés : les élèves voient vos créneaux libres.');
+          if (mounted) setState(() { _envoi = false; _jours = null; });
         }),
         const Gap(S.sm),
-        const Text('Les élèves réservent des leçons d\'une heure dans ces horaires, sur les 14 prochains jours.', style: T.small),
+        const Text("Les élèves réservent des leçons d'une heure dans ces horaires, sur les 14 prochains jours. Ajoutez une deuxième plage pour l'après-midi.", style: T.small),
       ],
     );
   }
-
-  String _plusTard(String debut, String fin) => fin.compareTo(debut) > 0 ? fin : _heures[(_heures.indexOf(debut) + 1).clamp(0, _heures.length - 1)];
 }
 
 class _Heure extends StatelessWidget {
@@ -340,7 +368,8 @@ class _Heure extends StatelessWidget {
         value: choix.contains(valeur) ? valeur : choix.first,
         isExpanded: true,
         underline: const SizedBox.shrink(),
-        items: [for (final h in choix) DropdownMenuItem(value: h, child: Text(h, style: T.body))],
+        icon: const AppIcon('chevronRight', size: 16, color: K.primary),
+        items: [for (final h in choix) DropdownMenuItem(value: h, child: Text(h, style: T.body.copyWith(fontWeight: FontWeight.w700)))],
         onChanged: (v) => v == null ? null : onChanged(v),
       );
 }
@@ -382,7 +411,7 @@ class CalendrierMoniteur extends StatelessWidget {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
           title: const Text('Leçon pour quel élève ?'),
-          content: DropdownButtonFormField<String>(initialValue: eleveId, items: [for (final x in e.eleves) DropdownMenuItem(value: x.id, child: Text(x.nomComplet))], onChanged: (v) => set(() => eleveId = v ?? eleveId)),
+          content: DropdownButtonFormField<String>(icon: const AppIcon('chevronRight', size: 16, color: K.primary), initialValue: eleveId, items: [for (final x in e.eleves) DropdownMenuItem(value: x.id, child: Text(x.nomComplet))], onChanged: (v) => set(() => eleveId = v ?? eleveId)),
           actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')), FilledButton(onPressed: () => Navigator.pop(ctx, eleveId), child: const Text('Suivant'))],
         ),
       ),
