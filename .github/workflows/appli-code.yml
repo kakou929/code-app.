@@ -76,6 +76,28 @@ jobs:
         run: |
           gh release view android-derniere >/dev/null 2>&1 || gh release create android-derniere --prerelease --title "Appli Code pour Android (dernière version)" --notes "Fichier Code.apk à installer sur un téléphone Android. Fabriqué automatiquement à chaque envoi de code."
           gh release upload android-derniere ../Code.apk --clobber
+      # Appli séparée des moniteurs : même code, autre nom, autre icône, identifiant ci.mondialcode.moniteur.
+      - name: Fabriquer Mondial Moniteur (APK)
+        env:
+          API_URL: ${{ vars.API_URL || secrets.API_URL }}
+        run: |
+          bash moniteur/preparer.sh
+          if [ -n "$API_URL" ]; then
+            flutter build apk --release --obfuscate --split-debug-info=build/symboles-moniteur --dart-define=MONITEUR=true --dart-define=API_URL="$API_URL"
+          else
+            flutter build apk --release --obfuscate --split-debug-info=build/symboles-moniteur --dart-define=MONITEUR=true --dart-define=DEMO=true
+          fi
+          cp build/app/outputs/flutter-apk/app-release.apk ../Moniteur.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Moniteur-android
+          path: Moniteur.apk
+      - name: Mettre Moniteur.apk dans Releases
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload android-derniere ../Moniteur.apk --clobber
 
   # Vérifie que la version iPhone se fabrique (sans signature).
   # Pour l'installer sur un iPhone ou la mettre sur l'App Store, il faudra
@@ -129,9 +151,22 @@ jobs:
             flutter build web --release --no-web-resources-cdn --no-source-maps --dart-define=DEMO=true
           fi
           touch build/web/.nojekyll
+          mv build/web ../site-web
+      # Mondial Moniteur, version iPhone : même adresse, dans le dossier /moniteur/.
+      - name: Fabriquer la version web de Mondial Moniteur
+        env:
+          API_URL: ${{ vars.API_URL || secrets.API_URL }}
+        run: |
+          bash moniteur/preparer.sh
+          if [ -n "$API_URL" ]; then
+            flutter build web --release --no-web-resources-cdn --no-source-maps --dart-define=MONITEUR=true --dart-define=API_URL="$API_URL"
+          else
+            flutter build web --release --no-web-resources-cdn --no-source-maps --dart-define=MONITEUR=true --dart-define=DEMO=true
+          fi
+          mv build/web ../site-web/moniteur
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: flutter/build/web
+          path: site-web
       - id: deploiement
         uses: actions/deploy-pages@v4
 

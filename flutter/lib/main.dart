@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'content.dart';
 import 'nav.dart';
 import 'screens/shell.dart';
+import 'screens/moniteur/appli_moniteur.dart';
 import 'services/storage.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
@@ -78,7 +79,7 @@ class _CodeAppState extends State<CodeApp> with WidgetsBindingObserver {
           scaffoldMessengerKey: _messager,
           builder: (context, child) => kCaptures ? (child ?? const SizedBox.shrink()) : Protection(messengerKey: _messager, child: child ?? const SizedBox.shrink()),
           locale: const Locale('fr'),
-          home: kCaptures || !widget.ouverture ? const Shell() : const Ouverture(child: Shell()),
+          home: kAppliMoniteur ? const MoniteurRacine() : kCaptures || !widget.ouverture ? const Shell() : const Ouverture(child: Shell()),
         ),
       ),
     );

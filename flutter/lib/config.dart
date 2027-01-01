@@ -10,11 +10,14 @@ const bool kDemo = bool.fromEnvironment('DEMO');
 /// Fabrication des captures des fiches Google Play et App Store : sans filigrane.
 const bool kCaptures = bool.fromEnvironment('CAPTURES');
 
+/// Appli séparée « Mondial Moniteur » (--dart-define=MONITEUR=true) : seulement l'espace moniteur, même serveur.
+const bool kAppliMoniteur = bool.fromEnvironment('MONITEUR');
+
 /// Vrai quand l'appli travaille avec un serveur (réel ou simulé).
 const bool kEnLigne = kApiUrl != '' || kDemo;
 
 class App {
-  static const nom = 'Mondial Code';
+  static const nom = kAppliMoniteur ? 'Mondial Moniteur' : 'Mondial Code';
   static const slogan = 'Le code et la conduite, au même endroit';
 
   /// Numéro du service d'aide, au format international sans espaces, par exemple '2250700000000'.

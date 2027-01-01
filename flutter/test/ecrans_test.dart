@@ -31,6 +31,8 @@ import 'package:code_eleves/services/achats.dart';
 import 'dart:async';
 import 'package:code_eleves/screens/offres/acces_store.dart';
 import 'package:code_eleves/widgets/ui.dart';
+import 'package:code_eleves/screens/moniteur/appli_moniteur.dart';
+import 'package:provider/provider.dart';
 
 Future<void> chargerPolices() async {
   for (final famille in ['Inter', 'Outfit']) {
@@ -154,6 +156,24 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Ajouter une leçon'), findsOneWidget);
     await capture('moniteur-calendrier');
+  });
+
+  testWidgets('appli Mondial Moniteur : connexion réservée aux moniteurs, puis ses écrans', (tester) async {
+    final s = await demarrer(tester);
+    await tester.pumpWidget(MultiProvider(
+      providers: [ChangeNotifierProvider.value(value: s), ChangeNotifierProvider.value(value: shell)],
+      child: MaterialApp(theme: theme(), home: const MoniteurRacine()),
+    ));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Mondial Moniteur'), findsOneWidget);
+    await capture('moniteur-connexion');
+    await tester.enterText(find.byType(TextField).at(0), '07 00 00 00 09');
+    await tester.enterText(find.byType(TextField).at(1), 'moniteur2027');
+    await tester.tap(find.text('Se connecter'));
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    expect(find.text('Bonjour Ibrahim'), findsOneWidget);
   });
 
   testWidgets('élève : réserver une leçon avec le numéro du moniteur', (tester) async {
