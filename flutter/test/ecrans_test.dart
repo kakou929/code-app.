@@ -78,6 +78,12 @@ Future<void> toucher(WidgetTester tester, String texte) async {
 
 Future<void> capture(String nom) => expectLater(find.byType(MaterialApp), matchesGoldenFile('captures/$nom.png'));
 
+/// Écrans qui montrent des dates ou des créneaux du jour : comparés seulement quand on le demande
+/// (CAPTURES_DATEES=1 flutter test --update-goldens), sinon ils changeraient chaque jour.
+Future<void> captureDatee(String nom) async {
+  if (Platform.environment['CAPTURES_DATEES'] == '1') await capture(nom);
+}
+
 void main() {
   setUpAll(() async {
     carteSansTuiles = true;
@@ -131,7 +137,7 @@ void main() {
     expect(find.text('Bonjour Ibrahim'), findsOneWidget);
     expect(find.text('Revenus du mois'), findsOneWidget);
     expect(find.text('Demandes à accepter (1)'), findsOneWidget);
-    await capture('moniteur-accueil');
+    await captureDatee('moniteur-accueil');
     await tester.tap(find.text('Accepter').first);
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 400));
@@ -143,19 +149,19 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Profil'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('48210'), findsOneWidget);
-    await capture('moniteur-profil');
+    await captureDatee('moniteur-profil');
     await tester.tap(find.bySemanticsLabel('Élèves'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Awa Traoré'), findsOneWidget);
-    await capture('moniteur-eleves');
+    await captureDatee('moniteur-eleves');
     await tester.tap(find.bySemanticsLabel('Horaires'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Enregistrer mes horaires'), findsOneWidget);
-    await capture('moniteur-horaires');
+    await captureDatee('moniteur-horaires');
     await tester.tap(find.bySemanticsLabel('Calendrier'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Ajouter une leçon'), findsOneWidget);
-    await capture('moniteur-calendrier');
+    await captureDatee('moniteur-calendrier');
   });
 
   testWidgets('appli Mondial Moniteur : connexion réservée aux moniteurs, puis ses écrans', (tester) async {
@@ -166,7 +172,7 @@ void main() {
     ));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Mondial Moniteur'), findsOneWidget);
-    await capture('moniteur-connexion');
+    await captureDatee('moniteur-connexion');
     await tester.enterText(find.byType(TextField).at(0), '07 00 00 00 09');
     await tester.enterText(find.byType(TextField).at(1), 'moniteur2027');
     await tester.tap(find.text('Se connecter'));
@@ -186,13 +192,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Créneaux libres'), findsOneWidget);
     expect(find.text('IK'), findsOneWidget, reason: 'initiales quand il n\'y a pas encore de photo');
-    await capture('eleve-liste-moniteurs');
+    await captureDatee('eleve-liste-moniteurs');
     await tester.tap(find.text('Ibrahim Koné'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     expect(find.text('Ibrahim Koné'), findsOneWidget);
     expect(find.text('Choisissez un créneau'), findsWidgets);
-    await capture('eleve-reserver-moniteur');
+    await captureDatee('eleve-reserver-moniteur');
     final chip = find.byType(CChip).first;
     await tester.ensureVisible(chip);
     await tester.pumpAndSettle();
