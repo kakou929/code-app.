@@ -22,13 +22,18 @@
 ## Vos étapes (dans l'ordre)
 
 1. **Ouvrir un compte Google Play Console** sur play.google.com/console. Il coûte 25 dollars, une seule fois. Choisissez « Organisation » si Mondial Code est une entreprise : Google demande alors un numéro D-U-N-S, et vous évitez le test fermé obligatoire de l'étape 8. Google vérifie votre identité, ce qui peut prendre quelques jours.
-2. **Créer votre clé de publication**, une seule fois, sur un ordinateur (Windows ou Mac). Il faut Java : installez-le depuis adoptium.net (version 17), puis ouvrez l'Invite de commandes (Windows) ou le Terminal (Mac) et tapez :
-   ```
-   keytool -genkeypair -v -keystore mondial-code.jks -alias mondialcode -keyalg RSA -keysize 2048 -validity 10000
-   ```
-   L'ordinateur pose quelques questions (nom, organisation, ville « Abidjan », pays « CI ») puis demande « oui » pour confirmer. Choisissez un mot de passe solide et notez-le. Gardez le fichier `mondial-code.jks` en lieu sûr, en double, et ne l'envoyez à personne. Avec la « signature des applications par Google Play » (activée par défaut), Google peut vous aider si vous perdez cette clé.
+2. **Créer votre clé de publication**, une seule fois. Sans ordinateur, le plus simple est Google Cloud Shell, un terminal gratuit qui s'ouvre dans le navigateur du téléphone avec votre compte Google, sans carte bancaire.
+   - Ouvrez https://shell.cloud.google.com et connectez-vous avec votre compte Google. Acceptez les conditions de Google Cloud si elles s'affichent.
+   - Tapez cette ligne, puis Entrée :
+     ```
+     keytool -genkeypair -v -keystore mondial-code.jks -alias mondialcode -keyalg RSA -keysize 2048 -validity 10000 -storetype PKCS12
+     ```
+   - Choisissez un mot de passe solide (il ne s'affiche pas quand vous tapez), tapez-le deux fois et notez-le sur papier. Répondez aux questions : votre nom, « Mondial Code », ville « Abidjan », pays « CI », puis « oui ».
+   - Gardez une copie du fichier : `cloudshell download mondial-code.jks`. Rangez-le en lieu sûr, en double. Ne l'envoyez à personne.
+   - Préparez le texte pour GitHub : `base64 -w0 mondial-code.jks > cle-texte.txt` puis `cloudshell edit cle-texte.txt`. Le texte s'ouvre : sélectionnez tout et copiez-le.
+   Avec un ordinateur, la même ligne `keytool` marche dans l'Invite de commandes ou le Terminal, après avoir installé Java 17 depuis adoptium.net.
 3. **Ajouter les secrets dans GitHub** : dépôt code-app., Settings, Secrets and variables, Actions, onglet **Secrets**, bouton « New repository secret ».
-   - `ANDROID_KEYSTORE_BASE64` : le fichier `mondial-code.jks` converti en base64 (Mac : `base64 -i mondial-code.jks | pbcopy`, Windows PowerShell : `[Convert]::ToBase64String([IO.File]::ReadAllBytes("mondial-code.jks")) | Set-Clipboard`)
+   - `ANDROID_KEYSTORE_BASE64` : le texte copié depuis `cle-texte.txt` (sur ordinateur : Mac `base64 -i mondial-code.jks | pbcopy`, Windows PowerShell `[Convert]::ToBase64String([IO.File]::ReadAllBytes("mondial-code.jks")) | Set-Clipboard`)
    - `ANDROID_KEYSTORE_MDP` : le mot de passe choisi à l'étape 2
    - `ANDROID_CLE_ALIAS` : `mondialcode`
    - `ANDROID_CLE_MDP` : le mot de passe de la clé, s'il est différent (sinon, inutile)
@@ -44,7 +49,7 @@
 7. **Remplir les déclarations** (menu « Contenu de l'application ») :
    - Politique de confidentialité : l'adresse de la page en ligne (texte prêt dans `../app-store/CONFIDENTIALITE.md`, à compléter et à faire relire)
    - Accès à l'application : un compte élève de test pour les vérificateurs de Google (numéro et mot de passe que vous créez sur le vrai serveur)
-   - Annonces : non
+   - Annonces : oui (la bannière publicitaire des partenaires en haut des rubriques)
    - Classification du contenu : questionnaire IARC, catégorie « Référence, actualités ou éducation », réponses « non » partout, résultat attendu « Tout public »
    - Public cible : 18 ans et plus
    - Sécurité des données : avec `SECURITE_DONNEES.md`
