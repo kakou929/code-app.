@@ -1,4 +1,5 @@
 // Code — l'appli des élèves : code de la route (Côte d'Ivoire), offres des auto-écoles, conduite.
+import 'dart:async';
 import 'config.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -57,6 +58,8 @@ class _CodeAppState extends State<CodeApp> with WidgetsBindingObserver {
       state.reprendreChrono();
       state.rafraichirPaiements().catchError((_) {});
       state.rafraichirAffiches().catchError((_) {});
+      unawaited(state.rafraichirNotifications());
+      unawaited(state.rafraichirMessages());
     } else {
       state.suspendreChrono();
     }

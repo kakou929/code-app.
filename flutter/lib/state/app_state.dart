@@ -336,6 +336,24 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// Relit seulement les notifications (envoyées depuis l'espace admin) et rend les nouvelles non lues.
+  Future<List<NotifEleve>> rafraichirNotifications() async {
+    if (!enLigne || session == null || session!.role != 'eleve') return const [];
+    try {
+      final n = await _appel('GET', '/moi/notifications') as List;
+      final connues = {for (final x in notifications) x.id};
+      final l = [for (final x in n) NotifEleve.fromJson(Map<String, dynamic>.from(x))];
+      final nouvelles = _echangesCharges ? [for (final x in l) if (!connues.contains(x.id) && !x.lu) x] : <NotifEleve>[];
+      final change = l.length != notifications.length || l.where((x) => x.lu).length != notifications.where((x) => x.lu).length || nouvelles.isNotEmpty;
+      notifications = l;
+      _echangesCharges = true;
+      if (change) notifyListeners();
+      return nouvelles;
+    } catch (_) {
+      return const [];
+    }
+  }
+
   Future<void> envoyerMessage(String texte) async {
     final m = MessageEleve.fromJson(Map<String, dynamic>.from(await _appel('POST', '/moi/messages', {'texte': texte})));
     messages = [...messages, m];

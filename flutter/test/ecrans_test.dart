@@ -103,6 +103,26 @@ void main() {
     expect(find.text('1'), findsWidgets);
   });
 
+  testWidgets("notification envoyée depuis l'espace admin : pastille rouge sans redémarrer l'appli", (tester) async {
+    final demo = DemoBackend();
+    final s = await demarrer(tester, backend: demo);
+    await tester.runAsync(() async {
+      await s.inscription(prenom: 'Koffi', nom: 'Yao', telephone: '0755443322', motDePasse: 'essai1234', categorie: 'B');
+      await s.rafraichirEchanges();
+      await s.marquerNotificationsLues();
+    });
+    await tester.pumpAndSettle();
+    expect(s.notificationsNonLues, 0);
+    expect(find.bySemanticsLabel(RegExp(r'^Profil, ')), findsNothing);
+    demo.envoyerNotification(s.session!.utilisateur['id'] as String, 'Examen du code', 'Les inscriptions sont ouvertes.');
+    late List<NotifEleve> nouvelles;
+    await tester.runAsync(() async => nouvelles = await s.rafraichirNotifications());
+    await tester.pumpAndSettle();
+    expect(nouvelles.map((n) => n.titre), ['Examen du code']);
+    expect(s.nonLusIcone, 1);
+    expect(find.bySemanticsLabel('Profil, 1 non lu'), findsOneWidget);
+  });
+
   testWidgets('offre lancée : fenêtre « Nouvelle offre » une seule fois, puis affiche sur l\'accueil', (tester) async {
     final s = await demarrer(tester);
     expect(s.affiches.map((a) => a.titre), ['Permis B à 35 000 F', 'Permis moto : -20 %']);

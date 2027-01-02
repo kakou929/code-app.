@@ -19,6 +19,10 @@ class DemoBackend implements Backend {
   final _messages = <String, List<Map<String, dynamic>>>{};
   final _notifsLues = <String>{};
   final _notifs = <String, List<Map<String, dynamic>>>{};
+
+  /// Simule une notification envoyée depuis l'espace admin à un élève (tests).
+  void envoyerNotification(String eleveId, String titre, String message, {String type = 'general'}) =>
+      _notifs.putIfAbsent(eleveId, () => []).add({'id': _uid(), 'titre': titre, 'message': message, 'type': type, 'creeLe': _now(), 'lu': false});
   int _recus = 0;
   final _enLigne = <String, Map<String, dynamic>>{};
   final _calendriers = <String, Map<String, dynamic>>{};

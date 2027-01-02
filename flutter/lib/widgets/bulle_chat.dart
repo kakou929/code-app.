@@ -7,7 +7,7 @@ import '../nav.dart';
 import '../screens/profil/compte.dart';
 import '../screens/profil/echanges.dart';
 import '../services/rappels.dart';
-import '../services/veille_messages.dart' show afficherNotification;
+import '../services/veille_messages.dart' show afficherNotification, noterVus;
 import '../state/app_state.dart';
 import '../theme.dart';
 import 'icon.dart';
@@ -67,8 +67,8 @@ void ouvrirChat(BuildContext context) {
   }
 }
 
-/// Regarde les nouveaux messages de l'équipe toutes les 15 secondes tant que l'appli est ouverte.
-/// Un nouveau message hors du chat fait sonner une notification et allume la pastille.
+/// Regarde les nouveaux messages de l'équipe et les nouvelles notifications toutes les 15 secondes
+/// tant que l'appli est ouverte. Une nouveauté fait sonner une notification et allume la pastille.
 class VeilleChat extends StatefulWidget {
   const VeilleChat({super.key, required this.child});
   final Widget child;
@@ -87,11 +87,20 @@ class _VeilleChatState extends State<VeilleChat> {
 
   Future<void> _regarder() async {
     final s = context.read<AppState>();
-    if (!s.connecte || s.chatOuvert) return;
+    if (!s.connecte) return;
+    final notifs = await s.rafraichirNotifications();
+    final aSignaler = [for (final n in notifs) if (n.type != 'programme') n];
+    if (aSignaler.isNotEmpty) {
+      final n = aSignaler.first;
+      unawaited(afficherNotification(n.titre, n.message, s.nonLusIcone).catchError((_) {}));
+      unawaited(noterVus(s.storage, [for (final x in aSignaler) 'n:${x.id}']).catchError((_) {}));
+    }
+    if (s.chatOuvert) return;
     final nouveaux = await s.rafraichirMessages();
     if (nouveaux.isNotEmpty) {
       final dernier = nouveaux.last;
-      unawaited(afficherNotification("Nouveau message de l'équipe Mondial Code", dernier.texte, s.messagesNonLus).catchError((_) {}));
+      unawaited(afficherNotification("Nouveau message de l'équipe Mondial Code", dernier.texte, s.nonLusIcone).catchError((_) {}));
+      unawaited(noterVus(s.storage, [for (final x in nouveaux) 'm:${x.id}']).catchError((_) {}));
     }
   }
 

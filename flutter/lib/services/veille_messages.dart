@@ -109,6 +109,15 @@ Future<int> verifierNouveautes({required Backend backend, required Storage stora
   return enregistre == null ? 0 : neufs.length;
 }
 
+/// Note des nouveautés déjà signalées par l'appli ouverte, pour que la vérification en arrière-plan
+/// ne les signale pas une deuxième fois (ids « m:… » pour les messages, « n:… » pour les notifications).
+Future<void> noterVus(Storage storage, Iterable<String> ids) async {
+  final enregistre = storage.lire<List<dynamic>>(_cleVus);
+  if (enregistre == null) return;
+  final tous = {...enregistre.map((e) => '$e'), ...ids}.toList();
+  await storage.ecrire(_cleVus, tous.length > 300 ? tous.sublist(tous.length - 300) : tous);
+}
+
 /// Notification Android : son léger par défaut du téléphone, pastille sur l'icône avec le nombre.
 Future<void> afficherNotification(String titre, String texte, int nombre) async {
   final plugin = FlutterLocalNotificationsPlugin();
