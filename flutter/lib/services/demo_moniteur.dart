@@ -45,7 +45,15 @@ class DemoMoniteur {
     return {'moyenne': a.isEmpty ? null : (a.fold<int>(0, (s, l) => s + (l['avis']['note'] as int)) / a.length * 10).round() / 10, 'nombre': a.length, 'derniers': [for (final l in a.reversed.take(5)) l['avis']]};
   }
 
-  bool _occupe(String date, String heure, [String? sauf]) => _lecons.any((l) => l['id'] != sauf && l['date'] == date && l['heure'] == heure && ['demandee', 'acceptee'].contains(l['statut']));
+  bool _occupe(String date, String heure, [String? sauf]) => _lecons.any((l) => l['id'] != sauf && l['date'] == date && l['heure'] == heure && ['a_valider', 'demandee', 'acceptee'].contains(l['statut']));
+
+  /// Aperçu : une demande « à valider » passe chez le moniteur au bout de 8 secondes, comme si l'auto-école l'avait validée.
+  void _validerAncien() {
+    final t = DateTime.now().millisecondsSinceEpoch;
+    for (final l in _lecons) {
+      if (l['statut'] == 'a_valider' && t - ((l['creeLe'] as int?) ?? 0) > 8000) l['statut'] = 'demandee';
+    }
+  }
 
   List<JMon> _creneaux() {
     final out = <JMon>[];
@@ -72,6 +80,7 @@ class DemoMoniteur {
   Object? traiter(String method, String path, JMon b, JMon? me) {
     final seg = path.split('/');
     if (seg.length < 2) return null;
+    _validerAncien();
     if (path.startsWith('/moniteur/') || path == '/moniteur') {
       if (me?['role'] != 'moniteur') throw const ApiError('Réservé aux moniteurs.', 403);
       final aujourdHui = isoDuJour(DateTime.now());
@@ -84,7 +93,7 @@ class DemoMoniteur {
             ..addAll([for (final p in b['disponibilites'] as List) Map<String, dynamic>.from(p as Map)]);
           return {'disponibilites': _dispo};
         case 'GET /moniteur/lecons':
-          return [for (final l in _lecons) _vue(l)]..sort((a, c) => '${a['date']}${a['heure']}'.compareTo('${c['date']}${c['heure']}'));
+          return [for (final l in _lecons.where((l) => l['statut'] != 'a_valider')) _vue(l)]..sort((a, c) => '${a['date']}${a['heure']}'.compareTo('${c['date']}${c['heure']}'));
         case 'GET /moniteur/resume':
           final mois = aujourdHui.substring(0, 7);
           final faites = _lecons.where((l) => l['statut'] == 'faite' && '${l['date']}'.startsWith(mois));
@@ -116,7 +125,7 @@ class DemoMoniteur {
           _notifier('${l['eleveId']}', 'Leçon de conduite', 'Votre leçon du ${l['date']} à ${l['heure']} : ${l['statut']}.');
           return _vue(l);
         case 'GET /moniteur/eleves':
-          final ids = {for (final l in _lecons) '${l['eleveId']}'};
+          final ids = {for (final l in _lecons.where((l) => l['statut'] != 'a_valider')) '${l['eleveId']}'};
           return [
             for (final id in ids)
               if (_eleves[id] != null)
@@ -160,13 +169,14 @@ class DemoMoniteur {
       if (method == 'POST' && path == '/moi/lecons') {
         if (b['numero'] != numero) throw const ApiError('Aucun moniteur avec ce numéro.', 404);
         if (!_creneaux().any((c) => c['date'] == b['date'] && (c['heures'] as List).contains(b['heure']))) throw const ApiError('Ce créneau n\'est plus libre. Choisissez-en un autre.', 409);
-        final l = {'id': _uid(), 'eleveId': id, 'date': b['date'], 'heure': b['heure'], 'duree': 60, 'statut': 'demandee', 'lieu': b['lieu'] ?? '', 'prix': 5000};
+        // Comme sur le serveur : la demande attend l'auto-école. Dans l'aperçu, elle est validée au bout de 8 secondes.
+        final l = {'id': _uid(), 'eleveId': id, 'date': b['date'], 'heure': b['heure'], 'duree': 60, 'statut': 'a_valider', 'lieu': b['lieu'] ?? '', 'prix': 5000, 'creeLe': DateTime.now().millisecondsSinceEpoch};
         _lecons.add(l);
         return _vueEleve(l);
       }
       final l = _lecons.where((x) => x['id'] == seg[3] && x['eleveId'] == id).firstOrNull ?? (throw const ApiError('Leçon introuvable.', 404));
       if (seg.length > 4 && seg[4] == 'annuler') {
-        if (!['demandee', 'acceptee'].contains(l['statut'])) throw const ApiError('Cette leçon ne peut plus être annulée.', 409);
+        if (!['a_valider', 'demandee', 'acceptee'].contains(l['statut'])) throw const ApiError('Cette leçon ne peut plus être annulée.', 409);
         l['statut'] = 'annulee';
         return _vueEleve(l);
       }

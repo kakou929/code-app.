@@ -8,7 +8,10 @@ import { notifierEleve, DOMAINES_NOTE, LIBELLES } from './suivi.js';
 
 const HEURE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DOCUMENTS = ['permis', 'carte', 'identite'];
-const STATUTS = ['demandee', 'acceptee', 'refusee', 'annulee', 'faite'];
+// « a_valider » : demandée par l'élève, en attente de l'espace admin. Le moniteur ne la voit pas encore.
+const STATUTS = ['a_valider', 'demandee', 'acceptee', 'refusee', 'annulee', 'faite'];
+/** Vrai pour une leçon que le moniteur ne doit pas voir : pas encore validée, ou refusée par l'admin. */
+const cacheeAuMoniteur = (l) => l.statut === 'a_valider' || (l.statut === 'refusee' && l.refuseePar === 'admin');
 const minutes = (h) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
 const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 /** Jour de la semaine d'une date AAAA-MM-JJ : 1 = lundi … 7 = dimanche. */
@@ -38,7 +41,7 @@ export function installerEspaceMoniteur(app, { store, db, now, journal, tel, pro
   const prixLecon = () => Number(db().config?.prixLecon ?? 5000);
   const avisDe = (id) => { const l = (db().lecons ?? []).filter((x) => x.moniteurId === id && x.avis); return { moyenne: l.length ? Math.round((l.reduce((s, x) => s + x.avis.note, 0) / l.length) * 10) / 10 : null, nombre: l.length, derniers: l.slice(-5).reverse().map((x) => ({ note: x.avis.note, texte: x.avis.texte ?? '', le: x.avis.le })) }; };
   const nomEleve = (id) => { const u = db().utilisateurs.find((x) => x.id === id); return u ? `${u.prenom} ${u.nom}` : 'Élève'; };
-  const occupe = (moniteurId, date, exceptId = null) => (db().lecons ?? []).filter((l) => l.moniteurId === moniteurId && l.date === date && l.id !== exceptId && ['demandee', 'acceptee'].includes(l.statut));
+  const occupe = (moniteurId, date, exceptId = null) => (db().lecons ?? []).filter((l) => l.moniteurId === moniteurId && l.date === date && l.id !== exceptId && ['a_valider', 'demandee', 'acceptee'].includes(l.statut));
   const chevauche = (moniteurId, date, heure, duree, exceptId = null) => occupe(moniteurId, date, exceptId).some((l) => minutes(heure) < minutes(l.heure) + l.duree && minutes(l.heure) < minutes(heure) + duree);
 
   /** Numéro de moniteur à 5 chiffres, unique : l'élève le tape pour réserver. */
@@ -79,7 +82,7 @@ export function installerEspaceMoniteur(app, { store, db, now, journal, tel, pro
   const vueLecon = (l) => ({ ...l, eleve: nomEleve(l.eleveId), eleveTelephone: db().utilisateurs.find((u) => u.id === l.eleveId)?.telephone ?? null });
   const vueLeconEleve = (l) => {
     const m = (db().moniteurs ?? []).find((x) => x.id === l.moniteurId);
-    return { id: l.id, date: l.date, heure: l.heure, duree: l.duree, statut: l.statut, lieu: l.lieu ?? '', prix: l.prix, avis: l.avis ?? null, commentaire: l.commentaire ?? '', moniteur: m ? { prenom: m.prenom, nom: m.nom, numero: m.numero, telephone: m.telephone ?? null } : null, autoEcole: m ? ecoleDe(m)?.nom ?? '' : '' };
+    return { id: l.id, date: l.date, heure: l.heure, duree: l.duree, statut: l.statut, lieu: l.lieu ?? '', prix: l.prix, avis: l.avis ?? null, commentaire: l.commentaire ?? '', motif: l.refuseePar === 'admin' ? (l.motif ?? '') : '', moniteur: m ? { prenom: m.prenom, nom: m.nom, numero: m.numero, telephone: m.telephone ?? null } : null, autoEcole: m ? ecoleDe(m)?.nom ?? '' : '' };
   };
 
   // ——— Espace admin : compte du moniteur, documents, numéro ———
@@ -152,11 +155,11 @@ export function installerEspaceMoniteur(app, { store, db, now, journal, tel, pro
   app.get('/api/moniteur/lecons', moniteur, (req, res) => {
     const m = sonMoniteur(req, res); if (!m) return;
     const depuis = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.depuis ?? '')) ? String(req.query.depuis) : plusJours(now().slice(0, 10), -31);
-    res.json((db().lecons ?? []).filter((l) => l.moniteurId === m.id && (l.date >= depuis || l.statut === 'demandee')).sort((a, b) => (a.date + a.heure).localeCompare(b.date + b.heure)).map(vueLecon));
+    res.json((db().lecons ?? []).filter((l) => l.moniteurId === m.id && !cacheeAuMoniteur(l) && (l.date >= depuis || l.statut === 'demandee')).sort((a, b) => (a.date + a.heure).localeCompare(b.date + b.heure)).map(vueLecon));
   });
   app.get('/api/moniteur/resume', moniteur, (req, res) => {
     const m = sonMoniteur(req, res); if (!m) return;
-    const l = (db().lecons ?? []).filter((x) => x.moniteurId === m.id);
+    const l = (db().lecons ?? []).filter((x) => x.moniteurId === m.id && !cacheeAuMoniteur(x));
     const jour = now().slice(0, 10), mois = jour.slice(0, 7);
     const faitesMois = l.filter((x) => x.statut === 'faite' && x.date.startsWith(mois));
     res.json({
@@ -211,7 +214,7 @@ export function installerEspaceMoniteur(app, { store, db, now, journal, tel, pro
   });
   app.get('/api/moniteur/eleves', moniteur, (req, res) => {
     const m = sonMoniteur(req, res); if (!m) return;
-    const siennes = (db().lecons ?? []).filter((l) => l.moniteurId === m.id && l.statut !== 'refusee');
+    const siennes = (db().lecons ?? []).filter((l) => l.moniteurId === m.id && l.statut !== 'refusee' && !cacheeAuMoniteur(l));
     const ids = [...new Set(siennes.map((l) => l.eleveId))];
     res.json(ids.map((id) => db().utilisateurs.find((u) => u.id === id && u.role === 'eleve')).filter(Boolean).map((u) => {
       const r = db().progressions[u.id]?.resume ?? null;
@@ -220,7 +223,7 @@ export function installerEspaceMoniteur(app, { store, db, now, journal, tel, pro
       return { id: u.id, prenom: u.prenom, nom: u.nom, telephone: u.telephone, categorie: u.categorie ?? 'B', preparation: r?.preparation ?? null, examens: r?.examens ?? 0, leconsFaites: l.filter((x) => x.statut === 'faite').length, prochaine: l.filter((x) => x.statut === 'acceptee' && x.date >= now().slice(0, 10)).sort((a, b) => (a.date + a.heure).localeCompare(b.date + b.heure))[0] ?? null, pret: !!u.pretExamen, commentaires: notes.slice(0, 5).map((n) => ({ note: n.note, domaine: n.domaine, commentaire: n.commentaire, le: n.le })) };
     }));
   });
-  const monEleve = (m, id) => (db().lecons ?? []).some((l) => l.moniteurId === m.id && l.eleveId === id && l.statut !== 'refusee') ? db().utilisateurs.find((u) => u.id === id && u.role === 'eleve') : null;
+  const monEleve = (m, id) => (db().lecons ?? []).some((l) => l.moniteurId === m.id && l.eleveId === id && l.statut !== 'refusee' && !cacheeAuMoniteur(l)) ? db().utilisateurs.find((u) => u.id === id && u.role === 'eleve') : null;
   app.post('/api/moniteur/eleves/:id/commentaire', moniteur, async (req, res) => {
     const m = sonMoniteur(req, res); if (!m) return;
     const b = validate(req.body, { commentaire: rules.text(500), domaine: rules.oneOf(DOMAINES_NOTE, { required: false }), note: (v) => (v === undefined || v === null || (typeof v === 'number' && v >= 0 && v <= 20 && Math.round(v * 2) === v * 2) ? null : 'entre 0 et 20') });
@@ -244,6 +247,89 @@ export function installerEspaceMoniteur(app, { store, db, now, journal, tel, pro
       if (b.pret) notifierEleve(data, now, u.id, 'Prêt pour l\'examen', `${m.prenom} ${m.nom} vous juge prêt pour l'examen de conduite. Bravo !`, 'examen');
     });
     res.json({ pret: b.pret });
+  });
+
+  // ——— Espace admin : chaque leçon demandée par un élève passe par l'admin avant d'arriver chez le moniteur ———
+  const vueLeconAdmin = (l) => {
+    const m = (db().moniteurs ?? []).find((x) => x.id === l.moniteurId);
+    const u = db().utilisateurs.find((x) => x.id === l.eleveId);
+    return {
+      id: l.id, date: l.date, heure: l.heure, duree: l.duree, lieu: l.lieu ?? '', prix: l.prix, statut: l.statut, par: l.par ?? 'eleve', creeLe: l.creeLe,
+      refuseePar: l.refuseePar ?? null, motif: l.motif ?? '', valideePar: l.valideeParNom ?? null, valideeLe: l.valideeLe ?? null,
+      commentaire: l.commentaire ?? '', avis: l.avis ?? null, annuleePar: l.annuleePar ?? null,
+      eleve: u ? { id: u.id, prenom: u.prenom, nom: u.nom, telephone: u.telephone } : null,
+      moniteur: m ? { id: m.id, prenom: m.prenom, nom: m.nom, numero: m.numero, telephone: m.telephone ?? null } : null,
+      autoEcole: m ? ecoleDe(m)?.nom ?? '' : '',
+    };
+  };
+  const lecon = (req) => { const e = monEcole(req); return (db().lecons ?? []).find((x) => x.id === req.params.id && (!e || x.autoEcoleId === e)); };
+  app.get('/api/gestion/lecons', admin, (req, res) => {
+    const e = monEcole(req);
+    res.json((db().lecons ?? []).filter((l) => !e || l.autoEcoleId === e)
+      .sort((a, b) => (a.statut === 'a_valider' ? 0 : 1) - (b.statut === 'a_valider' ? 0 : 1) || (b.creeLe ?? '').localeCompare(a.creeLe ?? ''))
+      .slice(0, 500).map(vueLeconAdmin));
+  });
+  app.post('/api/gestion/lecons/:id/valider', admin, async (req, res) => {
+    const b = validate(req.body ?? {}, { moniteurId: rules.text(60, { required: false }) });
+    const l0 = lecon(req);
+    if (!l0) return res.status(404).json({ erreur: 'Leçon introuvable.' });
+    if (l0.statut !== 'a_valider') return res.status(409).json({ erreur: 'Cette leçon a déjà été traitée.' });
+    const e = monEcole(req);
+    const m = (db().moniteurs ?? []).find((x) => x.id === (b.moniteurId || l0.moniteurId) && x.actif !== false && (!e || x.autoEcoleId === e));
+    if (!m) return res.status(409).json({ erreur: 'Ce moniteur est introuvable ou désactivé.' });
+    if (occupe(m.id, l0.date, l0.id).some((x) => x.heure === l0.heure && x.statut !== 'a_valider')) return res.status(409).json({ erreur: `${m.prenom} ${m.nom} a déjà une leçon à cette heure. Choisissez un autre moniteur.` });
+    const par = db().utilisateurs.find((u) => u.id === req.user.id);
+    const l = await store.update((data) => {
+      const x = data.lecons.find((y) => y.id === l0.id);
+      const change = x.moniteurId !== m.id;
+      x.moniteurId = m.id; x.autoEcoleId = m.autoEcoleId; x.statut = 'demandee'; x.valideeLe = now(); x.valideeParNom = par ? `${par.prenom ?? ''} ${par.nom ?? ''}`.trim() : ''; x.majLe = now();
+      notifierEleve(data, now, x.eleveId, 'Demande de leçon validée', `L'auto-école a validé votre leçon du ${dateFr(x.date)} à ${x.heure}${change ? ` avec ${m.prenom} ${m.nom}` : ''}. Le moniteur va la confirmer.`, 'rappel');
+      journal(data, req, `leçon validée et transmise à ${m.prenom} ${m.nom}`, x.id);
+      return x;
+    });
+    res.json(vueLeconAdmin(l));
+  });
+  app.post('/api/gestion/lecons/:id/refuser', admin, async (req, res) => {
+    const b = validate(req.body ?? {}, { motif: rules.text(300, { required: false }) });
+    const l0 = lecon(req);
+    if (!l0) return res.status(404).json({ erreur: 'Leçon introuvable.' });
+    if (!['a_valider', 'demandee', 'acceptee'].includes(l0.statut)) return res.status(409).json({ erreur: 'Cette leçon ne peut plus être refusée.' });
+    const l = await store.update((data) => {
+      const x = data.lecons.find((y) => y.id === l0.id);
+      const avantValidation = x.statut === 'a_valider';
+      x.statut = 'refusee'; x.refuseePar = 'admin'; x.motif = b.motif ?? ''; x.majLe = now();
+      notifierEleve(data, now, x.eleveId, 'Demande de leçon refusée', `L'auto-école ne peut pas confirmer votre leçon du ${dateFr(x.date)} à ${x.heure}.${b.motif ? ` ${b.motif}` : ''} Choisissez un autre créneau.`, 'rappel');
+      if (!avantValidation) x.refuseeApresValidation = true;
+      journal(data, req, 'leçon refusée par l\'auto-école', x.id);
+      return x;
+    });
+    res.json(vueLeconAdmin(l));
+  });
+
+  // Tous les échanges de la plateforme, pour l'espace admin : messages élèves et équipe, commentaires
+  // des moniteurs, avis des élèves sur les leçons, commentaires de fin de leçon.
+  app.get('/api/gestion/echanges', admin, (req, res) => {
+    const e = monEcole(req);
+    const eleveVisible = (id) => { const u = db().utilisateurs.find((x) => x.id === id); return u && (!e || u.autoEcoleId === e) ? u : null; };
+    const nomM = (id) => { const m = (db().moniteurs ?? []).find((x) => x.id === id); return m ? `${m.prenom} ${m.nom}` : 'Moniteur'; };
+    const out = [];
+    for (const m of db().messages ?? []) {
+      const u = eleveVisible(m.eleveId); if (!u) continue;
+      out.push({ id: `m-${m.id}`, type: 'message', le: m.creeLe, de: m.de === 'eleve' ? `${u.prenom} ${u.nom}` : (m.parNom ?? 'Équipe Mondial Code'), vers: m.de === 'eleve' ? 'Équipe Mondial Code' : `${u.prenom} ${u.nom}`, texte: m.texte, eleveId: u.id });
+    }
+    for (const n of db().notes ?? []) {
+      if (!n.moniteurId) continue;
+      const u = eleveVisible(n.eleveId); if (!u) continue;
+      out.push({ id: `n-${n.id}`, type: 'commentaire', le: n.le, de: n.parNom ?? nomM(n.moniteurId), vers: `${u.prenom} ${u.nom}`, texte: `${typeof n.note === 'number' ? `${n.note}/20 · ` : ''}${n.commentaire}`, eleveId: u.id });
+    }
+    for (const l of db().lecons ?? []) {
+      if (e && l.autoEcoleId !== e) continue;
+      const u = db().utilisateurs.find((x) => x.id === l.eleveId); const nomE = u ? `${u.prenom} ${u.nom}` : 'Élève';
+      out.push({ id: `r-${l.id}`, type: 'reservation', le: l.creeLe, de: l.par === 'moniteur' ? nomM(l.moniteurId) : nomE, vers: l.par === 'moniteur' ? nomE : nomM(l.moniteurId), texte: `Leçon du ${dateFr(l.date)} à ${l.heure}${l.lieu ? `, ${l.lieu}` : ''} (${({ a_valider: 'à valider', demandee: 'chez le moniteur', acceptee: 'confirmée', refusee: 'refusée', annulee: 'annulée', faite: 'faite' })[l.statut] ?? l.statut})`, eleveId: l.eleveId });
+      if (l.commentaire) out.push({ id: `c-${l.id}`, type: 'commentaire', le: l.faiteLe ?? l.majLe ?? l.creeLe, de: nomM(l.moniteurId), vers: nomE, texte: `Fin de leçon du ${dateFr(l.date)} : ${l.commentaire}`, eleveId: l.eleveId });
+      if (l.avis) out.push({ id: `a-${l.id}`, type: 'avis', le: l.avis.le, de: nomE, vers: nomM(l.moniteurId), texte: `${'★'.repeat(l.avis.note)}${l.avis.texte ? ` ${l.avis.texte}` : ''}`, eleveId: l.eleveId });
+    }
+    res.json(out.filter((x) => x.le).sort((a, b) => b.le.localeCompare(a.le)).slice(0, 1000));
   });
 
   // ——— Élève : liste des moniteurs avec photo, et réservation avec leur numéro ———
@@ -271,12 +357,12 @@ export function installerEspaceMoniteur(app, { store, db, now, journal, tel, pro
     const m = (db().moniteurs ?? []).find((x) => x.numero === String(b.numero).replace(/\D/g, '') && x.actif !== false);
     if (!m) return res.status(404).json({ erreur: 'Aucun moniteur avec ce numéro.' });
     if (!creneaux(m).some((c) => c.date === b.date && c.heures.includes(b.heure))) return res.status(409).json({ erreur: 'Ce créneau n\'est plus libre. Choisissez-en un autre.' });
-    const enAttente = (db().lecons ?? []).filter((l) => l.eleveId === req.user.id && l.statut === 'demandee').length;
-    if (enAttente >= 5) return res.status(429).json({ erreur: 'Vous avez déjà 5 demandes en attente. Attendez la réponse du moniteur.' });
+    const enAttente = (db().lecons ?? []).filter((l) => l.eleveId === req.user.id && ['a_valider', 'demandee'].includes(l.statut)).length;
+    if (enAttente >= 5) return res.status(429).json({ erreur: 'Vous avez déjà 5 demandes en attente. Attendez la réponse de l\'auto-école.' });
     const l = await store.update((data) => {
-      const x = { id: randomUUID(), moniteurId: m.id, eleveId: req.user.id, autoEcoleId: m.autoEcoleId, date: b.date, heure: b.heure, duree: 60, lieu: b.lieu ?? '', prix: prixLecon(), statut: 'demandee', par: 'eleve', creeLe: now() };
+      const x = { id: randomUUID(), moniteurId: m.id, eleveId: req.user.id, autoEcoleId: m.autoEcoleId, date: b.date, heure: b.heure, duree: 60, lieu: b.lieu ?? '', prix: prixLecon(), statut: 'a_valider', par: 'eleve', creeLe: now() };
       (data.lecons ??= []).push(x);
-      journal(data, req, `leçon demandée à ${m.prenom} ${m.nom}`, x.id);
+      journal(data, req, `leçon demandée à ${m.prenom} ${m.nom} (à valider par l'auto-école)`, x.id);
       return x;
     });
     res.status(201).json(vueLeconEleve(l));
@@ -284,7 +370,7 @@ export function installerEspaceMoniteur(app, { store, db, now, journal, tel, pro
   app.post('/api/moi/lecons/:id/annuler', eleve, async (req, res) => {
     const l0 = (db().lecons ?? []).find((x) => x.id === req.params.id && x.eleveId === req.user.id);
     if (!l0) return res.status(404).json({ erreur: 'Leçon introuvable.' });
-    if (!['demandee', 'acceptee'].includes(l0.statut)) return res.status(409).json({ erreur: 'Cette leçon ne peut plus être annulée.' });
+    if (!['a_valider', 'demandee', 'acceptee'].includes(l0.statut)) return res.status(409).json({ erreur: 'Cette leçon ne peut plus être annulée.' });
     const l = await store.update((data) => { const x = data.lecons.find((y) => y.id === l0.id); x.statut = 'annulee'; x.annuleePar = 'eleve'; x.majLe = now(); return x; });
     res.json(vueLeconEleve(l));
   });

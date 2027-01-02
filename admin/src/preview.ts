@@ -89,6 +89,11 @@ const db = {
     { id: 'at1', numero: `MC-ATT-${new Date().getFullYear()}-00001`, eleveId: 'e4', categorie: 'B', heures: 20, lecons: 14, mention: '', autoEcoleId: 'lagune', delivreLe: ilYa(24 * 4), par: 'u-admin' },
   ] as Any[],
   compteurAttestations: 1,
+  lecons: [
+    { id: 'lec1', moniteurId: 'mon1', eleveId: 'e0', autoEcoleId: 'lagune', date: jour(2), heure: '09:00', duree: 60, lieu: 'Cocody, pharmacie du carrefour', prix: 5000, statut: 'a_valider', par: 'eleve', creeLe: ilYa(1) },
+    { id: 'lec2', moniteurId: 'mon2', eleveId: 'e1', autoEcoleId: 'lagune', date: jour(3), heure: '10:00', duree: 60, lieu: 'Angré, devant la station', prix: 5000, statut: 'a_valider', par: 'eleve', creeLe: ilYa(3) },
+    { id: 'lec3', moniteurId: 'mon1', eleveId: 'e4', autoEcoleId: 'lagune', date: jour(-2), heure: '08:00', duree: 60, lieu: 'Riviera 2', prix: 5000, statut: 'faite', par: 'eleve', creeLe: ilYa(24 * 4), valideeParNom: 'Admin Démo', commentaire: 'Bons rétroviseurs, travailler les créneaux.', avis: { note: 5, texte: 'Très patient', le: ilYa(24) }, faiteLe: ilYa(30) },
+  ] as Any[],
   moniteurs: [
     { id: 'mon1', prenom: 'Moniteur', nom: 'Exemple 1', telephone: '0700000009', autoEcoleId: 'lagune', categories: ['B'], actif: true },
     { id: 'mon2', prenom: 'Monitrice', nom: 'Exemple 2', telephone: '', autoEcoleId: 'lagune', categories: ['A', 'B'], actif: true },
@@ -260,7 +265,7 @@ export function previewApi(path: string, method: string, b: B, token: string | n
         preparationMoyenne: rs.length ? Math.round(rs.reduce((s, r) => s + r.preparation, 0) / rs.length) : null, prets: rs.filter((r) => r.preparation >= 85).length,
         autoEcoles: e ? 1 : db.ecoles.filter((a) => a.actif !== false).length, equipe: e ? null : db.users.filter((x) => x.role !== 'eleve' && x.actif !== false).length,
         tempsMoyenMinutes: rs.length ? Math.round(rs.reduce((s, r) => s + (r.tempsMinutes ?? 0), 0) / rs.length) : null, examensPasses: rs.reduce((s, r) => s + (r.examens ?? 0), 0),
-        examens7Jours: el.reduce((s, x) => { const c = etatCal(calendriers[x.id]); return s + [c.joursAvantCode, c.joursAvantConduite].filter((j: number | null) => j != null && j >= 0 && j <= 7).length }, 0), alertesNonLues: alertes.filter((x) => !x.lue).length,
+        examens7Jours: el.reduce((s, x) => { const c = etatCal(calendriers[x.id]); return s + [c.joursAvantCode, c.joursAvantConduite].filter((j: number | null) => j != null && j >= 0 && j <= 7).length }, 0), alertesNonLues: alertes.filter((x) => !x.lue).length, leconsAValider: db.lecons.filter((l) => l.statut === 'a_valider').length,
         paiementsEnAttente: e ? null : db.commandes.filter((c) => vue(c).statut === 'en_attente').length, encaisse: e ? null : db.commandes.reduce((s, c) => s + vue(c).paye, 0),
         promoARappeler: e ? null : db.inscriptionsPromo.filter((i: Any) => i.statut === 'a_rappeler').length,
         messagesNonLus: db.messages.filter((m) => m.de === 'eleve' && !m.lu && el.some((x) => x.id === m.eleveId)).length,
@@ -551,6 +556,37 @@ export function previewApi(path: string, method: string, b: B, token: string | n
       if (id) { const x = liste.find((y) => y.id === id && (!e || y.autoEcoleId === e)) ?? fail(404, 'Introuvable.'); Object.assign(x, b); return x }
       const x = { id: uid(), ...b, actif: b?.actif ?? true }
       liste.push(x); journal(u.id, `${res === 'moniteurs' ? 'moniteur' : 'véhicule'} ajouté`, x.id); return x
+    }
+    case 'GET /gestion/lecons': {
+      const u = role('admin', 'gestionnaire', 'ecole'); const e = ecoleDe(u)
+      return db.lecons.filter((l) => !e || l.autoEcoleId === e).sort((a, c) => (a.statut === 'a_valider' ? 0 : 1) - (c.statut === 'a_valider' ? 0 : 1) || c.creeLe.localeCompare(a.creeLe)).map((l) => {
+        const m = db.moniteurs.find((x) => x.id === l.moniteurId); const el = db.users.find((x) => x.id === l.eleveId)
+        return { ...l, refuseePar: l.refuseePar ?? null, motif: l.motif ?? '', valideePar: l.valideeParNom ?? null, valideeLe: l.valideeLe ?? null, commentaire: l.commentaire ?? '', avis: l.avis ?? null, annuleePar: null,
+          eleve: el ? { id: el.id, prenom: el.prenom, nom: el.nom, telephone: el.telephone } : null, moniteur: m ? { id: m.id, prenom: m.prenom, nom: m.nom, numero: '48210', telephone: m.telephone || null } : null, autoEcole: db.ecoles.find((a) => a.id === l.autoEcoleId)?.nom ?? '' }
+      })
+    }
+    case 'POST /gestion/lecons/:id/valider': {
+      const u = role('admin', 'gestionnaire', 'ecole'); const l = db.lecons.find((x) => x.id === id) ?? fail(404, 'Leçon introuvable.')
+      if (l.statut !== 'a_valider') fail(409, 'Cette leçon a déjà été traitée.')
+      if (b?.moniteurId) l.moniteurId = b.moniteurId
+      l.statut = 'demandee'; l.valideeParNom = `${u.prenom} ${u.nom}`; l.valideeLe = now(); journal(u.id, 'leçon validée', l.id); return l
+    }
+    case 'POST /gestion/lecons/:id/refuser': {
+      const u = role('admin', 'gestionnaire', 'ecole'); const l = db.lecons.find((x) => x.id === id) ?? fail(404, 'Leçon introuvable.')
+      l.statut = 'refusee'; l.refuseePar = 'admin'; l.motif = b?.motif ?? ''; journal(u.id, 'leçon refusée', l.id); return l
+    }
+    case 'GET /gestion/echanges': {
+      const u = role('admin', 'gestionnaire', 'ecole'); const e = ecoleDe(u)
+      const el = new Map(db.users.filter((x) => x.role === 'eleve' && (!e || x.autoEcoleId === e)).map((x) => [x.id, `${x.prenom} ${x.nom}`]))
+      const nomM = (id: string) => { const m = db.moniteurs.find((x) => x.id === id); return m ? `${m.prenom} ${m.nom}` : 'Moniteur' }
+      const out: Any[] = []
+      for (const m of db.messages) if (el.has(m.eleveId)) out.push({ id: `m-${m.id}`, type: 'message', le: m.creeLe, de: m.de === 'eleve' ? el.get(m.eleveId) : 'Équipe Mondial Code', vers: m.de === 'eleve' ? 'Équipe Mondial Code' : el.get(m.eleveId), texte: m.texte, eleveId: m.eleveId })
+      for (const l of db.lecons) if (el.has(l.eleveId)) {
+        out.push({ id: `r-${l.id}`, type: 'reservation', le: l.creeLe, de: el.get(l.eleveId), vers: nomM(l.moniteurId), texte: `Leçon du ${l.date.slice(8, 10)}/${l.date.slice(5, 7)} à ${l.heure}, ${l.lieu} (${(({ a_valider: 'à valider', demandee: 'chez le moniteur', acceptee: 'confirmée', refusee: 'refusée', annulee: 'annulée', faite: 'faite' }) as Record<string, string>)[l.statut] ?? l.statut})`, eleveId: l.eleveId })
+        if (l.commentaire) out.push({ id: `c-${l.id}`, type: 'commentaire', le: l.faiteLe, de: nomM(l.moniteurId), vers: el.get(l.eleveId), texte: l.commentaire, eleveId: l.eleveId })
+        if (l.avis) out.push({ id: `a-${l.id}`, type: 'avis', le: l.avis.le, de: el.get(l.eleveId), vers: nomM(l.moniteurId), texte: `${'★'.repeat(l.avis.note)} ${l.avis.texte ?? ''}`, eleveId: l.eleveId })
+      }
+      return out.sort((a, c) => c.le.localeCompare(a.le))
     }
     case 'GET /gestion/notes': {
       const u = role('admin', 'gestionnaire', 'support', 'ecole'); const e = ecoleDe(u)

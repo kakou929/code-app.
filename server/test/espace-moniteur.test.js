@@ -62,9 +62,23 @@ test('moniteur : compte, numéro, disponibilités, réservation par numéro, le�
   assert.deepEqual(heures, ['08:00', '09:00', '10:00', '11:00']);
   const d = await request(app).post('/api/moi/lecons').set(el).send({ numero: fiche.numero, date, heure: '09:00', lieu: 'Cocody, pharmacie du carrefour' });
   assert.equal(d.status, 201);
-  assert.equal(d.body.statut, 'demandee');
+  assert.equal(d.body.statut, 'a_valider', "la demande attend d'abord l'espace admin");
   assert.equal((await request(app).post('/api/moi/lecons').set(el).send({ numero: fiche.numero, date, heure: '09:00' })).status, 409, 'créneau déjà pris');
   assert.ok(!(await request(app).get(`/api/moniteurs/numero/${fiche.numero}`).set(el)).body.creneaux.find((x) => x.date === date).heures.includes('09:00'));
+
+  // Le moniteur ne voit rien tant que l'admin n'a pas validé.
+  assert.equal((await request(app).get('/api/moniteur/resume').set(mo)).body.demandes.length, 0);
+  assert.equal((await request(app).get('/api/moniteur/lecons').set(mo)).body.length, 0);
+  assert.equal((await request(app).get('/api/gestion/resume').set(adm)).body.leconsAValider, 1);
+  const aValider = (await request(app).get('/api/gestion/lecons').set(adm)).body;
+  assert.equal(aValider[0].statut, 'a_valider');
+  assert.equal(aValider[0].eleve.prenom, 'Awa');
+  assert.equal((await request(app).post(`/api/gestion/lecons/${d.body.id}/valider`).set(el)).status, 403, 'un élève ne valide pas');
+  const val = await request(app).post(`/api/gestion/lecons/${d.body.id}/valider`).set(adm).send({});
+  assert.equal(val.status, 200);
+  assert.equal(val.body.statut, 'demandee');
+  assert.ok(store.data.notifications.some((n) => n.eleveId === eleveId && n.titre === 'Demande de leçon validée'));
+  assert.equal((await request(app).post(`/api/gestion/lecons/${d.body.id}/valider`).set(adm).send({})).status, 409, 'déjà traitée');
 
   // Le moniteur accepte, puis marque la leçon faite.
   const r1 = (await request(app).get('/api/moniteur/resume').set(mo)).body;
@@ -145,4 +159,30 @@ test('moniteur : code d\'accès à 6 chiffres, numéro déjà utilisé par l\'é
   assert.equal(guy.autoEcole.id, ecole);
   assert.equal((await request(app).get(guy.photo)).status, 200);
   assert.ok((await request(app).get(`/api/moniteurs?autoEcoleId=${ecole}`)).body.length >= 2);
+});
+
+test("réservation refusée par l'admin : le moniteur ne la voit jamais ; tous les échanges visibles dans l'admin", async () => {
+  const { app, store, adm, el, eleveId, ecole } = await prep();
+  const m = await request(app).post('/api/gestion/moniteurs').set(adm).send({ prenom: 'Fabrice', nom: 'Kouassi', telephone: '0506060606', autoEcoleId: ecole, categories: ['B'] });
+  const c = await request(app).post(`/api/gestion/moniteurs/${m.body.id}/compte`).set(adm);
+  const cx = await request(app).post('/api/auth/connexion').send({ telephone: '0506060606', motDePasse: c.body.motDePasseProvisoire });
+  const mo = { Authorization: `Bearer ${cx.body.jeton}` };
+  await request(app).put('/api/moniteur/disponibilites').set(mo).send({ disponibilites: [1, 2, 3, 4, 5, 6, 7].map((jour) => ({ jour, debut: '08:00', fin: '12:00' })) });
+  const v = (await request(app).get(`/api/moniteurs/numero/${c.body.numero}`).set(el)).body;
+  const d = await request(app).post('/api/moi/lecons').set(el).send({ numero: c.body.numero, date: v.creneaux[1].date, heure: '10:00' });
+  assert.equal(d.body.statut, 'a_valider');
+  const ref = await request(app).post(`/api/gestion/lecons/${d.body.id}/refuser`).set(adm).send({ motif: 'Le moniteur est en congé ce jour-là.' });
+  assert.equal(ref.status, 200);
+  assert.equal(ref.body.statut, 'refusee');
+  assert.equal(ref.body.refuseePar, 'admin');
+  assert.equal((await request(app).get('/api/moniteur/lecons').set(mo)).body.length, 0, 'jamais vue par le moniteur');
+  const mes = (await request(app).get('/api/moi/lecons').set(el)).body;
+  assert.equal(mes[0].motif, 'Le moniteur est en congé ce jour-là.');
+  assert.ok(store.data.notifications.some((n) => n.eleveId === eleveId && n.titre === 'Demande de leçon refusée'));
+  // Échanges : message de l'élève, réservation, commentaire du moniteur.
+  await request(app).post('/api/moi/messages').set(el).send({ texte: 'Bonjour, je veux une leçon samedi.' });
+  const ech = (await request(app).get('/api/gestion/echanges').set(adm)).body;
+  assert.ok(ech.some((x) => x.type === 'message' && x.texte.includes('samedi')));
+  assert.ok(ech.some((x) => x.type === 'reservation' && x.de === 'Awa Koné'));
+  assert.equal((await request(app).get('/api/gestion/echanges').set(el)).status, 403);
 });

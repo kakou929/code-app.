@@ -235,7 +235,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
     expect(find.text('Mes leçons avec un moniteur'), findsOneWidget);
-    expect(find.text('À accepter'), findsOneWidget);
+    expect(find.text("Chez l'auto-école"), findsOneWidget, reason: "la demande passe d'abord par l'espace admin");
   });
 
   testWidgets('bulle du chat en direct : pastille des messages non lus, ouvre le chat', (tester) async {

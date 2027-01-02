@@ -72,7 +72,7 @@ class _ReserverAvecMoniteurState extends State<ReserverAvecMoniteur> {
     try {
       await context.read<AppState>().appel('POST', '/moi/lecons', {'numero': _moniteur!['numero'], 'date': _date, 'heure': _heure, if (_lieu.text.trim().isNotEmpty) 'lieu': _lieu.text.trim()});
       if (!mounted) return;
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('Demande envoyée à ${_moniteur!['prenom']} pour le ${jourLong(_date!)} à $_heure.')));
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text("Demande envoyée à l'auto-école pour le ${jourLong(_date!)} à $_heure. Elle la transmet à ${_moniteur!['prenom']}.")));
       Navigator.of(context).pushReplacement(route(const MesLecons()));
     } catch (e) {
       setState(() => _erreur = '$e');
@@ -148,7 +148,7 @@ class _ReserverAvecMoniteurState extends State<ReserverAvecMoniteur> {
             CField(label: 'Lieu de rendez-vous (commune et repère)', controller: _lieu, placeholder: 'Ex. Cocody, devant la pharmacie du carrefour'),
             CButton(_envoi ? 'Envoi…' : _date == null ? 'Choisissez un créneau' : 'Demander le ${jourLong(_date!)} à $_heure', disabled: _envoi || _date == null, onPressed: _reserver),
             const Gap(S.sm),
-            const Text('Le moniteur accepte ou refuse votre demande. Vous recevez une notification.', style: T.small),
+            const Text("L'auto-école valide votre demande, puis le moniteur la confirme. Vous recevez une notification à chaque étape.", style: T.small),
           ],
         ],
       ],
@@ -254,11 +254,13 @@ class _MesLeconsState extends State<MesLecons> {
                   Text('${jourLong('${x['date']}')} à ${x['heure']}', style: T.h3),
                   Text([if (x['moniteur'] != null) 'Avec ${(x['moniteur'] as Map)['prenom']} ${(x['moniteur'] as Map)['nom']}', if ('${x['lieu']}'.isNotEmpty) '${x['lieu']}'].join(' · '), style: T.small),
                 ])),
-                CBadge(Lecon.fromJson(x).statutFr, tone: switch ('${x['statut']}') { 'demandee' => BadgeTone.accent, 'acceptee' => BadgeTone.ok, 'faite' => BadgeTone.muted, _ => BadgeTone.ko }),
+                CBadge(etatPourEleve(x), tone: switch ('${x['statut']}') { 'a_valider' || 'demandee' => BadgeTone.accent, 'acceptee' => BadgeTone.ok, 'faite' => BadgeTone.muted, _ => BadgeTone.ko }),
               ]),
+              if (x['statut'] == 'a_valider') ...[const Gap(S.xs), const Text("L'auto-école vérifie votre demande, puis la transmet au moniteur.", style: T.small)],
+              if ('${x['motif'] ?? ''}'.isNotEmpty) ...[const Gap(S.xs), Text("Auto-école : « ${x['motif']} »", style: T.small)],
               if ('${x['commentaire']}'.isNotEmpty) ...[const Gap(S.xs), Text('Moniteur : « ${x['commentaire']} »', style: T.small)],
               if (x['avis'] != null) ...[const Gap(S.xs), Text('Votre avis : ${(x['avis'] as Map)['note']}/5', style: T.small)],
-              if (['demandee', 'acceptee'].contains(x['statut']) || (x['statut'] == 'faite' && x['avis'] == null)) ...[
+              if (['a_valider', 'demandee', 'acceptee'].contains(x['statut']) || (x['statut'] == 'faite' && x['avis'] == null)) ...[
                 const Gap(S.sm),
                 Row(children: [
                   if (x['statut'] == 'faite') Expanded(child: CButton('Donner mon avis', height: 42, onPressed: () => _noter(x)))
@@ -307,3 +309,14 @@ class _CarteMoniteur extends StatelessWidget {
     );
   }
 }
+
+/// État d'une leçon, dit du point de vue de l'élève.
+String etatPourEleve(Map<String, dynamic> x) => switch ('${x['statut']}') {
+      'a_valider' => "Chez l'auto-école",
+      'demandee' => 'Chez le moniteur',
+      'acceptee' => 'Confirmée',
+      'faite' => 'Faite',
+      'annulee' => 'Annulée',
+      'refusee' => x['motif'] != null && '${x['motif']}'.isNotEmpty ? "Refusée par l'auto-école" : 'Refusée',
+      _ => '${x['statut']}',
+    };

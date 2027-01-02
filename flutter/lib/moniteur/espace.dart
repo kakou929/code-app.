@@ -35,7 +35,7 @@ class Lecon {
         id: '${j['id']}', date: '${j['date']}', heure: '${j['heure']}', statut: '${j['statut']}', eleve: '${j['eleve'] ?? ''}', lieu: '${j['lieu'] ?? ''}',
         commentaire: '${j['commentaire'] ?? ''}', par: '${j['par'] ?? ''}', eleveId: j['eleveId'] as String?, eleveTelephone: j['eleveTelephone'] as String?,
         duree: (j['duree'] as num?)?.toInt() ?? 60, prix: (j['prix'] as num?)?.toInt() ?? 0);
-  String get statutFr => switch (statut) { 'demandee' => 'À accepter', 'acceptee' => 'Prévue', 'faite' => 'Faite', 'annulee' => 'Annulée', 'refusee' => 'Refusée', _ => statut };
+  String get statutFr => switch (statut) { 'a_valider' => 'À valider par l\'auto-école', 'demandee' => 'À accepter', 'acceptee' => 'Prévue', 'faite' => 'Faite', 'annulee' => 'Annulée', 'refusee' => 'Refusée', _ => statut };
 }
 
 class EleveSuivi {

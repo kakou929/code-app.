@@ -1,7 +1,7 @@
 // Espace admin de Mondial Code : séparé de l'appli élèves, branché sur la même API Node.js.
 // Chaque rôle ne voit que ses pages ; le serveur refuse de toute façon le reste.
 import { useEffect, useRef, useState, type ComponentType } from 'react'
-import { Bell, BookOpen, Building2, CalendarClock, CalendarDays, Car, ChevronUp, CircleQuestionMark, GraduationCap, House, Image as ImageIcon, KeyRound, Library, ListChecks, LogOut, Megaphone, Menu, MessageSquareText, ScrollText, Search, Settings, Star, UserRound, Users, UsersRound, Wallet, Smartphone, Rocket } from 'lucide-react'
+import { Bell, BookOpen, Building2, CalendarClock, CalendarDays, Car, ChevronUp, CircleQuestionMark, GraduationCap, House, Image as ImageIcon, KeyRound, Library, MessagesSquare, CalendarCheck, ListChecks, LogOut, Megaphone, Menu, MessageSquareText, ScrollText, Search, Settings, Star, UserRound, Users, UsersRound, Wallet, Smartphone, Rocket } from 'lucide-react'
 import { api, setToken, setOnExpire, setOnJeton, PREVIEW, ApiError, ROLES, type Role, type Session } from './api'
 import { useLoad } from './ui'
 import { COMPTES_DEMO } from './preview'
@@ -29,6 +29,8 @@ import Attestations from './pages/Attestations'
 import { Moniteurs, Vehicules } from './pages/Parc'
 import Notes from './pages/Notes'
 import Calendrier from './pages/Calendrier'
+import Lecons from './pages/Lecons'
+import Echanges from './pages/Echanges'
 
 export type PageProps = { session: Session; go: (k: string) => void }
 type Page = { key: string; label: string; icon: ComponentType<{ size?: number }>; roles: Role[]; el: ComponentType<PageProps>; groupe?: string }
@@ -46,6 +48,7 @@ const PAGES: Page[] = [
   { key: 'attestations', label: 'Attestations de formation', icon: GraduationCap, roles: EQUIPE, el: Attestations, groupe: 'Utilisateurs' },
   { key: 'notifications', label: 'Notifications', icon: Bell, roles: PILOTES, el: Notifications, groupe: 'Utilisateurs' },
   { key: 'messages', label: 'Messages', icon: MessageSquareText, roles: EQUIPE, el: Messages, groupe: 'Utilisateurs' },
+  { key: 'echanges', label: 'Tous les échanges', icon: MessagesSquare, roles: ['admin', 'gestionnaire', 'ecole'], el: Echanges, groupe: 'Utilisateurs' },
   { key: 'series', label: 'Séries', icon: BookOpen, roles: CATALOGUE, el: Series, groupe: 'Code de la route' },
   { key: 'questions', label: 'Questions', icon: CircleQuestionMark, roles: CATALOGUE, el: Questions, groupe: 'Code de la route' },
   { key: 'cours', label: 'Cours théoriques', icon: Library, roles: CATALOGUE, el: Cours, groupe: 'Code de la route' },
@@ -54,6 +57,7 @@ const PAGES: Page[] = [
   { key: 'ecoles', label: 'Auto-écoles et offres', icon: Building2, roles: EQUIPE, el: Ecoles, groupe: 'Conduite' },
   { key: 'moniteurs', label: 'Moniteurs', icon: UserRound, roles: EQUIPE, el: Moniteurs, groupe: 'Conduite' },
   { key: 'vehicules', label: 'Véhicules', icon: Car, roles: EQUIPE, el: Vehicules, groupe: 'Conduite' },
+  { key: 'lecons', label: 'Leçons avec un moniteur', icon: CalendarCheck, roles: ['admin', 'gestionnaire', 'ecole'], el: Lecons, groupe: 'Conduite' },
   { key: 'demandes', label: 'Réservations et demandes', icon: CalendarClock, roles: EQUIPE, el: Demandes, groupe: 'Conduite' },
   { key: 'paiements', label: 'Paiements et reçus', icon: Wallet, roles: CATALOGUE, el: Paiements, groupe: 'Paiements' },
   { key: 'achats-stores', label: 'Achats dans les stores', icon: Smartphone, roles: CATALOGUE, el: AchatsStores, groupe: 'Paiements' },
@@ -112,7 +116,7 @@ function Shell({ session, onLogout }: { session: Session; onLogout: () => void }
   const [fermes, setFermes] = useState<Set<string>>(new Set())
   const [menu, setMenu] = useState(false)
   const [q, setQ] = useState('')
-  const resume = useLoad<{ demandesNouvelles: number; eleves?: number; messagesNonLus?: number; promoARappeler?: number | null; paiementsDeclares?: number | null; alertesNonLues?: number }>('/gestion/resume')
+  const resume = useLoad<{ demandesNouvelles: number; eleves?: number; messagesNonLus?: number; promoARappeler?: number | null; paiementsDeclares?: number | null; alertesNonLues?: number; leconsAValider?: number }>('/gestion/resume')
   const menuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -127,7 +131,7 @@ function Shell({ session, onLogout }: { session: Session; onLogout: () => void }
     return () => clearInterval(t)
   }, [resume.reload])
   const [elevesVus, setElevesVus] = useState<number | null>(() => { try { const v = localStorage.getItem('code.admin.elevesVus'); return v === null ? null : Number(v) } catch { return null } })
-  const total = resume.data ? (resume.data.eleves ?? 0) + (resume.data.promoARappeler ?? 0) + (resume.data.messagesNonLus ?? 0) + (resume.data.demandesNouvelles ?? 0) + (resume.data.paiementsDeclares ?? 0) : null
+  const total = resume.data ? (resume.data.eleves ?? 0) + (resume.data.promoARappeler ?? 0) + (resume.data.messagesNonLus ?? 0) + (resume.data.demandesNouvelles ?? 0) + (resume.data.paiementsDeclares ?? 0) + (resume.data.leconsAValider ?? 0) : null
   const precedent = useRef<number | null>(null)
   useEffect(() => {
     if (total === null) return
@@ -164,7 +168,7 @@ function Shell({ session, onLogout }: { session: Session; onLogout: () => void }
   const groupes = [...new Set(pages.map((p) => p.groupe ?? ''))]
   const El = current.el
   const nouveauxEleves = Math.max(0, (resume.data?.eleves ?? 0) - (elevesVus ?? resume.data?.eleves ?? 0))
-  const compteur = (k: string) => (k === 'eleves' ? nouveauxEleves : k === 'demandes' ? resume.data?.demandesNouvelles : k === 'messages' ? resume.data?.messagesNonLus : k === 'promo' ? resume.data?.promoARappeler : k === 'paiements' ? resume.data?.paiementsDeclares : k === 'calendrier' ? resume.data?.alertesNonLues : 0) || 0
+  const compteur = (k: string) => (k === 'eleves' ? nouveauxEleves : k === 'demandes' ? resume.data?.demandesNouvelles : k === 'messages' ? resume.data?.messagesNonLus : k === 'promo' ? resume.data?.promoARappeler : k === 'paiements' ? resume.data?.paiementsDeclares : k === 'calendrier' ? resume.data?.alertesNonLues : k === 'lecons' ? resume.data?.leconsAValider : 0) || 0
   const aTraiter = pages.reduce((n, p) => n + compteur(p.key), 0)
   useEffect(() => { document.title = aTraiter ? `(${aTraiter}) Mondial Code · Espace admin` : 'Mondial Code · Espace admin' }, [aTraiter])
   const trouves = q.trim() ? pages.filter((p) => `${p.label} ${p.groupe ?? ''}`.toLowerCase().includes(q.trim().toLowerCase())) : []
