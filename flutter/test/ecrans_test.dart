@@ -247,7 +247,7 @@ void main() {
     await demarrer(tester);
     shell.choisir(Onglet.conduite);
     await tester.pumpAndSettle();
-    expect(find.text('Capsules vidéo de conduite'), findsOneWidget);
+    expect(find.text('Module de conduite'), findsOneWidget);
     expect(find.text('Cours pour la conduite'), findsNothing, reason: 'les cours écrits sont remplacés par les vidéos');
     await toucher(tester, 'S’installer au volant');
     expect(find.textContaining('Capsule 1 sur 10'), findsOneWidget);
@@ -292,6 +292,12 @@ void main() {
   testWidgets('examen blanc : 40 questions puis résultat', (tester) async {
     final s = await demarrer(tester);
     await toucher(tester, 'Examen blanc');
+    // Examen blanc lu à voix haute, avec un bouton pour couper la voix et un pour réécouter.
+    expect(find.byTooltip('Couper la voix'), findsOneWidget);
+    expect(find.text('Réécouter la question'), findsOneWidget);
+    await tester.tap(find.byTooltip('Couper la voix'));
+    await tester.pump();
+    expect(find.text('Réécouter la question'), findsNothing);
     for (var i = 0; i < 40; i++) {
       await tester.tap(find.text('A').first);
       await tester.pump();

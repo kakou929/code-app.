@@ -123,8 +123,6 @@ class _CapsuleScreenState extends State<CapsuleScreen> {
             Expanded(child: Text(t, style: T.body)),
           ]),
         ),
-        const Gap(S.sm),
-        const Text('Dessins Mondial Code. Voix de synthèse Piper, voix SIWIS (licence CC BY 4.0).', style: T.small),
         if (n < capsules.length) ...[
           const Gap(S.md),
           CButton('Capsule suivante : ${capsules[n].titre}', onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => CapsuleScreen(capsule: capsules[n])))),

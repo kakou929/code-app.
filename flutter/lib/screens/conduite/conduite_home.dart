@@ -61,7 +61,7 @@ class ConduiteHome extends StatelessWidget {
       RowTile(vignette: 'heures', image: s.image('heures'), title: 'Mes heures de conduite', subtitle: '${nombreFr(c.heures)} h sur ${c.objectifHeures} h conseillées', onTap: () => ouvrir(context, const Heures())),
       if (c.demandes.isNotEmpty)
         RowTile(icon: 'calendar', title: 'Mes demandes', subtitle: '$ouvertes demande${ouvertes > 1 ? 's' : ''} en cours', onTap: () => ouvrir(context, const Demandes())),
-      const Section('Capsules vidéo de conduite'),
+      const Section('Module de conduite'),
       for (final cap in capsules) LigneCapsule(cap, onTap: () => ouvrir(context, CapsuleScreen(capsule: cap))),
       const Section("Besoin d'aide ?"),
       CCard(

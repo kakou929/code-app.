@@ -1,6 +1,7 @@
 // Déroulé d'une série : entraînement avec correction immédiate, ou examen blanc chronométré.
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
+import '../../services/lecture.dart';
 import 'package:provider/provider.dart';
 import '../../config.dart';
 import '../../content.dart';
@@ -56,6 +57,15 @@ class _QuizScreenState extends State<QuizScreen> {
 
   bool get exam => widget.mode == QuizMode.exam;
 
+  /// Examen blanc lu à voix haute, comme le jour de l'examen. L'élève peut couper le son.
+  bool voix = true;
+
+  void _lireQuestion() {
+    if (!exam || !voix || finished || list.isEmpty) return;
+    final q = list[i];
+    Lecture.lire(Lecture.question(i + 1, q.q, q.choices));
+  }
+
   @override
   void initState() {
     super.initState();
@@ -68,6 +78,7 @@ class _QuizScreenState extends State<QuizScreen> {
       QuizMode.niveau => shuffle(qs).take(10).toList(),
     };
     if (exam) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _lireQuestion());
       _timer = Timer.periodic(const Duration(seconds: 1), (t) {
         if (left <= 1) {
           t.cancel();
@@ -82,6 +93,7 @@ class _QuizScreenState extends State<QuizScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    if (exam) Lecture.arreter();
     _scroll.dispose();
     super.dispose();
   }
@@ -98,6 +110,7 @@ class _QuizScreenState extends State<QuizScreen> {
     if (finished) return;
     finished = true;
     _timer?.cancel();
+    Lecture.arreter();
     final at = DateTime.now().millisecondsSinceEpoch;
     final ids = [for (final q in list) q.id];
     app.saveExam(ExamResult(at: at, score: finalScore, total: list.length, secondes: DateTime.now().difference(start).inSeconds, ids: ids, wrong: ids.where((id) => !rightIds.contains(id)).toList()));
@@ -134,6 +147,7 @@ class _QuizScreenState extends State<QuizScreen> {
           picked = [];
         });
         _top();
+        _lireQuestion();
       }
     } else {
       setState(() => checked = true);
@@ -208,6 +222,14 @@ class _QuizScreenState extends State<QuizScreen> {
         controller: _scroll,
         right: exam
             ? Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(
+                  tooltip: voix ? 'Couper la voix' : 'Lire les questions à voix haute',
+                  onPressed: () {
+                    setState(() => voix = !voix);
+                    voix ? _lireQuestion() : Lecture.arreter();
+                  },
+                  icon: Icon(voix ? Icons.volume_up_rounded : Icons.volume_off_rounded, color: K.primary),
+                ),
                 AppIcon('clock', size: 16, color: rouge ? K.ko : K.warn),
                 const SizedBox(width: 4),
                 Text('${left ~/ 60}:${(left % 60).toString().padLeft(2, '0')}',
@@ -244,6 +266,15 @@ class _QuizScreenState extends State<QuizScreen> {
                 const Gap(S.lg),
               ],
               Text(q.q, style: T.h2.copyWith(fontSize: 19, height: 1.35)),
+              if (exam && voix)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _lireQuestion,
+                    icon: const Icon(Icons.replay_rounded, size: 18),
+                    label: const Text('Réécouter la question', style: TextStyle(fontWeight: FontWeight.w800)),
+                  ),
+                ),
             ]),
           ),
           const Gap(S.lg),

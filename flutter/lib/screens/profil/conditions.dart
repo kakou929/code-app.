@@ -23,6 +23,7 @@ class Conditions extends StatelessWidget {
       ('Effacer vos données', enLigne
           ? 'Dans Profil, « Supprimer mon compte » efface définitivement votre compte, vos demandes et votre progression du serveur.'
           : 'Dans Profil, vous pouvez remettre votre progression à zéro ou supprimer votre profil à tout moment.'),
+      ('Crédits', "Vidéos du Module de conduite : voix de synthèse Piper, voix « SIWIS » (Université d'Édimbourg, licence CC BY 4.0). Lecture de l'examen blanc : voix du téléphone."),
     ];
     return CScreen(title: 'Conditions et confidentialité', back: true, children: [
       for (final (t, x) in parties)
