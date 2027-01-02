@@ -94,7 +94,7 @@ void main() {
 
   testWidgets('pastille rouge sur Profil pour un message non lu, bannière à plusieurs annonces', (tester) async {
     final s = await demarrer(tester);
-    expect(find.text('Votre publicité ici : contactez Mondial Code'), findsOneWidget, reason: 'première annonce de la bannière');
+    expect(find.bySemanticsLabel(RegExp(r'^Publicité')), findsWidgets, reason: 'bannière avec le visuel livré');
     expect(find.bySemanticsLabel(RegExp(r'^Profil, ')), findsNothing);
     s.messages = [const MessageEleve(id: 'm1', de: 'equipe', texte: 'Bonjour', creeLe: '2026-12-31T10:00:00Z')];
     s.notifyListeners();
@@ -331,19 +331,12 @@ void main() {
   testWidgets('onglet Offres : encart photo, sticker 35 000 F, formules ABCDE, AB et A, paiement en 3 fois', (tester) async {
     final s = await demarrer(tester);
     await toucher(tester, 'Offres');
-    expect(find.text('code et conduite'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Affiche : grande promotion')), findsOneWidget, reason: "affiche d'accueil livrée");
     expect(find.text("Je m'inscris à la promo"), findsWidgets);
-    expect(find.text('PROMOTION\nEXCEPTIONNELLE'), findsOneWidget);
-    expect(find.text('le code et la conduite'), findsOneWidget);
     await capture('00-offres');
     expect(find.text('Teste ton niveau au code de la route'), findsNothing, reason: 'carte retirée');
     expect(find.byType(InscriptionPromo), findsNothing, reason: 'le formulaire ne reste pas affiché');
-    await tester.tap(find.byType(StickerPromo));
-    await tester.pumpAndSettle();
-    expect(find.text('Choisir ma formule'), findsOneWidget);
-    expect(find.text('Paiement en une fois'), findsOneWidget);
-    shell.rootKey.currentState!.pop();
-    await tester.pumpAndSettle();
+    expect(find.byType(StickerPromo), findsNothing, reason: "l'affiche livrée a déjà son titre");
     // « Je m'inscris » de la grande photo : déroule le formulaire, réservé aux élèves qui ont un compte.
     await tester.tap(find.text("Je m'inscris à la promo").first);
     await tester.pumpAndSettle();

@@ -15,20 +15,19 @@ class BannierePub extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final b = s.banniere;
-    final image = s.image('banniere');
-    if (!b.active || (image == null && b.texte.isEmpty)) return const SizedBox.shrink();
+    // Image de l'espace admin en priorité, sinon le visuel livré avec l'appli.
+    final image = s.image('banniere') ?? 'assets/pub/banniere.jpg';
+    if (!b.active) return const SizedBox.shrink();
     final lien = b.lien.startsWith('https://') ? Uri.tryParse(b.lien) : null;
     final contenu = Reflet(
       radius: R.md,
-      child: image != null
-          ? AspectRatio(
+      child: AspectRatio(
               aspectRatio: 4,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(R.md),
                 child: ZoomLent(duree: const Duration(seconds: 10), echelle: 1.06, child: ImageRubrique(image, radius: R.md, repli: _Texte(b.texte))),
               ),
             )
-          : _Texte(b.texte),
     );
     return Padding(
       padding: const EdgeInsets.only(bottom: S.lg),

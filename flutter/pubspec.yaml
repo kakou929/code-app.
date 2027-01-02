@@ -41,6 +41,7 @@ flutter:
     - assets/signs/
     - assets/videos/
     - assets/photos/
+    - assets/pub/
     - assets/images/
     - assets/illus/
   fonts:
