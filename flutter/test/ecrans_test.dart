@@ -621,7 +621,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Texte officiel'), 300, scrollable: find.byType(Scrollable).last);
     expect(find.textContaining('2016-864'), findsWidgets);
-    await capture('16-lecon-loi');
+    // La photo de la leçon se charge à son rythme : capture comparée seulement sur demande.
+    await captureDatee('16-lecon-loi');
   });
 
   testWidgets('paiement automatique Orange Money : confirmé seul, reçu et reste à payer', (tester) async {
