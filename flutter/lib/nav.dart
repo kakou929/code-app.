@@ -1,8 +1,8 @@
-// Navigation : quatre onglets (Offres, Code, Conduite, Profil), chacun avec sa pile d'écrans.
+// Navigation : quatre onglets (Offres, Moniteurs, Conduite, Profil), chacun avec sa pile d'écrans.
 // Les écrans plein écran (quiz, réservation, compte…) s'ouvrent au-dessus de la barre d'onglets.
 import 'package:material_ui/material_ui.dart';
 
-enum Onglet { offres, cours, conduite, profil }
+enum Onglet { offres, moniteurs, conduite, profil }
 
 class ShellController extends ChangeNotifier {
   Onglet onglet = Onglet.offres;

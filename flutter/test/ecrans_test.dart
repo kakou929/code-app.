@@ -19,6 +19,7 @@ import 'package:code_eleves/screens/conduite/nos_offres.dart';
 import 'package:code_eleves/screens/conduite/paiement.dart';
 import 'package:code_eleves/screens/conduite/notes.dart';
 import 'package:code_eleves/screens/cours/theorie.dart';
+import 'package:code_eleves/screens/cours/cours_home.dart';
 import 'package:code_eleves/theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -62,8 +63,8 @@ Future<AppState> demarrer(WidgetTester tester, {Backend? backend, Boutique? bout
   await tester.pumpWidget(CodeApp(state: state, ouverture: false));
   await tester.runAsync(() => precacheImage(const AssetImage('assets/images/promo.jpg'), tester.element(find.byType(Scaffold).first)));
   await tester.pump(const Duration(seconds: 1));
-  // La plupart des tests partent de l'onglet Code.
-  shell.choisir(Onglet.cours);
+  // La plupart des tests partent de l'écran « Code de la route » (le contenu de la carte gratuite des Offres).
+  shell.allerA(Onglet.offres, const CoursHome());
   await tester.pumpAndSettle();
   return state;
 }
@@ -219,6 +220,8 @@ void main() {
 
   testWidgets('bulle du chat en direct : pastille des messages non lus, ouvre le chat', (tester) async {
     final s = await demarrer(tester);
+    shell.choisir(Onglet.conduite);
+    await tester.pumpAndSettle();
     expect(find.bySemanticsLabel("Chat avec l'équipe"), findsOneWidget);
     await tester.runAsync(() async {
       await s.inscription(prenom: 'Awa', nom: 'Koné', telephone: '0707070707', motDePasse: 'Bonne-route-2027', categorie: 'B');
@@ -240,14 +243,26 @@ void main() {
     expect(s.chatOuvert, isFalse);
   });
 
-  testWidgets('accueil Code : encart promotionnel et entraînement', (tester) async {
+  testWidgets('onglet Moniteurs à la place de Code, code gratuit dans les Offres', (tester) async {
     await demarrer(tester);
-    expect(find.text('Code'), findsWidgets);
+    expect(find.bySemanticsLabel('Code'), findsNothing);
+    expect(find.bySemanticsLabel('Moniteurs'), findsWidgets);
     expect(find.text('Cours'), findsNothing);
     expect(find.text('Passez à la vitesse supérieure !'), findsNothing, reason: "l'encart promotionnel est dans l'onglet Offres");
     expect(find.text('Examen blanc'), findsOneWidget);
     expect(find.text('Préparez votre examen'), findsNothing);
     await capture('01-cours');
+    // L'onglet Moniteurs montre la liste de tous les moniteurs, avec photo.
+    shell.choisir(Onglet.moniteurs);
+    await tester.pumpAndSettle();
+    expect(find.text('Nos moniteurs'), findsOneWidget);
+    expect(find.bySemanticsLabel('Retour'), findsNothing);
+    expect(find.text('Offres des auto-écoles'), findsOneWidget, reason: 'les auto-écoles partenaires sont dans Moniteurs');
+    await capture('01b-moniteurs');
+    shell.choisir(Onglet.offres);
+    shell.accueil();
+    await tester.pumpAndSettle();
+    expect(find.text('Offres des auto-écoles'), findsNothing, reason: 'plus dans les Offres');
   });
 
   testWidgets('quiz par thème : correction immédiate', (tester) async {

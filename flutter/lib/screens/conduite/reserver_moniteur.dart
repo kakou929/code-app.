@@ -8,11 +8,15 @@ import '../../theme.dart';
 import '../../widgets/icon.dart';
 import '../../widgets/photo_moniteur.dart';
 import '../../widgets/ui.dart';
+import 'offres.dart';
 
 Map<String, dynamic> _m(Object? x) => Map<String, dynamic>.from(x as Map);
 
 class ReserverAvecMoniteur extends StatefulWidget {
-  const ReserverAvecMoniteur({super.key});
+  const ReserverAvecMoniteur({super.key, this.racine = false});
+
+  /// Vrai quand l'écran est l'onglet Moniteurs (pas de bouton retour, bulle du chat).
+  final bool racine;
   @override
   State<ReserverAvecMoniteur> createState() => _ReserverAvecMoniteurState();
 }
@@ -86,7 +90,8 @@ class _ReserverAvecMoniteurState extends State<ReserverAvecMoniteur> {
     return CScreen(
       title: m == null ? 'Nos moniteurs' : 'Réserver une leçon',
       subtitle: m == null ? 'Choisissez votre moniteur pour voir ses créneaux libres' : null,
-      back: true,
+      back: !widget.racine,
+      bulle: widget.racine && m == null,
       pub: false,
       right: IconButton(tooltip: 'Mes leçons', onPressed: () => Navigator.of(context).push(route(const MesLecons())), icon: const AppIcon('calendar', size: 22, color: K.primary)),
       children: [
@@ -100,6 +105,16 @@ class _ReserverAvecMoniteurState extends State<ReserverAvecMoniteur> {
           else ...[
             CField(label: 'Numéro de moniteur (5 chiffres)', controller: _numero, keyboard: TextInputType.number, placeholder: 'Ex. 48210'),
             CButton(_envoi ? 'Recherche…' : 'Trouver le moniteur', disabled: _envoi, onPressed: _chercher),
+          ],
+          if (widget.racine) ...[
+            const Section('Auto-écoles partenaires'),
+            RowTile(
+              vignette: 'autoecoles',
+              image: context.watch<AppState>().image('autoecoles'),
+              title: 'Offres des auto-écoles',
+              subtitle: 'Les promotions permis de conduire près de chez vous.',
+              onTap: () => Navigator.of(context).push(route(const Offres())),
+            ),
           ],
         ] else
           TextButton(onPressed: () => setState(() { _moniteur = null; _date = null; _heure = null; _erreur = ''; }), child: const Text('‹ Choisir un autre moniteur', style: TextStyle(fontWeight: FontWeight.w800))),

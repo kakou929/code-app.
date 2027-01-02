@@ -4,20 +4,15 @@ import '../offres/inscription_promo.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../config.dart';
-import '../../nav.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/icon.dart';
 import '../../widgets/ui.dart';
-import 'offres.dart';
 import 'paiement.dart';
 import '../../models.dart';
 import '../../widgets/dessin_permis.dart';
 import '../../widgets/sign_view.dart';
-import '../cours/panneaux.dart';
-import '../cours/quiz.dart';
-import '../cours/series.dart';
-import '../cours/theorie.dart';
+import '../cours/contenu_code.dart';
 import '../offres/detail_formule.dart';
 import '../offres/acces_store.dart';
 
@@ -132,11 +127,7 @@ List<Widget> contenuOffres(BuildContext context, {required OffreOuverte ouverte,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       const Text('Tout le code de la route, gratuit', style: T.h2),
                       const Gap(S.md),
-                      RowTile(vignette: 'theorie', image: s.image('theorie'), title: 'Cours de théorie', subtitle: '${s.content.lessons.length} leçons courtes, avec exemples', onTap: () => ouvrir(context, const Theorie())),
-                      RowTile(vignette: 'panneaux', image: s.image('panneaux'), title: 'Panneaux de signalisation', subtitle: 'Les panneaux par catégorie, et un quiz', onTap: () => ouvrir(context, const Panneaux())),
-                      RowTile(vignette: 'series', image: s.image('series'), title: 'Séries de quiz', subtitle: 'Entraînez-vous par thème', onTap: () => ouvrir(context, const Series())),
-                      RowTile(icon: 'timer', title: 'Examen blanc', subtitle: 'Comme le jour de l\'examen', onTap: () => ouvrirPleinEcran(context, const QuizScreen(mode: QuizMode.exam))),
-                      RowTile(icon: 'refresh', title: 'Mes erreurs', subtitle: 'Revoir les questions ratées', onTap: () => ouvrir(context, const Erreurs())),
+                      ...contenuCode(context, s),
                     ]),
                   ),
                 _ => const SizedBox(width: double.infinity),
@@ -156,14 +147,6 @@ List<Widget> contenuOffres(BuildContext context, {required OffreOuverte ouverte,
             ),
           ]);
         },
-      ),
-      const Section('Auto-écoles partenaires'),
-      RowTile(
-        vignette: 'autoecoles',
-        image: s.image('autoecoles'),
-        title: 'Offres des auto-écoles',
-        subtitle: 'Les promotions permis de conduire près de chez vous.',
-        onTap: () => ouvrir(context, const Offres()),
       ),
     ];
 }

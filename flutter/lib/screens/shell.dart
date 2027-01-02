@@ -9,13 +9,13 @@ import '../widgets/affiches.dart';
 import '../widgets/bulle_chat.dart';
 import '../widgets/icon.dart';
 import 'conduite/conduite_home.dart';
-import 'cours/cours_home.dart';
+import 'conduite/reserver_moniteur.dart';
 import 'offres/offres_home.dart';
 import 'profil/profil_home.dart';
 
 const _onglets = [
   (Onglet.offres, 'Offres', 'flame'),
-  (Onglet.cours, 'Code', 'cours'),
+  (Onglet.moniteurs, 'Moniteurs', 'users'),
   (Onglet.conduite, 'Conduite', 'conduite'),
   (Onglet.profil, 'Profil', 'profil'),
 ];
@@ -25,7 +25,7 @@ class Shell extends StatelessWidget {
 
   Widget _racine(Onglet o) => switch (o) {
         Onglet.offres => const OffresHome(),
-        Onglet.cours => const CoursHome(),
+        Onglet.moniteurs => const ReserverAvecMoniteur(racine: true),
         Onglet.conduite => const ConduiteHome(),
         Onglet.profil => const ProfilHome(),
       };
