@@ -45,12 +45,20 @@
     "faire": "Je ralentis pour garder le contrôle du véhicule."
    },
    {
+    "id": "cassis",
+    "nom": "Cassis",
+    "forme": "danger",
+    "picto": "cassis",
+    "texte": "Un creux traverse la route (rigole, caniveau).",
+    "faire": "Je ralentis beaucoup avant le creux pour ne pas abîmer le véhicule ni perdre le contrôle."
+   },
+   {
     "id": "dos-ane",
-    "nom": "Cassis ou dos-d’âne",
+    "nom": "Dos-d’âne",
     "forme": "danger",
     "picto": "dos-ane",
-    "texte": "Il y a une bosse sur la route (dos-d’âne) ou un creux (cassis).",
-    "faire": "Je ralentis beaucoup avant de passer dessus."
+    "texte": "Une bosse traverse la route (souvent un ralentisseur).",
+    "faire": "Je ralentis beaucoup avant la bosse pour ne pas être secoué ni perdre le contrôle."
    },
    {
     "id": "glissant",
@@ -106,7 +114,7 @@
     "forme": "danger",
     "picto": "pietons",
     "texte": "Un passage pour piétons arrive.",
-    "faire": "Je ralentis et je m’arrête pour laisser traverser les piétons."
+    "faire": "Je ralentis et je laisse traverser les piétons engagés ou qui attendent au bord."
    },
    {
     "id": "enfants",
@@ -407,7 +415,7 @@
     "nom": "Dépassement interdit",
     "forme": "interdiction",
     "picto": "depassement-interdit",
-    "texte": "Je n’ai pas le droit de dépasser les voitures (les deux-roues, si).",
+    "texte": "Je n’ai pas le droit de dépasser les véhicules à moteur, sauf les deux-roues sans side-car.",
     "faire": "Je reste derrière le véhicule devant moi jusqu’au panneau de fin."
    },
    {

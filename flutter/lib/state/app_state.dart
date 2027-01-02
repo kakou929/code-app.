@@ -11,6 +11,7 @@ import '../logic/quiz.dart';
 import '../models.dart';
 import '../services/achats.dart';
 import '../services/api.dart';
+import '../services/pastille.dart';
 import '../services/rappels.dart';
 import '../services/push.dart';
 import '../services/veille_messages.dart';
@@ -101,6 +102,21 @@ class AppState extends ChangeNotifier {
   int get notificationsNonLues => notifications.where((n) => !n.lu).length;
   int get messagesNonLus => messages.where((m) => m.deLEquipe && !m.lu).length;
 
+  /// Nombre affiché sur l'icône de l'appli : messages et nouvelles non lus (programme du jour à part).
+  int get nonLusIcone => messagesNonLus + notifications.where((n) => !n.lu && n.type != 'programme').length;
+  bool _echangesCharges = false;
+
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    if (session == null) {
+      _echangesCharges = false;
+      unawaited(Pastille.mettre(0));
+    } else if (session!.role == 'eleve' && _echangesCharges) {
+      unawaited(Pastille.mettre(nonLusIcone));
+    }
+  }
+
   /// Temps passé dans l'appli depuis la dernière mise au propre de [Progress.secondes].
   final Stopwatch _chrono = Stopwatch();
 
@@ -168,7 +184,11 @@ class AppState extends ChangeNotifier {
     if (enLigne) {
       final s = storage.lire<Map<String, dynamic>>(_cleSession);
       session = s == null ? null : Session.fromJson(s);
-      if (session?.role == 'eleve') unawaited(_demarrerAlertes());
+      if (session?.role == 'eleve') {
+        // Sans l'autorisation des notifications (Android 13 et plus), ni point ni son appli fermée.
+        unawaited(Rappels.demanderAutorisation());
+        unawaited(_demarrerAlertes());
+      }
       if (session?.role == 'moniteur') {
         notifyListeners();
       }
@@ -260,6 +280,7 @@ class AppState extends ChangeNotifier {
       notes = [for (final x in no) NoteEleve.fromJson(Map<String, dynamic>.from(x))];
       final cal = await _appel('GET', '/moi/calendrier');
       if (cal is Map) _appliquerCalendrier(CalEtat.fromJson(Map<String, dynamic>.from(cal)));
+      _echangesCharges = true;
       notifyListeners();
     } catch (_) {
       // Hors connexion : on garde ce qui est affiché.

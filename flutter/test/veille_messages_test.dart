@@ -59,4 +59,17 @@ void main() {
     expect(await verifierNouveautes(backend: serveur, storage: storage, afficher: (a, b, c) async {}), 0);
     expect(serveur.jetonVu, isNull);
   });
+
+  test('nombre sur l\'icône : non lus, sans le programme du jour', () {
+    expect(
+        nonLus([
+          {'id': '1', 'de': 'equipe', 'lu': false},
+          {'id': '2', 'de': 'eleve', 'lu': false},
+          {'id': '3', 'de': 'equipe', 'lu': true},
+        ], [
+          {'id': 'a', 'lu': false, 'type': 'general'},
+          {'id': 'b', 'lu': false, 'type': 'programme'},
+        ]),
+        2);
+  });
 }

@@ -10,6 +10,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:workmanager/workmanager.dart';
 import '../config.dart';
 import 'api.dart';
+import 'pastille.dart';
 import 'rappels.dart';
 import 'storage.dart';
 
@@ -79,6 +80,12 @@ List<({String id, String titre, String texte})> nouveautes(List messages, List n
   return out;
 }
 
+/// Nombre de messages de l'équipe et de nouvelles non lus (programme du jour à part).
+@visibleForTesting
+int nonLus(List messages, List notifs) =>
+    messages.where((m) => m is Map && m['de'] == 'equipe' && m['lu'] != true).length +
+    notifs.where((n) => n is Map && n['lu'] != true && n['type'] != 'programme').length;
+
 /// Une vérification. Au tout premier passage, ce qui existe déjà est seulement noté, sans notification.
 Future<int> verifierNouveautes({required Backend backend, required Storage storage, required Afficheur afficher}) async {
   final s = storage.lire<Map<String, dynamic>>('code.session');
@@ -89,6 +96,8 @@ Future<int> verifierNouveautes({required Backend backend, required Storage stora
   final enregistre = storage.lire<List<dynamic>>(_cleVus);
   final vus = {...?enregistre?.map((e) => '$e')};
   final neufs = nouveautes(messages, notifs, vus);
+  // La pastille de l'icône suit le nombre de non-lus à chaque passage, même au premier.
+  await Pastille.mettre(nonLus(messages, notifs));
   if (enregistre != null && neufs.isNotEmpty) {
     final dernier = neufs.last;
     final titre = neufs.length == 1 ? dernier.titre : '${neufs.length} nouveautés dans Mondial Code';
