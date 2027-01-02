@@ -25,6 +25,7 @@ dependencies:
   shared_preferences: ^2.5.6
   timezone: ^0.11.2
   url_launcher: ^6.3.3
+  video_player: ^2.14.1
   workmanager: ^0.10.11
 
 dev_dependencies:
@@ -37,6 +38,7 @@ flutter:
   assets:
     - assets/data/
     - assets/signs/
+    - assets/videos/
     - assets/images/
     - assets/illus/
   fonts:

@@ -243,6 +243,18 @@ void main() {
     expect(s.chatOuvert, isFalse);
   });
 
+  testWidgets('capsules vidéo de conduite : 10 vidéos commentées dans Conduite', (tester) async {
+    await demarrer(tester);
+    shell.choisir(Onglet.conduite);
+    await tester.pumpAndSettle();
+    expect(find.text('Capsules vidéo de conduite'), findsOneWidget);
+    expect(find.text('Cours pour la conduite'), findsNothing, reason: 'les cours écrits sont remplacés par les vidéos');
+    await toucher(tester, 'S’installer au volant');
+    expect(find.textContaining('Capsule 1 sur 10'), findsOneWidget);
+    expect(find.text('Ce que dit la voix'), findsOneWidget);
+    expect(find.textContaining('Je règle d’abord mon siège'), findsOneWidget);
+  });
+
   testWidgets('onglet Moniteurs à la place de Code, code gratuit dans les Offres', (tester) async {
     await demarrer(tester);
     expect(find.bySemanticsLabel('Code'), findsNothing);

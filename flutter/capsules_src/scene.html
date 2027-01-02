@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Outfit;font-weight:800;src:url(file:///home/user/work/code_flutter/assets/fonts/Outfit_800ExtraBold.ttf)}
+@font-face{font-family:Inter;font-weight:600;src:url(file:///home/user/work/code_flutter/assets/fonts/Inter_600SemiBold.ttf)}
+@font-face{font-family:Inter;font-weight:800;src:url(file:///home/user/work/code_flutter/assets/fonts/Inter_800ExtraBold.ttf)}
+html,body{margin:0;padding:0;background:#fff}
+#cadre{width:540px;height:960px;position:relative;overflow:hidden;background:#F3F5FF;font-family:Inter,sans-serif}
+#haut{position:absolute;left:0;top:0;width:540px;height:96px;background:#2952FF;color:#fff}
+#marque{position:absolute;left:28px;top:18px;font:800 17px Outfit;letter-spacing:.5px;opacity:.9}
+#titre{position:absolute;left:28px;top:42px;font:800 27px Outfit;white-space:nowrap}
+#num{position:absolute;right:24px;top:22px;background:#C6F24E;color:#0B1233;font:800 16px Inter;border-radius:16px;padding:6px 12px}
+#ill{position:absolute;left:0;top:96px;width:540px;height:600px}
+#bas{position:absolute;left:20px;right:20px;top:712px;height:200px;background:#fff;border-radius:26px;box-shadow:0 6px 20px rgba(29,42,92,.12);display:flex;align-items:center;padding:0 26px;box-sizing:border-box}
+#texte{font:600 25px/1.32 Inter;color:#0B1233}
+#points{position:absolute;left:0;right:0;top:926px;text-align:center}
+.pt{display:inline-block;width:9px;height:9px;border-radius:5px;background:#C9D1F5;margin:0 4px}
+.pt.on{background:#2952FF;width:22px}
+svg text{font-family:Inter;font-weight:800}
+</style></head>
+<body><div id="cadre">
+<div id="haut"><div id="marque">MONDIAL CODE · CONDUITE</div><div id="titre"></div><div id="num"></div></div>
+<svg id="ill" viewBox="0 0 540 600" xmlns="http://www.w3.org/2000/svg"></svg>
+<div id="bas"><div id="texte"></div></div>
+<div id="points"></div>
+</div>
+<script>
+const B='#2952FF',L='#C6F24E',N='#0B1233',G='#8C95B5',A='#FFB020',R='#E5242C',W='#fff';
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>{x=clamp(x);return x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2};
+const seg=(p,a,b)=>ease((p-a)/(b-a));
+const blink=t=>(Math.floor(t/0.35)%2)===0;
+const pulse=t=>0.5+0.5*Math.sin(t*6);
+function halo(x,y,r,t,lab,lx,ly){
+  let s=`<circle cx="${x}" cy="${y}" r="${r+6*pulse(t)}" fill="none" stroke="${L}" stroke-width="7" opacity=".95"/>`;
+  s+=`<circle cx="${x}" cy="${y}" r="${r+6*pulse(t)}" fill="none" stroke="${N}" stroke-width="2" opacity=".5"/>`;
+  if(lab){lx=lx??x;ly=ly??(y-r-26);const w=lab.length*11+26;
+    s+=`<rect x="${lx-w/2}" y="${ly-20}" width="${w}" height="34" rx="17" fill="${N}"/><text x="${lx}" y="${ly+3}" font-size="17" fill="${W}" text-anchor="middle">${lab}</text>`;}
+  return s;
+}
+function fleche(x1,y1,x2,y2,c=B,w=8){
+  const a=Math.atan2(y2-y1,x2-x1),h=18;
+  return `<line x1="${x1}" y1="${y1}" x2="${x2-Math.cos(a)*h*.6}" y2="${y2-Math.sin(a)*h*.6}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`+
+  `<polygon points="${x2},${y2} ${x2-h*Math.cos(a-.5)},${y2-h*Math.sin(a-.5)} ${x2-h*Math.cos(a+.5)},${y2-h*Math.sin(a+.5)}" fill="${c}"/>`;
+}
+
+/* ---------- vue de côté : le siège ---------- */
+function vueSiege(f,p,t){
+  let av=f==='siege'?(-30+30*seg(p,.15,.7)):0;            // recul / avance du siège
+  let ang=f==='dossier'?(28-18*seg(p,.15,.7)):10;          // inclinaison du dossier
+  let hr=f==='appui'?(-30+30*seg(p,.15,.7)):0;            // hauteur de l'appui-tête
+  const sx=200+av, sy=400;
+  let s=`<rect width="540" height="600" fill="#EAF0FF"/>`;
+  s+=`<path d="M0 520 H540 V600 H0Z" fill="#D5DCF5"/>`;
+  // plancher, pédalier, tableau de bord
+  s+=`<path d="M380 250 Q470 250 500 330 L500 360 L390 360 Z" fill="#C3CBEA"/>`;
+  s+=`<rect x="430" y="470" width="14" height="50" rx="4" fill="${N}" transform="rotate(-20 437 495)"/>`;
+  // volant (vu de côté)
+  s+=`<line x1="470" y1="330" x2="400" y2="300" stroke="${N}" stroke-width="10" stroke-linecap="round"/>`;
+  s+=`<ellipse cx="392" cy="296" rx="12" ry="52" fill="none" stroke="${N}" stroke-width="10" transform="rotate(-22 392 296)"/>`;
+  // siège
+  const a=ang*Math.PI/180;
+  const bx=sx-10, by=sy-6;                                 // pivot du dossier
+  const tx=bx-Math.sin(a)*170, ty=by-Math.cos(a)*170;      // haut du dossier
+  s+=`<rect x="${sx-20}" y="${sy}" width="130" height="34" rx="14" fill="${B}"/>`;
+  s+=`<line x1="${bx}" y1="${by}" x2="${tx}" y2="${ty}" stroke="${B}" stroke-width="34" stroke-linecap="round"/>`;
+  const hx=tx-Math.sin(a)*(34-hr*.0), hy=ty-Math.cos(a)*34+ (f==='appui'?0:0);
+  const hhx=tx-Math.sin(a)*(22), hhy=ty-Math.cos(a)*22-hr*0;
+  s+=`<rect x="${hhx-16}" y="${hhy-34+hr}" width="30" height="42" rx="10" fill="#1E3CC4"/>`;
+  s+=`<rect x="${sx+10}" y="${sy+34}" width="20" height="86" fill="#8C95B5"/>`;
+  s+=`<rect x="${sx-60}" y="515" width="240" height="8" rx="4" fill="#8C95B5"/>`;
+  // conducteur
+  const hip={x:sx+14,y:sy-8};
+  const sh={x:hip.x-Math.sin(a)*120,y:hip.y-Math.cos(a)*120};
+  const head={x:sh.x-Math.sin(a)*8+6,y:sh.y-44};
+  const knee={x:hip.x+110,y:hip.y-40};
+  const pedal={x:437,y:478};
+  // jambes : genou au milieu de la hanche et de la pédale, un peu plié vers le haut
+  const mx=(hip.x+pedal.x)/2, my=(hip.y+pedal.y)/2;
+  const kx=mx+6, ky=my-42;
+  s+=`<path d="M${hip.x} ${hip.y} L${kx} ${ky} L${pedal.x-8} ${pedal.y}" stroke="${N}" stroke-width="22" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  s+=`<path d="M${pedal.x-14} ${pedal.y+6} l34 -10" stroke="${N}" stroke-width="14" stroke-linecap="round"/>`;
+  s+=`<line x1="${hip.x}" y1="${hip.y}" x2="${sh.x}" y2="${sh.y}" stroke="${N}" stroke-width="30" stroke-linecap="round"/>`;
+  const wheel={x:f==='dossier'?392+ (ang>14?0:0):388,y:256};
+  s+=`<path d="M${sh.x} ${sh.y+6} L${(sh.x+wheel.x)/2} ${(sh.y+wheel.y)/2+24} L${wheel.x} ${wheel.y}" stroke="${N}" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  s+=`<circle cx="${head.x}" cy="${head.y}" r="32" fill="#7A4A2A"/>`;
+  // repères selon le sujet
+  if(f==='siege'){s+=fleche(sx-80,560,sx+60,560,B,7)+fleche(sx+60,560,sx-80,560,B,7);s+=halo(sx+40,sy+16,60,t,'Le siège');}
+  if(f==='jambes'){s+=halo(kx,ky,34,t,'Genou un peu plié');}
+  if(f==='dossier'){s+=halo(wheel.x,wheel.y,34,t,'Poignets au haut du volant',300,170);}
+  if(f==='appui'){s+=`<line x1="${head.x-70}" y1="${head.y-32}" x2="${head.x+70}" y2="${head.y-32}" stroke="${A}" stroke-width="4" stroke-dasharray="10 8"/>`;s+=halo(hhx,hhy-12+hr,34,t,'Appui-tête');}
+  return s;
+}
+
+/* ---------- vue du conducteur : le cockpit ---------- */
+function vueCockpit(f,p,t){
+  let s=`<rect width="540" height="600" fill="#9ED0FF"/>`;
+  // route vue à travers le pare-brise
+  s+=`<rect y="170" width="540" height="200" fill="#7CC36A"/>`;
+  s+=`<polygon points="200,170 340,170 540,370 0,370" fill="#4A5068"/>`;
+  const off=(t*120)%80;
+  for(let i=0;i<5;i++){const y=180+((i*80+off)%200);const w=2+ (y-170)/200*10;s+=`<rect x="${270-w/2}" y="${y}" width="${w}" height="${8+(y-170)/10}" fill="${W}"/>`;}
+  // montants et rétroviseurs
+  s+=`<polygon points="0,0 60,0 0,330" fill="#2B3152"/><polygon points="540,0 480,0 540,330" fill="#2B3152"/>`;
+  s+=`<rect x="0" y="0" width="540" height="40" fill="#2B3152"/>`;
+  s+=`<rect x="210" y="40" width="120" height="42" rx="12" fill="#2B3152"/><rect x="218" y="47" width="104" height="28" rx="8" fill="#BFE0FF"/>`;
+  s+=`<rect x="4" y="250" width="70" height="46" rx="14" fill="#2B3152"/><rect x="10" y="256" width="58" height="34" rx="10" fill="#BFE0FF"/>`;
+  s+=`<rect x="466" y="250" width="70" height="46" rx="14" fill="#2B3152"/><rect x="472" y="256" width="58" height="34" rx="10" fill="#BFE0FF"/>`;
+  // tableau de bord
+  s+=`<path d="M0 340 Q270 300 540 340 V600 H0Z" fill="#3A4063"/>`;
+  s+=`<rect x="150" y="345" width="240" height="90" rx="40" fill="#20243D"/>`;
+  s+=`<circle cx="215" cy="390" r="34" fill="#111428" stroke="${G}" stroke-width="3"/><circle cx="325" cy="390" r="34" fill="#111428" stroke="${G}" stroke-width="3"/>`;
+  s+=`<line x1="215" y1="390" x2="${215+26*Math.cos(-2.3+ (f==='volant'?0.6:0))}" y2="${390+26*Math.sin(-2.3+(f==='volant'?0.6:0))}" stroke="${A}" stroke-width="4" stroke-linecap="round"/>`;
+  s+=`<line x1="325" y1="390" x2="${325+26*Math.cos(-0.9)}" y2="${390+26*Math.sin(-0.9)}" stroke="${A}" stroke-width="4" stroke-linecap="round"/>`;
+  s+=`<text x="215" y="414" font-size="11" fill="${G}" text-anchor="middle">km/h</text><text x="325" y="414" font-size="11" fill="${G}" text-anchor="middle">⛽</text>`;
+  // voyants
+  const vOn = f==='voyants' ? p<0.55 : (f==='cle' ? p>0.45 && p<0.85 : false);
+  const cols=['#E5242C','#FFB020','#E5242C','#FFB020'];
+  for(let i=0;i<4;i++) s+=`<circle cx="${236+i*23}" cy="362" r="7" fill="${vOn?cols[i]:'#2A2F4A'}"/>`;
+  // clignotants sur le tableau
+  const cl=f==='clignotant'&&blink(t);
+  s+=`<polygon points="176,362 188,354 188,370" fill="${cl?'#3BD16F':'#2A2F4A'}"/>`;
+  // volant
+  const wx=270, wy=520;
+  s+=`<circle cx="${wx}" cy="${wy}" r="120" fill="none" stroke="#151829" stroke-width="26"/>`;
+  s+=`<circle cx="${wx}" cy="${wy}" r="40" fill="#151829"/><rect x="${wx-120}" y="${wy-10}" width="240" height="20" fill="#151829"/>`;
+  s+=`<text x="${wx}" y="${wy+6}" font-size="14" fill="${G}" text-anchor="middle">MC</text>`;
+  // manette des clignotants (à gauche du volant)
+  const mAng = f==='clignotant' ? -14*seg(p,.1,.3) : 0;
+  s+=`<rect x="${wx-190}" y="${wy-110}" width="80" height="14" rx="7" fill="#5A6185" transform="rotate(${mAng} ${wx-110} ${wy-103})"/>`;
+  // contact / clé (à droite du volant)
+  s+=`<circle cx="${wx+165}" cy="${wy-90}" r="18" fill="#20243D"/>`;
+  const kAng = f==='cle' ? 70*seg(p,.15,.4)-(p>.5?0:0) : 0;
+  s+=`<rect x="${wx+160}" y="${wy-118}" width="10" height="40" rx="4" fill="#C9CEDF" transform="rotate(${kAng} ${wx+165} ${wy-90})"/>`;
+  // frein à main et levier (en bas à droite)
+  const fm = f==='frein-main' ? (p<.5 ? 1-seg(p,.15,.45) : seg(p,.6,.9)) : 1;
+  s+=`<rect x="450" y="470" width="80" height="130" rx="20" fill="#2B3152"/>`;
+  s+=`<rect x="478" y="${560-fm*40}" width="24" height="${40+fm*40}" rx="10" fill="#5A6185" transform="rotate(-8 490 560)"/>`;
+  s+=`<circle cx="60" cy="560" r="26" fill="#5A6185"/><rect x="54" y="560" width="12" height="40" fill="#2B3152"/>`;
+  // mains et ceinture
+  if(f==='mains'){
+    const k=seg(p,.1,.5);
+    s+=`<ellipse cx="${wx-120}" cy="${wy-4+ (1-k)*80}" rx="26" ry="32" fill="#7A4A2A" opacity="${k}"/>`;
+    s+=`<ellipse cx="${wx+120}" cy="${wy-4+(1-k)*80}" rx="26" ry="32" fill="#7A4A2A" opacity="${k}"/>`;
+    s+=halo(wx-120,wy-4,36,t,'9 h')+halo(wx+120,wy-4,36,t,'15');
+  }
+  if(f==='ceinture'){
+    const k=seg(p,.1,.6);
+    s+=`<line x1="0" y1="80" x2="${0+540*k}" y2="${80+520*k}" stroke="#20243D" stroke-width="44" stroke-linecap="round" opacity=".92"/>`;
+    if(p>.6) s+=`<circle cx="470" cy="520" r="14" fill="${L}"/>`;
+    s+=halo(120,200,30,t,'Ceinture attachée',170,140);
+  }
+  if(f==='retros'){
+    const i=Math.min(2,Math.floor(p*3));
+    const pos=[[270,61,60],[39,273,42],[501,273,42]];
+    const lab=['Rétroviseur intérieur','Gauche','Droit'];
+    s+=halo(pos[i][0],pos[i][1],pos[i][2],t,lab[i],i===0?270:(i===1?110:430),i===0?120:230);
+  }
+  if(f==='frein-main') s+=halo(490,520,52,t,'Frein à main',420,430);
+  if(f==='clignotant') s+=halo(wx-150,wy-103,46,t,'Clignotants et feux',180,300);
+  if(f==='voyants') s+=halo(270,380,70,t,'Tableau de bord',270,300);
+  if(f==='cle') s+=halo(wx+165,wy-90,34,t,'Contact',430,330);
+  if(f==='volant') s+=halo(270,230,80,t,'Les yeux sur la route',270,130);
+  return s;
+}
+
+/* ---------- les pédales ---------- */
+function vuePedales(f,p,t,appui){
+  let s=`<rect width="540" height="600" fill="#2B3152"/>`;
+  s+=`<rect x="0" y="470" width="540" height="130" fill="#20243D"/>`;
+  const noms=['Embrayage','Frein','Accélérateur'], xs=[130,270,410], ids=['embrayage','frein','accel'];
+  let enf={embrayage:0,frein:0,accel:0};
+  const k=seg(p,.15,.45);
+  if(appui==='embrayage') enf.embrayage=k;
+  if(appui==='frein') enf.frein=k;
+  if(appui==='accel') enf.accel=k;
+  if(appui==='embrayage-frein'){enf.frein=1;enf.embrayage=k;}
+  if(appui==='patinage'){enf.embrayage=1-0.45*seg(p,.2,.7);}
+  for(let i=0;i<3;i++){
+    const d=enf[ids[i]]*40, w=i===2?70:96, h=i===2?150:110;
+    s+=`<rect x="${xs[i]-8}" y="120" width="16" height="${200+d}" fill="#5A6185"/>`;
+    s+=`<rect x="${xs[i]-w/2}" y="${300+d}" width="${w}" height="${h}" rx="16" fill="${enf[ids[i]]>0.05?B:'#8C95B5'}"/>`;
+    for(let r=0;r<4;r++) s+=`<rect x="${xs[i]-w/2+12}" y="${318+d+r*24}" width="${w-24}" height="8" rx="4" fill="#20243D" opacity=".35"/>`;
+    s+=`<text x="${xs[i]}" y="95" font-size="21" fill="${W}" text-anchor="middle">${noms[i]}</text>`;
+  }
+  // pieds
+  const pied=(x,y,o)=>`<ellipse cx="${x}" cy="${y}" rx="40" ry="66" fill="#E8EBF5" opacity="${o}" stroke="${N}" stroke-width="3"/>`;
+  if(enf.embrayage>0.05) s+=pied(130,380+enf.embrayage*40,0.9);
+  const dr = enf.frein>0.05?270:(enf.accel>0.05?410:null);
+  if(dr) s+=pied(dr,380+(enf.frein||enf.accel)*40,0.9);
+  if(f==='toutes'){const i=Math.min(2,Math.floor(p*3));s+=halo(xs[i],360,70,t);}
+  if(f==='embrayage') s+=halo(130,360+enf.embrayage*40,70,t,'Pied gauche',130,560);
+  if(f==='frein') s+=halo(270,360+enf.frein*40,70,t,'Pied droit',270,560);
+  if(f==='accel') s+=halo(410,380+enf.accel*40,70,t,'Pied droit',410,560);
+  if(f==='patinage'){s+=`<rect x="40" y="540" width="200" height="16" rx="8" fill="#20243D"/><rect x="40" y="540" width="${200*seg(p,.2,.7)*0.55}" height="16" rx="8" fill="${L}"/>`;s+=`<text x="270" y="554" font-size="18" fill="${L}">Point de patinage</text>`;}
+  return s;
+}
+
+/* ---------- le levier de vitesses ---------- */
+function vueLevier(f,p,t){
+  let s=`<rect width="540" height="600" fill="#2B3152"/>`;
+  const cx=270, top=150, bot=450, mid=300;
+  const col={1:170,2:170,3:270,4:270,5:370,R:370};
+  const lig={1:top,3:top,5:top,2:bot,4:bot,R:bot};
+  s+=`<rect x="120" y="110" width="300" height="380" rx="40" fill="#20243D"/>`;
+  s+=`<path d="M170 ${top} V${bot} M270 ${top} V${bot} M370 ${top} V${bot} M170 ${mid} H370" stroke="#5A6185" stroke-width="14" stroke-linecap="round" fill="none"/>`;
+  for(const g of ['1','2','3','4','5','R']){
+    const x=col[g], y=lig[g]+(lig[g]===top?-34:34);
+    s+=`<text x="${x}" y="${y+8}" font-size="28" fill="${g==='R'?A:W}" text-anchor="middle">${g}</text>`;
+  }
+  s+=`<text x="${cx}" y="${mid+46}" font-size="16" fill="${G}" text-anchor="middle">point mort</text>`;
+  const pos=g=>g==='N'?{x:270,y:mid}:{x:col[g],y:lig[g]};
+  // trajet du pommeau
+  const chemins={'grille':['N'],'point-mort':['N'],'1':['N','1'],'1-2':['1','2'],'2-3':['2','3'],'3-2':['3','2'],'R':['N','R']};
+  const ch=chemins[f]||['N'];
+  let k=seg(p,.2,.7), x, y;
+  if(ch.length===1){x=270+ (f==='point-mort'? 60*Math.sin(t*5):0); y=mid;}
+  else{
+    const a=pos(ch[0]), b=pos(ch[1]);
+    // passe par la ligne du point mort : a -> (a.x,mid) -> (b.x,mid) -> b
+    const pts=[a,{x:a.x,y:mid},{x:b.x,y:mid},b];
+    const ls=[0];for(let i=1;i<4;i++)ls.push(ls[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y));
+    const d=k*ls[3];let i=1;while(i<3&&ls[i]<d)i++;
+    const u=(d-ls[i-1])/((ls[i]-ls[i-1])||1);
+    x=pts[i-1].x+(pts[i].x-pts[i-1].x)*u; y=pts[i-1].y+(pts[i].y-pts[i-1].y)*u;
+  }
+  s+=`<circle cx="${x}" cy="${y}" r="38" fill="${B}" stroke="${W}" stroke-width="5"/>`;
+  if(f==='grille'){const gs=['1','2','3','4','5'];const g=gs[Math.min(4,Math.floor(p*5))];s+=halo(col[g],lig[g]+(lig[g]===top?-42:42),26,t);}
+  if(f==='point-mort') s+=halo(270,mid,52,t,'Point mort',270,560);
+  if(f==='R') s+=`<text x="270" y="560" font-size="22" fill="${A}" text-anchor="middle">Marche arrière</text>`;
+  return s;
+}
+
+/* ---------- la route vue de dessus ---------- */
+function voiture(x,y,ang,c,clig,tt,feuxStop){
+  const on=clig&&blink(tt);
+  let s=`<g transform="translate(${x} ${y}) rotate(${ang})">`;
+  s+=`<rect x="-22" y="-40" width="44" height="80" rx="12" fill="${c}"/>`;
+  s+=`<rect x="-17" y="-24" width="34" height="18" rx="5" fill="#BFE0FF"/><rect x="-17" y="14" width="34" height="14" rx="5" fill="#BFE0FF"/>`;
+  s+=`<rect x="-15" y="-6" width="30" height="18" rx="4" fill="${c}" stroke="#00000022"/>`;
+  const am=(sx)=>on?`<circle cx="${sx*19}" cy="-36" r="6" fill="${A}"/><circle cx="${sx*19}" cy="36" r="6" fill="${A}"/>`:'';
+  if(clig==='g') s+=am(-1); if(clig==='d') s+=am(1);
+  if(feuxStop) s+=`<rect x="-20" y="34" width="10" height="6" fill="${R}"/><rect x="10" y="34" width="10" height="6" fill="${R}"/>`;
+  s+=`</g>`; return s;
+}
+function moto(x,y,ang){return `<g transform="translate(${x} ${y}) rotate(${ang})"><rect x="-7" y="-24" width="14" height="48" rx="6" fill="${R}"/><circle cx="0" cy="-2" r="9" fill="${N}"/></g>`;}
+function pieton(x,y,tt,c='#7A4A2A'){const l=Math.sin(tt*8)*6;return `<g transform="translate(${x} ${y})"><line x1="-5" y1="8" x2="${-5+l}" y2="26" stroke="${N}" stroke-width="6" stroke-linecap="round"/><line x1="5" y1="8" x2="${5-l}" y2="26" stroke="${N}" stroke-width="6" stroke-linecap="round"/><rect x="-10" y="-14" width="20" height="26" rx="8" fill="${B}"/><circle cx="0" cy="-22" r="10" fill="${c}"/></g>`;}
+const PTH={};
+function surChemin(d,k){
+  let el=PTH[d]; if(!el){el=document.createElementNS('http://www.w3.org/2000/svg','path');el.setAttribute('d',d);document.getElementById('tmp0').appendChild(el);PTH[d]=el;}
+  const L0=el.getTotalLength(), l=clamp(k)*L0;
+  const a=el.getPointAtLength(l), b=el.getPointAtLength(Math.min(L0,l+2)), c=el.getPointAtLength(Math.max(0,l-2));
+  const ang=Math.atan2(b.y-c.y,b.x-c.x)*180/Math.PI+90;
+  return {x:a.x,y:a.y,ang};
+}
+function routeDroite(){ // route verticale à deux voies + trottoirs
+  let s=`<rect width="540" height="600" fill="#7CC36A"/>`;
+  s+=`<rect x="120" y="0" width="300" height="600" fill="#4A5068"/>`;
+  s+=`<rect x="92" y="0" width="28" height="600" fill="#C9CEDF"/><rect x="420" y="0" width="28" height="600" fill="#C9CEDF"/>`;
+  return s;
+}
+function lignesCentre(off){let s='';for(let y=-60+off%60;y<600;y+=60)s+=`<rect x="267" y="${y}" width="6" height="32" fill="${W}"/>`;return s;}
+function vueRoute(sc,p,t){
+  let s='';
+  if(['regard','clignotant','clignotant-droite','depart','arret','loin','angle-mort','motos'].includes(sc)){
+    const defile = ['loin','motos','regard','angle-mort'].includes(sc) ? t*160 : 0;
+    s+=routeDroite()+lignesCentre(defile);
+    if(sc==='loin'){s+=`<defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${L}" stop-opacity=".75"/><stop offset="1" stop-color="${L}" stop-opacity="0"/></linearGradient></defs><polygon points="345,470 160,0 380,0" fill="url(#g1)"/>`;s+=voiture(345,130,0,'#8C95B5');s+=voiture(345,480,0,B);s+=`<text x="470" y="60" font-size="20" fill="${N}" text-anchor="middle">Loin</text>`;}
+    if(sc==='regard'||sc==='angle-mort'){
+      s+=`<polygon points="320,470 240,600 300,600" fill="#BFE0FF" opacity=".75"/><polygon points="372,470 420,600 470,600" fill="#BFE0FF" opacity=".75"/>`;
+      const k=seg(p,.35,.6);
+      s+=`<rect x="235" y="470" width="62" height="100" rx="10" fill="${A}" opacity="${.65*k}"/><rect x="392" y="470" width="62" height="100" rx="10" fill="${A}" opacity="${.65*k}"/>`;
+      if(k>.5){s+=`<text x="266" y="455" font-size="17" fill="${N}" text-anchor="middle">angle mort</text><text x="423" y="455" font-size="17" fill="${N}" text-anchor="middle">angle mort</text>`;}
+      if(sc==='angle-mort') s+=moto(266,520+20*Math.sin(t*2),0);
+      s+=voiture(345,440,0,B);
+      if(sc==='regard'&&p>.6) s+=halo(345,410,20,t,'Je tourne la tête',345,340);
+    }
+    if(sc==='clignotant'||sc==='clignotant-droite'){s+=voiture(375,360,0,B,sc==='clignotant'?'g':'d',t);s+=halo(375,360,60,t,sc==='clignotant'?'Clignotant à gauche':'Clignotant à droite',300,250);}
+    if(sc==='depart'){const q=surChemin('M390 470 C390 380 345 360 345 260 L345 60',seg(p,.1,.95));s+=voiture(q.x,q.y,q.ang,B,p<.6?'g':null,t);}
+    if(sc==='arret'){const q=surChemin('M345 560 L345 360 C345 300 390 300 390 240',seg(p,0,.85));s+=voiture(q.x,q.y,q.ang,B,'d',t,p>.5);if(p>.85)s+=`<text x="470" y="250" font-size="20" fill="${N}" text-anchor="middle">Arrêt</text>`;}
+    if(sc==='motos'){s+=voiture(345,300,0,B);s+=voiture(195,200,180,'#8C95B5');const y1=600-((t*220)%760);s+=moto(300,y1,0);s+=moto(395,600-((t*180+380)%760),0);s+=halo(300,y1,34,t);}
+    return s;
+  }
+  if(sc==='droite'||sc==='gauche'||sc==='pietons'){
+    s+=`<rect width="540" height="600" fill="#7CC36A"/>`;
+    s+=`<rect x="120" y="0" width="300" height="600" fill="#4A5068"/><rect x="0" y="150" width="540" height="300" fill="#4A5068"/>`;
+    for(let y=470;y<600;y+=60)s+=`<rect x="267" y="${y}" width="6" height="32" fill="${W}"/>`;
+    for(let y=0;y<140;y+=60)s+=`<rect x="267" y="${y}" width="6" height="32" fill="${W}"/>`;
+    for(let x=0;x<110;x+=60)s+=`<rect x="${x}" y="297" width="32" height="6" fill="${W}"/>`;
+    for(let x=440;x<540;x+=60)s+=`<rect x="${x}" y="297" width="32" height="6" fill="${W}"/>`;
+    if(sc==='droite'){const q=surChemin('M345 600 L345 430 C345 380 390 375 450 375 L560 375',seg(p,.05,.95));s+=voiture(q.x,q.y,q.ang,B,'d',t);s+=fleche(360,520,470,400,L,6);}
+    if(sc==='gauche'){
+      const o=surChemin('M195 -60 L195 660',seg(p,0,.45));s+=voiture(o.x,o.y,o.ang,'#8C95B5');
+      const k=p<.45?seg(p,0,.2)*.35:(.35+.65*seg(p,.5,.95));
+      const q=surChemin('M345 600 L345 470 C300 440 290 420 290 380 C290 300 200 225 100 225 L-40 225',k);s+=voiture(q.x,q.y,q.ang,B,'g',t);
+      if(p<.45) s+=`<text x="120" y="560" font-size="19" fill="${N}">J'attends</text>`;
+    }
+    if(sc==='pietons'){
+      for(let x=130;x<410;x+=34)s+=`<rect x="${x}" y="470" width="20" height="70" fill="${W}"/>`;
+      s+=voiture(345,575,0,B,null,t,true);
+      const px=120+300*((t*0.18+0.1)%1);s+=pieton(px,505,t);s+=pieton(420-300*((t*0.15+0.4)%1),495,t,'#5B3A22');
+      s+=halo(345,575,50,t,'Je laisse traverser',330,430);
+    }
+    return s;
+  }
+  if(sc.startsWith('giratoire')){
+    s+=`<rect width="540" height="600" fill="#7CC36A"/>`;
+    s+=`<rect x="200" y="0" width="140" height="600" fill="#4A5068"/><rect x="0" y="230" width="540" height="140" fill="#4A5068"/>`;
+    s+=`<circle cx="270" cy="300" r="170" fill="#4A5068"/><circle cx="270" cy="300" r="70" fill="#7CC36A" stroke="#C9CEDF" stroke-width="10"/>`;
+    s+=`<line x1="275" y1="480" x2="335" y2="480" stroke="${W}" stroke-width="6" stroke-dasharray="10 8"/>`;
+    // panneau cédez le passage
+    s+=`<polygon points="370,500 410,500 390,535" fill="${W}" stroke="${R}" stroke-width="6"/>`;
+    // véhicules dans l'anneau (sens inverse des aiguilles d'une montre)
+    const rond=(a0,c)=>{const a=a0-t*0.9;const x=270+120*Math.cos(a), y=300+120*Math.sin(a);return voiture(x,y,a*180/Math.PI,c);};
+    if(sc==='giratoire-ceder'||sc==='giratoire-approche'){s+=rond(0.3,'#8C95B5');s+=rond(2.6,'#8C95B5');}
+    if(sc==='giratoire-approche'){const q=surChemin('M305 640 L305 520',seg(p,0,.9));s+=voiture(q.x,q.y,q.ang,B,null,t,p>.6);}
+    if(sc==='giratoire-ceder'){s+=voiture(305,525,0,B,null,t,true);s+=halo(390,518,38,t,'Cédez le passage',390,440);}
+    if(sc==='giratoire-entrer'){const q=surChemin('M305 520 C310 450 370 410 390 330 A120 120 0 0 0 270 180',seg(p,.05,.95));s+=voiture(q.x,q.y,q.ang,B,null,t);s+=halo(270,300,70,t,'Le centre à ma gauche',270,60);}
+    if(sc==='giratoire-sortir'){const q=surChemin('M270 180 A120 120 0 0 0 150 300 C150 330 110 340 60 340 L-40 340',seg(p,.05,.95));s+=voiture(q.x,q.y,q.ang,B,'d',t);}
+    return s;
+  }
+  if(sc.startsWith('creneau')){
+    s+=routeDroite()+lignesCentre(0);
+    s+=voiture(395,140,0,'#8C95B5')+voiture(395,460,0,'#8C95B5');
+    s+=`<rect x="370" y="205" width="50" height="190" rx="6" fill="none" stroke="${L}" stroke-width="4" stroke-dasharray="12 8"/>`;
+    if(sc==='creneau-repere'){const q=surChemin('M335 600 L335 140',seg(p,.05,.9));s+=voiture(q.x,q.y,q.ang,B,null,t);s+=`<text x="470" y="305" font-size="18" fill="${N}" text-anchor="middle">Place</text>`;}
+    if(sc==='creneau-clignotant'){s+=voiture(335,140,0,B,'d',t,true);s+=halo(335,140,56,t,'Clignotant à droite',220,60);}
+    if(sc==='creneau-recul'){const q=surChemin('M335 140 C335 230 395 240 390 330',seg(p,.05,.95));s+=voiture(q.x,q.y,q.ang+180,B,null,t);s+=fleche(300,160,300,260,A,6);s+=`<text x="230" y="120" font-size="18" fill="${N}" text-anchor="middle">Je recule doucement</text>`;}
+    if(sc==='creneau-fin'){const q=surChemin('M390 330 C392 310 395 300 395 290',seg(p,.05,.9));s+=voiture(q.x,q.y,0,B,null,t,true);s+=halo(395,290,60,t,'Garé',300,300);}
+    return s;
+  }
+  return routeDroite();
+}
+
+/* ---------- écrans de début et de fin ---------- */
+function vueTitre(titre,num,p,t){
+  let s=`<rect width="540" height="600" fill="#2952FF"/>`;
+  s+=`<circle cx="270" cy="250" r="${110+8*pulse(t)}" fill="${L}"/>`;
+  s+=`<circle cx="270" cy="250" r="78" fill="none" stroke="${N}" stroke-width="16"/><line x1="192" y1="250" x2="348" y2="250" stroke="${N}" stroke-width="16"/><line x1="270" y1="250" x2="270" y2="328" stroke="${N}" stroke-width="16"/>`;
+  s+=`<text x="270" y="450" font-size="24" fill="${W}" text-anchor="middle" font-family="Outfit">CAPSULE ${num}</text>`;
+  return s;
+}
+function vueFin(p,t){
+  let s=`<rect width="540" height="600" fill="#2952FF"/>`;
+  s+=`<text x="270" y="270" font-size="46" fill="${L}" text-anchor="middle" font-family="Outfit">Bonne route !</text>`;
+  s+=`<text x="270" y="330" font-size="22" fill="${W}" text-anchor="middle">Mondial Code</text>`;
+  return s;
+}
+
+window.render=function(plan,t){
+  const sc=plan.timeline.find(x=>t>=x.debut&&t<x.fin)||plan.timeline[plan.timeline.length-1];
+  const p=clamp((t-sc.debut)/(sc.fin-sc.debut));
+  document.getElementById('titre').textContent=plan.titre;
+  document.getElementById('num').textContent=plan.num+' / 10';
+  let svg='';
+  if(sc.vue==='titre') svg+=vueTitre(plan.titre,plan.num,p,t);
+  else if(sc.vue==='fin') svg+=vueFin(p,t);
+  else if(sc.vue==='siege') svg+=vueSiege(sc.focus,p,t);
+  else if(sc.vue==='cockpit') svg+=vueCockpit(sc.focus,p,t);
+  else if(sc.vue==='pedales') svg+=vuePedales(sc.focus,p,t,sc.appui);
+  else if(sc.vue==='levier') svg+=vueLevier(sc.focus,p,t);
+  else if(sc.vue==='route') svg+=vueRoute(sc.scenario,p,t);
+  document.getElementById('ill').innerHTML=svg;
+  document.getElementById('texte').textContent=sc.texte||'';
+  const n=plan.nbScenes, k=sc.index||0;
+  let pts='';for(let i=1;i<=n;i++)pts+=`<span class="pt ${i===k?'on':''}"></span>`;
+  document.getElementById('points').innerHTML=pts;
+};
+</script>
+<svg style="position:absolute;width:0;height:0"><g id="tmp0"></g></svg>
+</body></html>

@@ -1,0 +1,389 @@
+[
+ {
+  "id": "c01-installer",
+  "titre": "S’installer au volant",
+  "scenes": [
+   {
+    "vue": "siege",
+    "focus": "siege",
+    "texte": "Avant de démarrer, je m’installe bien. Je règle d’abord mon siège."
+   },
+   {
+    "vue": "siege",
+    "focus": "jambes",
+    "texte": "Quand j’appuie à fond sur les pédales, mes jambes restent un peu pliées."
+   },
+   {
+    "vue": "siege",
+    "focus": "dossier",
+    "texte": "Je redresse le dossier : mes poignets touchent le haut du volant, bras tendus."
+   },
+   {
+    "vue": "siege",
+    "focus": "appui",
+    "texte": "L’appui-tête arrive au niveau du haut de ma tête."
+   },
+   {
+    "vue": "cockpit",
+    "focus": "retros",
+    "texte": "Je règle le rétroviseur intérieur, puis les deux rétroviseurs extérieurs."
+   },
+   {
+    "vue": "cockpit",
+    "focus": "ceinture",
+    "texte": "J’attache ma ceinture, et je vérifie celle de mes passagers."
+   },
+   {
+    "vue": "cockpit",
+    "focus": "mains",
+    "texte": "Je tiens le volant à deux mains, comme les aiguilles d’une montre à neuf heures quinze."
+   }
+  ]
+ },
+ {
+  "id": "c02-commandes",
+  "titre": "Les commandes de la voiture",
+  "scenes": [
+   {
+    "vue": "pedales",
+    "focus": "toutes",
+    "texte": "Dans une voiture à boîte manuelle, il y a trois pédales."
+   },
+   {
+    "vue": "pedales",
+    "focus": "embrayage",
+    "texte": "À gauche, l’embrayage. Je l’enfonce avec le pied gauche pour changer de vitesse."
+   },
+   {
+    "vue": "pedales",
+    "focus": "frein",
+    "texte": "Au milieu, le frein. À droite, l’accélérateur. Les deux se font avec le pied droit."
+   },
+   {
+    "vue": "levier",
+    "focus": "grille",
+    "texte": "Le levier de vitesses sert à choisir la vitesse. Au milieu, c’est le point mort."
+   },
+   {
+    "vue": "cockpit",
+    "focus": "frein-main",
+    "texte": "Le frein à main tient la voiture à l’arrêt."
+   },
+   {
+    "vue": "cockpit",
+    "focus": "clignotant",
+    "texte": "La manette à gauche du volant commande les clignotants et les feux."
+   },
+   {
+    "vue": "cockpit",
+    "focus": "voyants",
+    "texte": "Sur le tableau de bord, je surveille la vitesse, le carburant et les voyants."
+   }
+  ]
+ },
+ {
+  "id": "c03-demarrer",
+  "titre": "Démarrer le moteur",
+  "scenes": [
+   {
+    "vue": "cockpit",
+    "focus": "frein-main",
+    "texte": "Avant de démarrer, je vérifie que le frein à main est bien serré."
+   },
+   {
+    "vue": "levier",
+    "focus": "point-mort",
+    "texte": "Je mets le levier au point mort : il doit bouger librement de gauche à droite."
+   },
+   {
+    "vue": "pedales",
+    "focus": "embrayage",
+    "appui": "embrayage",
+    "texte": "J’enfonce l’embrayage à fond."
+   },
+   {
+    "vue": "cockpit",
+    "focus": "cle",
+    "texte": "Je tourne la clé, ou j’appuie sur le bouton, et je relâche dès que le moteur tourne."
+   },
+   {
+    "vue": "cockpit",
+    "focus": "voyants",
+    "texte": "Je regarde les voyants : ils doivent s’éteindre après quelques secondes."
+   },
+   {
+    "vue": "cockpit",
+    "focus": "volant",
+    "texte": "Si un voyant rouge reste allumé, je coupe le moteur et je demande conseil."
+   }
+  ]
+ },
+ {
+  "id": "c04-partir",
+  "titre": "Partir en douceur",
+  "scenes": [
+   {
+    "vue": "pedales",
+    "focus": "embrayage",
+    "appui": "embrayage",
+    "texte": "Moteur allumé, j’enfonce l’embrayage."
+   },
+   {
+    "vue": "levier",
+    "focus": "1",
+    "texte": "Je passe la première vitesse."
+   },
+   {
+    "vue": "route",
+    "scenario": "regard",
+    "texte": "Je regarde dans mes rétroviseurs, puis je tourne la tête pour voir l’angle mort."
+   },
+   {
+    "vue": "route",
+    "scenario": "clignotant",
+    "texte": "Je mets le clignotant à gauche pour montrer que je pars."
+   },
+   {
+    "vue": "pedales",
+    "focus": "patinage",
+    "appui": "patinage",
+    "texte": "Je relâche doucement l’embrayage jusqu’à sentir la voiture qui tire un peu."
+   },
+   {
+    "vue": "cockpit",
+    "focus": "frein-main",
+    "texte": "Je desserre le frein à main."
+   },
+   {
+    "vue": "route",
+    "scenario": "depart",
+    "texte": "J’accélère un peu et je relâche l’embrayage, sans à-coup. La voiture avance."
+   }
+  ]
+ },
+ {
+  "id": "c05-arreter",
+  "titre": "S’arrêter",
+  "scenes": [
+   {
+    "vue": "route",
+    "scenario": "regard",
+    "texte": "Pour m’arrêter, je regarde d’abord dans mon rétroviseur."
+   },
+   {
+    "vue": "route",
+    "scenario": "clignotant-droite",
+    "texte": "Je mets le clignotant à droite."
+   },
+   {
+    "vue": "pedales",
+    "focus": "frein",
+    "appui": "frein",
+    "texte": "Je lève le pied de l’accélérateur et je freine doucement, de plus en plus fort."
+   },
+   {
+    "vue": "pedales",
+    "focus": "embrayage",
+    "appui": "embrayage-frein",
+    "texte": "Juste avant l’arrêt, j’enfonce l’embrayage pour ne pas caler."
+   },
+   {
+    "vue": "route",
+    "scenario": "arret",
+    "texte": "Je m’arrête près du bord droit, sans gêner les piétons."
+   },
+   {
+    "vue": "levier",
+    "focus": "point-mort",
+    "texte": "Je mets le point mort."
+   },
+   {
+    "vue": "cockpit",
+    "focus": "frein-main",
+    "texte": "Je serre le frein à main, puis je coupe le moteur si je descends."
+   }
+  ]
+ },
+ {
+  "id": "c06-vitesses",
+  "titre": "Passer les vitesses",
+  "scenes": [
+   {
+    "vue": "levier",
+    "focus": "grille",
+    "texte": "Pour changer de vitesse, je fais toujours les mêmes gestes."
+   },
+   {
+    "vue": "pedales",
+    "focus": "embrayage",
+    "appui": "embrayage",
+    "texte": "Je lève le pied de l’accélérateur et j’enfonce l’embrayage."
+   },
+   {
+    "vue": "levier",
+    "focus": "1-2",
+    "texte": "Je passe la vitesse suivante, sans forcer sur le levier."
+   },
+   {
+    "vue": "pedales",
+    "focus": "accel",
+    "appui": "accel",
+    "texte": "Je relâche l’embrayage en douceur et j’accélère de nouveau."
+   },
+   {
+    "vue": "levier",
+    "focus": "2-3",
+    "texte": "Je monte les vitesses quand la voiture prend de l’élan."
+   },
+   {
+    "vue": "levier",
+    "focus": "3-2",
+    "texte": "Je descends les vitesses pour ralentir, avant un virage ou en descente."
+   },
+   {
+    "vue": "cockpit",
+    "focus": "volant",
+    "texte": "Pendant le changement, je regarde la route, pas le levier."
+   }
+  ]
+ },
+ {
+  "id": "c07-tourner",
+  "titre": "Tourner à droite et à gauche",
+  "scenes": [
+   {
+    "vue": "route",
+    "scenario": "regard",
+    "texte": "Avant de tourner, je regarde dans mes rétroviseurs."
+   },
+   {
+    "vue": "route",
+    "scenario": "clignotant-droite",
+    "texte": "Je mets le clignotant assez tôt, pour prévenir les autres."
+   },
+   {
+    "vue": "route",
+    "scenario": "droite",
+    "texte": "Pour tourner à droite, je reste près du bord droit et je tourne court."
+   },
+   {
+    "vue": "route",
+    "scenario": "gauche",
+    "texte": "Pour tourner à gauche, je me place près du milieu de la route, et je laisse passer ceux qui arrivent en face."
+   },
+   {
+    "vue": "route",
+    "scenario": "pietons",
+    "texte": "Dans la rue où j’entre, je laisse traverser les piétons."
+   },
+   {
+    "vue": "cockpit",
+    "focus": "volant",
+    "texte": "Je ralentis avant le virage, pas pendant, et je tourne le volant avec les deux mains."
+   }
+  ]
+ },
+ {
+  "id": "c08-regarder",
+  "titre": "Bien regarder autour de soi",
+  "scenes": [
+   {
+    "vue": "route",
+    "scenario": "loin",
+    "texte": "En conduisant, je regarde loin devant moi, pas seulement la voiture qui me précède."
+   },
+   {
+    "vue": "cockpit",
+    "focus": "retros",
+    "texte": "Toutes les cinq à huit secondes, je jette un coup d’œil dans mes rétroviseurs."
+   },
+   {
+    "vue": "route",
+    "scenario": "angle-mort",
+    "texte": "Les rétroviseurs ne montrent pas tout : il reste des angles morts, sur les côtés."
+   },
+   {
+    "vue": "route",
+    "scenario": "regard",
+    "texte": "Avant de changer de voie, je tourne la tête pour vérifier l’angle mort."
+   },
+   {
+    "vue": "route",
+    "scenario": "motos",
+    "texte": "Je fais très attention aux motos et aux taxis-motos, qui se faufilent."
+   },
+   {
+    "vue": "route",
+    "scenario": "pietons",
+    "texte": "Près des marchés et des écoles, je ralentis : un piéton peut traverser à tout moment."
+   }
+  ]
+ },
+ {
+  "id": "c09-giratoire",
+  "titre": "Le rond-point",
+  "scenes": [
+   {
+    "vue": "route",
+    "scenario": "giratoire-approche",
+    "texte": "En arrivant à un rond-point, je ralentis."
+   },
+   {
+    "vue": "route",
+    "scenario": "giratoire-ceder",
+    "texte": "Au panneau cédez le passage, je laisse passer les véhicules qui tournent déjà dans le rond-point."
+   },
+   {
+    "vue": "route",
+    "scenario": "giratoire-entrer",
+    "texte": "Quand la voie est libre, j’entre, et je tourne en laissant le centre à ma gauche."
+   },
+   {
+    "vue": "route",
+    "scenario": "giratoire-sortir",
+    "texte": "Avant de sortir, je mets le clignotant à droite."
+   },
+   {
+    "vue": "route",
+    "scenario": "pietons",
+    "texte": "À la sortie, je fais attention aux piétons qui traversent."
+   }
+  ]
+ },
+ {
+  "id": "c10-garer",
+  "titre": "Se garer",
+  "scenes": [
+   {
+    "vue": "route",
+    "scenario": "creneau-repere",
+    "texte": "Pour me garer le long du trottoir, je cherche une place assez grande."
+   },
+   {
+    "vue": "route",
+    "scenario": "creneau-clignotant",
+    "texte": "Je mets le clignotant à droite et je m’arrête à côté de la voiture garée devant la place."
+   },
+   {
+    "vue": "levier",
+    "focus": "R",
+    "texte": "Je passe la marche arrière."
+   },
+   {
+    "vue": "route",
+    "scenario": "creneau-recul",
+    "texte": "Je recule très lentement en tournant le volant vers le trottoir, en regardant derrière moi."
+   },
+   {
+    "vue": "route",
+    "scenario": "creneau-fin",
+    "texte": "Puis je tourne le volant dans l’autre sens pour me redresser, près du trottoir."
+   },
+   {
+    "vue": "cockpit",
+    "focus": "frein-main",
+    "texte": "Je serre le frein à main, je coupe le moteur, et je regarde avant d’ouvrir ma portière."
+   }
+  ]
+ }
+]

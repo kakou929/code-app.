@@ -14,10 +14,10 @@ import 'demandes.dart';
 import 'heures.dart';
 import 'livret.dart';
 import 'notes.dart';
-import '../cours/theorie.dart';
-import '../cours/panneaux.dart' show montrerContenuFerme;
 import 'vehicule.dart';
 import 'reserver_moniteur.dart';
+import 'capsules.dart';
+import '../../data/capsules.dart';
 import '../programme/programme.dart';
 
 class ConduiteHome extends StatelessWidget {
@@ -30,7 +30,6 @@ class ConduiteHome extends StatelessWidget {
     final ouvertes = c.demandes.where((d) => d.enCours).length;
     final acquis = s.content.competences.where((x) => c.competences[x.id] == 2).length;
     final total = s.content.competences.length;
-    final pratique = s.content.chapters.where((x) => x.id == 'pratique').firstOrNull;
     return CScreen(title: 'Conduite', bulle: true, children: [
       if (s.calendrier.renseigne) const CarteProgramme(),
       CarteProgression(heures: c.heures, objectifHeures: c.objectifHeures, acquis: acquis, total: total),
@@ -62,27 +61,8 @@ class ConduiteHome extends StatelessWidget {
       RowTile(vignette: 'heures', image: s.image('heures'), title: 'Mes heures de conduite', subtitle: '${nombreFr(c.heures)} h sur ${c.objectifHeures} h conseillées', onTap: () => ouvrir(context, const Heures())),
       if (c.demandes.isNotEmpty)
         RowTile(icon: 'calendar', title: 'Mes demandes', subtitle: '$ouvertes demande${ouvertes > 1 ? 's' : ''} en cours', onTap: () => ouvrir(context, const Demandes())),
-      if (pratique != null) ...[
-        const Section('Cours pour la conduite'),
-        for (final l in pratique.lessons)
-          Builder(builder: (_) {
-            final ouvert = s.peutVoirLecon(l.id);
-            return RowTile(
-              vignette: ouvert ? 'pratique' : null,
-              icon: ouvert ? null : 'lock',
-              title: l.titre,
-              subtitle: ouvert ? '${l.minutes} min de lecture' : 'Réservé aux élèves inscrits',
-              onTap: () {
-                if (!ouvert) {
-                  montrerContenuFerme(context, 'leçons', 'chapitre');
-                  return;
-                }
-                s.voirLecon(l.id);
-                ouvrir(context, LeconScreen(id: l.id));
-              },
-            );
-          }),
-      ],
+      const Section('Capsules vidéo de conduite'),
+      for (final cap in capsules) LigneCapsule(cap, onTap: () => ouvrir(context, CapsuleScreen(capsule: cap))),
       const Section("Besoin d'aide ?"),
       CCard(
         child: Column(children: [
