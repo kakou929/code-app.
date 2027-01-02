@@ -221,7 +221,9 @@ class ImageRubrique extends StatelessWidget {
           height: height,
           color: Colors.white,
           alignment: Alignment.center,
-          child: Image.network(url, width: width, height: height, fit: fit, errorBuilder: (_, _, _) => repli ?? const SizedBox.shrink()),
+          child: url.startsWith('assets/')
+              ? Image.asset(url, width: width, height: height, fit: fit, errorBuilder: (_, _, _) => repli ?? const SizedBox.shrink())
+              : Image.network(url, width: width, height: height, fit: fit, errorBuilder: (_, _, _) => repli ?? const SizedBox.shrink()),
         ),
       );
 }

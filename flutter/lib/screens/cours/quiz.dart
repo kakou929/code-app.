@@ -1,4 +1,5 @@
 // Déroulé d'une série : entraînement avec correction immédiate, ou examen blanc chronométré.
+import '../../data/photos.dart';
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../../services/lecture.dart';
@@ -207,6 +208,8 @@ class _QuizScreenState extends State<QuizScreen> {
     final q = list[i];
     final multi = q.multi;
     final sign = q.sign == null ? null : app.content.sign(q.sign!);
+    // Photo : celle ajoutée dans l'espace admin, sinon celle livrée avec l'appli.
+    final photo = q.image ?? photosQuestions[q.id];
     final okNow = checked && isCorrect(q, picked);
     final rouge = left < 300;
 
@@ -246,14 +249,11 @@ class _QuizScreenState extends State<QuizScreen> {
           const Gap(S.lg),
           CCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              if (q.image != null) ...[
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(R.md),
-                  child: AspectRatio(aspectRatio: 16 / 9, child: Image.network(q.image!, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink())),
-                ),
+              if (photo != null) ...[
+                AspectRatio(aspectRatio: 16 / 9, child: ImageRubrique(photo, radius: R.md)),
                 const Gap(S.lg),
               ],
-              if (q.image == null && sign == null) ...[
+              if (photo == null && sign == null) ...[
                 BandeauIllustration(illustrationDe(q.theme), image: app.image('theme-${q.theme}'), height: 150),
                 const Gap(S.lg),
               ],

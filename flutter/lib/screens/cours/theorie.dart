@@ -1,4 +1,5 @@
 // Cours de théorie : chapitres, leçons.
+import '../../data/photos.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -117,7 +118,7 @@ class LeconScreen extends StatelessWidget {
       back: true,
       noTabBar: true,
       children: [
-        BandeauIllustration(illustrationDe(chap?.id ?? ''), image: l.image ?? chap?.image, height: 170),
+        BandeauIllustration(illustrationDe(chap?.id ?? ''), image: l.image ?? photosLecons[l.id] ?? chap?.image, height: 170),
         const Gap(S.lg),
         Text(l.titre, style: T.h1.copyWith(fontSize: 24)),
         const Gap(S.lg),
