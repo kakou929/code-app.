@@ -315,9 +315,8 @@ void main() {
     await tester.tap(find.text("Je m'inscris à la promo").first);
     await tester.pumpAndSettle();
     expect(find.text('Inscription réservée aux élèves Mondial Code'), findsOneWidget);
-    expect(find.text('Catégories A, B, C, D et E'), findsOneWidget, reason: 'formules par catégorie repliées sur la même page');
-    expect(find.text(fcfa(110000)), findsOneWidget);
-    expect(find.text('Paiement en 3 fois'), findsNothing, reason: 'repliée : catégorie et prix seulement');
+    expect(find.text('Gratuit'), findsOneWidget, reason: 'grande carte Code de la route');
+    expect(find.text('Catégories A, B, C, D et E'), findsNothing, reason: 'dans la grande carte Permis');
     await tester.runAsync(() async {
       await s.inscription(prenom: 'Fatou', nom: 'Bamba', telephone: '0711223344', motDePasse: 'essai1234', categorie: 'B');
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -337,6 +336,12 @@ void main() {
     expect(find.text('Vous êtes déjà inscrit à la promotion'), findsOneWidget);
     expect(s.promoInscrite, isTrue);
 
+    // Grande carte Permis : les formules repliées (catégorie et prix).
+    await toucher(tester, 'Permis');
+    expect(find.text('Catégories A, B, C, D et E'), findsOneWidget);
+    expect(find.text(fcfa(110000)), findsOneWidget);
+    expect(find.text('Paiement en 3 fois'), findsNothing, reason: 'repliée : catégorie et prix seulement');
+    await capture('08-permis-code');
     // Formule 35 000 F : un toucher déroule ce qu'elle comprend puis le mode de paiement, et replie le formulaire.
     await toucher(tester, 'Code + conduite');
     expect(find.text('Budget total de ton permis'), findsOneWidget);
@@ -611,6 +616,7 @@ void main() {
     ouvrir(tester.element(find.byType(Scaffold).first), const NosOffres());
     await tester.pumpAndSettle();
     expect(find.text('Budget total de ton permis'), findsNothing, reason: 'repliée au départ');
+    await toucher(tester, 'Permis');
     await toucher(tester, 'Code + conduite');
     expect(find.text('Budget total de ton permis'), findsOneWidget);
     expect(find.text('68\u202F600 F'), findsOneWidget);
