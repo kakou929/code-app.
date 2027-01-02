@@ -497,7 +497,7 @@ class BandeauIllustration extends StatelessWidget {
   final double height;
   @override
   Widget build(BuildContext context) => image != null
-      ? ImageRubrique(image!, height: height, radius: R.md, repli: Illustration(nom, height: height, radius: R.md))
+      ? ImageRubrique(image!, width: double.infinity, height: height, radius: R.md, repli: Illustration(nom, height: height, radius: R.md))
       : Illustration(nom, height: height, radius: R.md);
 }
 

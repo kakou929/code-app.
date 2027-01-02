@@ -250,7 +250,7 @@ class _QuizScreenState extends State<QuizScreen> {
           CCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (photo != null) ...[
-                AspectRatio(aspectRatio: 16 / 9, child: ImageRubrique(photo, radius: R.md)),
+                AspectRatio(aspectRatio: 16 / 9, child: ImageRubrique(photo, width: double.infinity, radius: R.md)),
                 const Gap(S.lg),
               ],
               if (photo == null && sign == null) ...[
