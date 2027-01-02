@@ -5,7 +5,7 @@
 - **Identifiant de l'appli :** `ci.mondialcode.app`, le même que sur l'App Store. Il ne pourra plus changer après la première publication.
 - **Signature avec votre propre clé :** le projet Android lit la clé de publication dans des secrets GitHub. Sans ces secrets, il signe avec une clé d'essai, seulement pour l'APK de test.
 - **Fabrication sur GitHub :** le job `play-store` du fichier `.github/workflows/appli-code.yml` fabrique le fichier AAB signé, celui que Google Play demande. Il ne tourne que quand vous le lancez à la main. Il refuse de tourner tant que l'adresse du serveur (`API_URL`) est vide ou ne commence pas par https.
-- **Fiche Google Play :** textes dans `FICHE.md`, 6 captures (1080 x 1920) dans `captures/`, image de présentation `image-presentation-1024x500.png`, icône `icone-512.png`.
+- **Fiche Google Play :** textes dans `FICHE.md` (mis à jour le 2 janv. 2027), 7 captures (1080 x 1920) dans `captures/`, image de présentation `image-presentation-1024x500.png`, icône `icone-512.png`.
 - **Sécurité des données :** réponses du formulaire de Google dans `SECURITE_DONNEES.md`.
 - **Politique de confidentialité :** brouillon commun aux deux stores dans `../app-store/CONFIDENTIALITE.md`.
 - **Suppression du compte :** déjà dans l'appli (onglet Profil), et la page web https://kakou929.github.io/code-app./aide/#supprimer pour la demander sans l'appli.
@@ -15,18 +15,18 @@
 
 ## À décider avant d'envoyer l'appli à Google
 
-1. **Le serveur doit être en ligne en https.** Google refuse une appli en mode démo. Une fois hébergé, ajoutez son adresse dans GitHub : Settings, Secrets and variables, Actions, onglet **Variables**, nom `API_URL`.
+1. **Le serveur en ligne en https : fait.** Il tourne sur Render depuis le 30 déc. 2026 et l'appli est branchée dessus (`API_URL`).
 2. **Le paiement de la partie code : réglé.** Vous avez choisi le code gratuit (30 déc. 2026). Rien à créer dans « Monétiser ».
 3. **La photo de l'accueil :** vous devez en avoir les droits.
 
 ## Vos étapes (dans l'ordre)
 
 1. **Ouvrir un compte Google Play Console** sur play.google.com/console. Il coûte 25 dollars, une seule fois. Choisissez « Organisation » si Mondial Code est une entreprise : Google demande alors un numéro D-U-N-S, et vous évitez le test fermé obligatoire de l'étape 8. Google vérifie votre identité, ce qui peut prendre quelques jours.
-2. **Créer votre clé de publication**, sur un ordinateur avec Java installé :
+2. **Créer votre clé de publication**, une seule fois, sur un ordinateur (Windows ou Mac). Il faut Java : installez-le depuis adoptium.net (version 17), puis ouvrez l'Invite de commandes (Windows) ou le Terminal (Mac) et tapez :
    ```
    keytool -genkeypair -v -keystore mondial-code.jks -alias mondialcode -keyalg RSA -keysize 2048 -validity 10000
    ```
-   Choisissez un mot de passe solide et notez-le. Gardez le fichier `mondial-code.jks` en lieu sûr, en double, et ne l'envoyez à personne. Avec la « signature des applications par Google Play » (activée par défaut), Google peut vous aider si vous perdez cette clé.
+   L'ordinateur pose quelques questions (nom, organisation, ville « Abidjan », pays « CI ») puis demande « oui » pour confirmer. Choisissez un mot de passe solide et notez-le. Gardez le fichier `mondial-code.jks` en lieu sûr, en double, et ne l'envoyez à personne. Avec la « signature des applications par Google Play » (activée par défaut), Google peut vous aider si vous perdez cette clé.
 3. **Ajouter les secrets dans GitHub** : dépôt code-app., Settings, Secrets and variables, Actions, onglet **Secrets**, bouton « New repository secret ».
    - `ANDROID_KEYSTORE_BASE64` : le fichier `mondial-code.jks` converti en base64 (Mac : `base64 -i mondial-code.jks | pbcopy`, Windows PowerShell : `[Convert]::ToBase64String([IO.File]::ReadAllBytes("mondial-code.jks")) | Set-Clipboard`)
    - `ANDROID_KEYSTORE_MDP` : le mot de passe choisi à l'étape 2

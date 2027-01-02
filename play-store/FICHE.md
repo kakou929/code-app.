@@ -5,7 +5,7 @@ Textes à coller dans Play Console, rubrique « Présentation de l'application �
 | Champ | Texte | Longueur |
 |---|---|---|
 | Nom de l'appli (30 max) | Mondial Code : code et conduite | 26 |
-| Description courte (80 max) | Révise le code de la route et commande ta conduite en Côte d'Ivoire. | 68 |
+| Description courte (80 max) | Code de la route gratuit, moniteurs et conduite en Côte d'Ivoire. | 65 |
 | Identifiant | ci.mondialcode.app | |
 | Catégorie | Enseignement | |
 | Tags | Éducation, Permis de conduire | |
@@ -17,30 +17,30 @@ Textes à coller dans Play Console, rubrique « Présentation de l'application �
 
 Mondial Code t'accompagne de la première question de code jusqu'au jour du permis, en Côte d'Ivoire.
 
-RÉVISE LE CODE DE LA ROUTE
-• Examen blanc chronométré : 40 questions en 30 minutes, comme le jour J
-• Séries par thème, avec la correction expliquée après chaque réponse
-• « Teste ton niveau » : 10 questions en 3 minutes pour savoir où tu en es
-• Cours de théorie en leçons courtes, avec le texte officiel de chaque règle
-• Tous les panneaux de signalisation, expliqués simplement : ce que ça veut dire, ce que je fais
-• Tes erreurs, à revoir quand tu veux
+LE CODE DE LA ROUTE, GRATUIT POUR TOUS
+• Examen blanc chronométré : 40 questions en 30 minutes, lues à voix haute si tu veux
+• Séries de quiz par thème, avec la correction expliquée après chaque réponse
+• Cours de théorie en leçons courtes et illustrées
+• 94 panneaux de signalisation expliqués simplement, avec lecture à voix haute : ce que ça veut dire, ce que je fais
+• Programme du jour : 15 panneaux et 3 cours par jour jusqu'à ton examen
+• Tes erreurs et tes statistiques, à revoir quand tu veux
 
-CONDUIS AVEC UNE AUTO-ÉCOLE PARTENAIRE
-• Compare les offres des auto-écoles partenaires
-• Commande une voiture école avec moniteur, au jour, à l'heure et au lieu de ton choix
-• Suis l'arrivée du véhicule sur la carte
-• Livret d'apprentissage et compte de tes heures de conduite
-• Les notes de ton moniteur après chaque leçon
+APPRENDS À CONDUIRE
+• Module de conduite : 10 vidéos courtes commentées (s'installer, démarrer, s'arrêter, passer les vitesses, le rond-point, se garer…)
+• Choisis ton moniteur dans la liste, avec sa photo et ses avis, et réserve une leçon
+• Commande une voiture école au lieu de ton choix et suis son arrivée sur la carte
+• Livret d'apprentissage, heures de conduite et notes de ton moniteur
 
-PAIE SIMPLEMENT
-• Wave ou Orange Money, en une fois ou en 3 fois selon la formule
+DES FORMULES MOINS CHÈRES
+• Code + conduite dès 35 000 FCFA, et des formules pour chaque catégorie de permis
+• Paiement Wave ou Orange Money, en une fois ou en 3 fois
 • Ton reçu et le reste à payer arrivent tout seuls dans l'appli
 
-SUIS TA PROGRESSION
-• Niveau de préparation sur 100, résultats et temps passé
-• Notifications et messages avec l'équipe Mondial Code
+RESTE EN CONTACT
+• Chat en direct avec l'équipe, notifications et rappels
+• Calendrier : visite médicale, examen du code, examen de conduite
 
-Les cours et les questions suivent le décret n° 2016-864 sur l'usage des voies routières en Côte d'Ivoire. Les montants sont en FCFA.
+Les cours et les questions suivent le code de la route de Côte d'Ivoire. Les montants sont en FCFA.
 
 ## Images
 
@@ -48,4 +48,4 @@ Les cours et les questions suivent le décret n° 2016-864 sur l'usage des voies
 |---|---|---|
 | Icône | `icone-512.png` | 512 x 512, PNG |
 | Image de présentation | `image-presentation-1024x500.png` | 1024 x 500 |
-| Captures téléphone | `captures/1-offres.png` à `captures/6-conduite.png` | 2 à 8 images, 9:16 |
+| Captures téléphone | `captures/1-offres.png` à `captures/7-paiement-recu.png` (1080 x 1920) | 2 à 8 images, 9:16 |

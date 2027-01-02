@@ -37,6 +37,13 @@ class Lecture {
     } catch (_) {}
   }
 
+  /// Lecture des panneaux : l'élève peut la couper, le choix vaut tant que l'appli est ouverte.
+  static bool panneauxVoix = true;
+
+  /// Texte lu pour un panneau : son nom, ce qu'il veut dire, ce que je fais.
+  static String panneau(String nom, String texte, String? faire) =>
+      ['$nom.', 'Ce que ça veut dire : $texte', if (faire != null) 'Ce que je fais : $faire'].join(' ');
+
   /// Texte lu pour une question : la question puis les réponses avec leur lettre.
   static String question(int numero, String q, List<String> choix) {
     const lettres = 'ABCDEFGH';

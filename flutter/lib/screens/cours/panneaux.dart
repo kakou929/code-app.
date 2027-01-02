@@ -1,4 +1,5 @@
 // Panneaux de signalisation par catégorie.
+import '../../services/lecture.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -304,21 +305,12 @@ class CartePanneau extends StatelessWidget {
         backgroundColor: K.bg,
         showDragHandle: true,
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(R.lg))),
-        builder: (ctx) => SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(S.xl, 0, S.xl, S.xl),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Center(child: SignView(sign, size: 210)),
-              const Gap(S.lg),
-              Text(sign.nom, textAlign: TextAlign.center, style: T.h2),
-              const Gap(S.lg),
-              _Explication(sign: sign, grand: true),
-              const Gap(S.lg),
-              CButton('Fermer', variant: BtnVariant.ghost, onPressed: () => Navigator.of(ctx).pop()),
-            ]),
-          ),
-        ),
-      );
+        builder: (ctx) => _FichePanneau(sign: sign),
+      ).whenComplete(Lecture.arreter);
+
+  static void lire(Sign s) {
+    if (Lecture.panneauxVoix) Lecture.lire(Lecture.panneau(s.nom, s.texte, s.faire));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -329,7 +321,11 @@ class CartePanneau extends StatelessWidget {
         return;
       }
       st.voirPanneau(sign.id);
-      if (vu) _agrandir(context);
+      if (vu) {
+        _agrandir(context);
+      } else {
+        lire(sign);
+      }
     }
 
     return CCard(
@@ -353,7 +349,23 @@ class CartePanneau extends StatelessWidget {
         const SizedBox(width: S.lg),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(sign.nom, style: T.h3.copyWith(height: 1.25)),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: Text(sign.nom, style: T.h3.copyWith(height: 1.25))),
+              if (ouvert)
+                SizedBox(
+                  width: 36,
+                  height: 36,
+                  child: IconButton(
+                    padding: EdgeInsets.zero,
+                    tooltip: 'Écouter ${sign.nom}',
+                    onPressed: () {
+                      st.voirPanneau(sign.id);
+                      Lecture.lire(Lecture.panneau(sign.nom, sign.texte, sign.faire));
+                    },
+                    icon: const Icon(Icons.volume_up_rounded, color: K.primary, size: 22),
+                  ),
+                ),
+            ]),
             const SizedBox(height: 6),
             if (!ouvert)
               Text('Réservé aux élèves inscrits. Touchez pour voir les offres.', style: T.small)
@@ -368,6 +380,61 @@ class CartePanneau extends StatelessWidget {
           ]),
         ),
       ]),
+    );
+  }
+}
+
+/// Le panneau en grand, lu à voix haute à l'ouverture, avec Réécouter et Couper la voix.
+class _FichePanneau extends StatefulWidget {
+  const _FichePanneau({required this.sign});
+  final Sign sign;
+  @override
+  State<_FichePanneau> createState() => _FichePanneauState();
+}
+
+class _FichePanneauState extends State<_FichePanneau> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => CartePanneau.lire(widget.sign));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sign = widget.sign;
+    final voix = Lecture.panneauxVoix;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(S.xl, 0, S.xl, S.xl),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Center(child: SignView(sign, size: 210)),
+          const Gap(S.lg),
+          Text(sign.nom, textAlign: TextAlign.center, style: T.h2),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            TextButton.icon(
+              onPressed: () => Lecture.lire(Lecture.panneau(sign.nom, sign.texte, sign.faire)),
+              icon: const Icon(Icons.replay_rounded, size: 18),
+              label: const Text('Réécouter', style: TextStyle(fontWeight: FontWeight.w800)),
+            ),
+            TextButton.icon(
+              onPressed: () {
+                setState(() => Lecture.panneauxVoix = !voix);
+                if (voix) {
+                  Lecture.arreter();
+                } else {
+                  CartePanneau.lire(sign);
+                }
+              },
+              icon: Icon(voix ? Icons.volume_off_rounded : Icons.volume_up_rounded, size: 18),
+              label: Text(voix ? 'Couper la voix' : 'Remettre la voix', style: const TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ]),
+          const Gap(S.sm),
+          _Explication(sign: sign, grand: true),
+          const Gap(S.lg),
+          CButton('Fermer', variant: BtnVariant.ghost, onPressed: () => Navigator.of(context).pop()),
+        ]),
+      ),
     );
   }
 }

@@ -420,6 +420,15 @@ void main() {
     await tester.tap(find.text(huitieme).first);
     await tester.pumpAndSettle();
     expect(find.text('Accès réservé aux élèves inscrits'), findsNothing);
+    // Chaque panneau peut être écouté ; en grand, il a Réécouter et Couper la voix.
+    expect(find.byTooltip('Écouter $huitieme'), findsOneWidget);
+    expect(find.text('Réécouter'), findsOneWidget);
+    expect(find.text('Couper la voix'), findsOneWidget);
+    await tester.tap(find.text('Couper la voix'));
+    await tester.pumpAndSettle();
+    expect(find.text('Remettre la voix'), findsOneWidget);
+    await tester.tap(find.text('Remettre la voix'));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('si le code redevient payant : 5 panneaux par groupe, puis les autres du groupe sont fermés', (tester) async {
