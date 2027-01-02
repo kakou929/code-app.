@@ -1,26 +1,22 @@
 // Onglet Offres (premier onglet) : grande photo d'annonce plein écran avec un titre en
-// très gros caractères et un encart bleu, puis la carte « Teste ton niveau »,
-// puis les formules et le formulaire d'inscription à la promotion.
+// très gros caractères et un encart bleu, puis les offres repliées : formule 35 000 F,
+// inscription à la promotion (formulaire déroulé seulement sur demande) et formules par catégorie.
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config.dart';
-import '../../models.dart';
 import '../../nav.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/affiches.dart';
 import '../../widgets/anime.dart';
-import '../../widgets/banniere.dart';
 import '../../widgets/bulle_chat.dart';
 import '../../widgets/icon.dart';
-import '../../widgets/sign_view.dart';
 import '../../widgets/ui.dart';
 import '../conduite/nos_offres.dart';
 import '../conduite/paiement.dart';
 import '../cours/promo.dart';
-import '../cours/quiz.dart';
 
 class OffresHome extends StatefulWidget {
   const OffresHome({super.key});
@@ -29,11 +25,22 @@ class OffresHome extends StatefulWidget {
 }
 
 class _OffresHomeState extends State<OffresHome> {
-  final _formules = GlobalKey();
+  final _inscription = GlobalKey();
+  final _ouverte = OffreOuverte();
 
-  void _voirFormules() {
-    final c = _formules.currentContext;
-    if (c != null) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 450), alignment: 0.02);
+  @override
+  void dispose() {
+    _ouverte.dispose();
+    super.dispose();
+  }
+
+  /// Bouton « Je m'inscris » de la grande photo : déroule le formulaire d'inscription et y fait défiler.
+  void _voirInscription() {
+    _ouverte.value = idInscription;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _inscription.currentContext;
+      if (c != null) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 450), alignment: 0.02);
+    });
   }
 
   @override
@@ -48,21 +55,18 @@ class _OffresHomeState extends State<OffresHome> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            GrandeAnnonce(onInscription: _voirFormules),
+            GrandeAnnonce(onInscription: _voirInscription),
             Padding(
               padding: const EdgeInsets.fromLTRB(S.lg, S.xl, S.lg, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const BannierePub(),
                   const AffichesOffres(),
-                  const CarteNiveau(),
-                  const SizedBox(height: S.xxl),
                   Semantics(header: true, child: Text('Nos offres', style: T.h1)),
                   const SizedBox(height: 6),
                   Text('Promotions et formules pour votre permis', style: T.small),
                   const SizedBox(height: S.lg),
-                  ...contenuOffres(context, cleFormules: _formules),
+                  ...contenuOffres(context, ouverte: _ouverte, cleInscription: _inscription),
                 ],
               ),
             ),
@@ -253,169 +257,6 @@ class GrandeAnnonce extends StatelessWidget {
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Carte « Teste ton niveau » : 10 questions avec la correction après chaque réponse.
-class CarteNiveau extends StatelessWidget {
-  const CarteNiveau({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final st = context.read<AppState>();
-    final c = st.content;
-    final q = c.questions.where((q) => q.sign != null && q.choices.length <= 3).firstOrNull ?? c.questions.first;
-    final Sign? panneau = q.sign == null ? null : c.sign(q.sign!);
-    void lancer() => ouvrirPleinEcran(context, const QuizScreen(mode: QuizMode.niveau));
-    return Container(
-      padding: const EdgeInsets.fromLTRB(S.lg, S.xl, S.lg, S.xl),
-      decoration: BoxDecoration(
-        color: K.bg,
-        borderRadius: BorderRadius.circular(R.lg),
-        border: Border.all(color: K.line),
-        boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 20, offset: Offset(0, 6))],
-      ),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-            decoration: BoxDecoration(color: const Color(0xFFF0FBD2), borderRadius: BorderRadius.circular(R.pill)),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const AppIcon('clock', size: 16, color: K.ink),
-                const SizedBox(width: 6),
-                Text(
-                  '10 questions · 3 minutes environ',
-                  style: T.small.copyWith(color: K.ink, fontWeight: FontWeight.w700),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: S.lg),
-          Semantics(
-            header: true,
-            child: const Text(
-              'Teste ton niveau au code de la route',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontFamily: 'Outfit', color: K.ink, fontSize: 30, fontWeight: FontWeight.w800, height: 1.05, letterSpacing: -0.8),
-            ),
-          ),
-          const SizedBox(height: S.md),
-          Text(
-            'Réponds à 10 questions comme le jour de l\'examen et découvre la correction après chaque réponse. Prêt ?',
-            textAlign: TextAlign.center,
-            style: T.body.copyWith(color: K.muted),
-          ),
-          const SizedBox(height: S.xl),
-          // Aperçu d'une question, posé sur deux cartes de couleur inclinées.
-          Semantics(
-            button: true,
-            label: 'Aperçu : question 1 sur 10',
-            child: GestureDetector(
-              onTap: lancer,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned.fill(
-                    child: Transform.rotate(
-                      angle: -0.06,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(color: K.accent, borderRadius: BorderRadius.circular(R.md)),
-                      ),
-                    ),
-                  ),
-                  Positioned.fill(
-                    child: Transform.rotate(
-                      angle: 0.05,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(color: K.primary, borderRadius: BorderRadius.circular(R.md)),
-                      ),
-                    ),
-                  ),
-                  Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 10),
-                    padding: const EdgeInsets.all(S.lg),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(R.md),
-                      border: Border.all(color: K.line),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              'Question 1 sur 10',
-                              style: T.small.copyWith(color: K.ink, fontWeight: FontWeight.w700),
-                            ),
-                            const Spacer(),
-                            const AppIcon('clock', size: 16, color: K.primary),
-                          ],
-                        ),
-                        const SizedBox(height: S.sm),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(3),
-                          child: const LinearProgressIndicator(value: 0.1, minHeight: 5, color: K.primary, backgroundColor: K.card2),
-                        ),
-                        const SizedBox(height: S.md),
-                        Container(
-                          height: 120,
-                          decoration: BoxDecoration(color: K.card, borderRadius: BorderRadius.circular(R.sm)),
-                          alignment: Alignment.center,
-                          child: panneau != null ? SignView(panneau, size: 92) : const AppIcon('ilQuestion', size: 80),
-                        ),
-                        const SizedBox(height: S.md),
-                        Text(
-                          q.q,
-                          style: const TextStyle(fontFamily: 'Outfit', color: K.ink, fontSize: 17, fontWeight: FontWeight.w800, height: 1.2),
-                        ),
-                        const SizedBox(height: S.sm),
-                        for (var i = 0; i < q.choices.length && i < 3; i++)
-                          Container(
-                            margin: const EdgeInsets.only(top: 6),
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(R.sm),
-                              border: Border.all(color: K.line),
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 24,
-                                  height: 24,
-                                  alignment: Alignment.center,
-                                  decoration: const BoxDecoration(color: K.card, shape: BoxShape.circle),
-                                  child: Text(
-                                    ['A', 'B', 'C'][i],
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: K.ink),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    q.choices[i],
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: T.small.copyWith(color: K.ink),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: S.xl),
-          CButton('Commencer la série', onPressed: lancer),
         ],
       ),
     );

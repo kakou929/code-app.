@@ -200,7 +200,7 @@ class DemoBackend implements Backend {
         final u = need();
         return [
           for (final n in (_notifs[u['id']] ?? const <Map<String, dynamic>>[]).reversed) Map.of(n),
-          {'id': 'bienvenue', 'titre': 'Bienvenue sur Mondial Code', 'message': "Commencez par la carte « Teste ton niveau », puis faites un examen blanc. (Notification de démonstration.)", 'type': 'general', 'creeLe': u['creeLe'] ?? _now(), 'lu': _notifsLues.contains(u['id'])},
+          {'id': 'bienvenue', 'titre': 'Bienvenue sur Mondial Code', 'message': "Commencez par les cours du code, puis faites un examen blanc. (Notification de démonstration.)", 'type': 'general', 'creeLe': u['creeLe'] ?? _now(), 'lu': _notifsLues.contains(u['id'])},
         ];
       case 'POST /moi/notifications/lues':
         final u = need();

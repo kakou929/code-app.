@@ -7,7 +7,9 @@ import '../../widgets/icon.dart';
 import '../../widgets/ui.dart';
 
 class DetailFormule extends StatelessWidget {
-  const DetailFormule({super.key});
+  const DetailFormule({super.key, this.cadre = true});
+  /// Faux : sans carte autour, quand le détail s'ouvre dans une carte repliable.
+  final bool cadre;
 
   @override
   Widget build(BuildContext context) {
@@ -27,10 +29,8 @@ class DetailFormule extends StatelessWidget {
             ])),
           ]),
         );
-    return CCard(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Ce que comprend la formule ${f(s.prixFormule)}', style: T.h3),
-        const Gap(S.md),
+    final contenu = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (cadre) ...[Text('Ce que comprend la formule ${f(s.prixFormule)}', style: T.h3), const Gap(S.md)],
         ligne(f(s.prixFormule), "À l'auto-école", 'Formation au code et à la conduite, ouverture et suivi de ton dossier.', fort: true),
         ligne(f(s.fraisVisite), 'Visite médicale', 'À régler au centre de la visite médicale.'),
         ligne(f(s.fraisPermis), 'Retrait du permis', 'Environ 1 mois après ta réussite à l’examen.'),
@@ -49,7 +49,7 @@ class DetailFormule extends StatelessWidget {
             Expanded(child: Text("Tu ne paies plus un seul franc à l'auto-école.", style: TextStyle(color: K.ink, fontWeight: FontWeight.w800))),
           ]),
         ),
-      ]),
-    );
+      ]);
+    return cadre ? CCard(child: contenu) : contenu;
   }
 }

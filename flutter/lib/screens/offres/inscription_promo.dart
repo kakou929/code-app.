@@ -10,7 +10,9 @@ import '../../widgets/icon.dart';
 import '../../widgets/ui.dart';
 
 class InscriptionPromo extends StatefulWidget {
-  const InscriptionPromo({super.key});
+  const InscriptionPromo({super.key, this.cadre = true});
+  /// Faux : sans carte autour, quand le formulaire se déroule dans une carte repliable.
+  final bool cadre;
   @override
   State<InscriptionPromo> createState() => _InscriptionPromoState();
 }
@@ -68,13 +70,15 @@ class _InscriptionPromoState extends State<InscriptionPromo> {
     }
   }
 
+  Widget _cadre(Widget child) => widget.cadre ? CCard(child: child) : child;
+
   @override
   Widget build(BuildContext context) {
     final st = context.watch<AppState>();
     if (st.connecte && st.promoInscrite) {
       final confirme = st.promoStatut == 'inscrit';
-      return CCard(
-        child: Row(children: [
+      return _cadre(
+         Row(children: [
           Container(
             width: 44, height: 44,
             decoration: const BoxDecoration(color: K.okSoft, shape: BoxShape.circle),
@@ -92,8 +96,8 @@ class _InscriptionPromoState extends State<InscriptionPromo> {
       );
     }
     if (!st.connecte) {
-      return CCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      return _cadre(
+         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('Inscription réservée aux élèves Mondial Code', style: T.h3),
           const Gap(S.xs),
           const Text("Créez votre compte en une minute, puis inscrivez-vous : l'équipe vous rappelle pour confirmer votre place.", style: T.small),
@@ -104,8 +108,8 @@ class _InscriptionPromoState extends State<InscriptionPromo> {
       );
     }
     _preremplir();
-    return CCard(
-      child: AutofillGroup(
+    return _cadre(
+      AutofillGroup(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('Laissez vos coordonnées : nous vous appelons pour confirmer votre place et vous expliquer le paiement.', style: T.small),
           const Gap(S.md),

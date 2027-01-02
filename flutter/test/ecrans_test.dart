@@ -303,32 +303,26 @@ void main() {
     expect(find.text('PROMOTION\nEXCEPTIONNELLE'), findsOneWidget);
     expect(find.text('le code et la conduite'), findsOneWidget);
     await capture('00-offres');
-    await tester.scrollUntilVisible(find.text('Commencer la série'), 300, scrollable: find.byType(Scrollable).first);
-    expect(find.text('Teste ton niveau au code de la route'), findsOneWidget);
-    await toucher(tester, 'Commencer la série');
-    expect(find.text('Teste ton niveau'), findsWidgets);
-    expect(find.text('Question 1 sur 10'), findsOneWidget);
-    shell.rootKey.currentState!.pop();
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.byType(StickerPromo), -300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Teste ton niveau au code de la route'), findsNothing, reason: 'carte retirée');
+    expect(find.byType(InscriptionPromo), findsNothing, reason: 'le formulaire ne reste pas affiché');
     await tester.tap(find.byType(StickerPromo));
     await tester.pumpAndSettle();
     expect(find.text('Choisir ma formule'), findsOneWidget);
-    expect(find.text('Code + conduite'), findsOneWidget);
     expect(find.text('Paiement en une fois'), findsOneWidget);
     shell.rootKey.currentState!.pop();
     await tester.pumpAndSettle();
-    // Inscription à la promotion, sous la formule 35 000 F : réservée aux élèves qui ont un compte.
-    await tester.scrollUntilVisible(find.text('Inscription réservée aux élèves Mondial Code'), 300, scrollable: find.byType(Scrollable).last);
-    expect(find.text('Catégories A, B, C, D et E'), findsNothing, reason: 'les formules par catégorie sont sur leur page');
-    expect(find.text('Créer mon compte'), findsOneWidget);
-    expect(find.text("M'inscrire à la promotion"), findsNothing);
+    // « Je m'inscris » de la grande photo : déroule le formulaire, réservé aux élèves qui ont un compte.
+    await tester.tap(find.text("Je m'inscris à la promo").first);
+    await tester.pumpAndSettle();
+    expect(find.text('Inscription réservée aux élèves Mondial Code'), findsOneWidget);
+    expect(find.text('Catégories A, B, C, D et E'), findsOneWidget, reason: 'formules par catégorie repliées sur la même page');
+    expect(find.text(fcfa(110000)), findsOneWidget);
+    expect(find.text('Paiement en 3 fois'), findsNothing, reason: 'repliée : catégorie et prix seulement');
     await tester.runAsync(() async {
       await s.inscription(prenom: 'Fatou', nom: 'Bamba', telephone: '0711223344', motDePasse: 'essai1234', categorie: 'B');
       await Future<void>.delayed(const Duration(milliseconds: 50));
     });
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text("M'inscrire à la promotion"), 300, scrollable: find.byType(Scrollable).last);
     final champs = find.descendant(of: find.byType(InscriptionPromo), matching: find.byType(TextField));
     expect(tester.widget<TextField>(champs.at(0)).controller!.text, 'Fatou', reason: 'prérempli depuis le compte');
     await tester.enterText(champs.at(3), '');
@@ -343,22 +337,22 @@ void main() {
     expect(find.text('Vous êtes déjà inscrit à la promotion'), findsOneWidget);
     expect(s.promoInscrite, isTrue);
 
-    await toucher(tester, 'Formule permis par catégorie');
-    expect(find.text('Formule permis par catégorie'), findsWidgets);
-    await tester.scrollUntilVisible(find.text(fcfa(65000)), 300, scrollable: find.byType(Scrollable).last);
-    expect(find.text('Catégories A, B, C, D et E'), findsOneWidget);
-    expect(find.text(fcfa(110000)), findsOneWidget);
-    expect(find.text(fcfa(85000)), findsOneWidget);
-    expect(find.textContaining('ou ${fcfa(50000)}, puis 2 × ${fcfa(30000)}'), findsOneWidget);
-    await capture('10-formules');
-    await Scrollable.ensureVisible(tester.element(find.text('Choisir cette formule').first), alignment: 0.5);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Choisir cette formule').first);
-    await tester.pumpAndSettle();
+    // Formule 35 000 F : un toucher déroule ce qu'elle comprend puis le mode de paiement, et replie le formulaire.
+    await toucher(tester, 'Code + conduite');
+    expect(find.text('Budget total de ton permis'), findsOneWidget);
+    expect(find.text('Paiement en une fois'), findsOneWidget);
+    expect(find.byType(InscriptionPromo), findsNothing);
+    await toucher(tester, 'Code + conduite');
+    expect(find.text('Budget total de ton permis'), findsNothing, reason: 'un second toucher replie');
+
+    // Catégorie A à E : détails puis paiement en 3 fois.
+    await toucher(tester, 'Catégories A, B, C, D et E');
     expect(find.text('Paiement en 3 fois'), findsOneWidget);
-    // Élève connecté depuis l'inscription à la promotion : pas de demande de compte.
+    expect(find.text('${fcfa(50000)}, puis 2 × ${fcfa(30000)}'), findsOneWidget);
+    await capture('10-formules');
+    await toucher(tester, 'Paiement en 3 fois');
+    expect(find.text('Payer ${fcfa(50000)}'), findsOneWidget);
     expect(find.text('Créez votre compte Mondial Code pour choisir votre formule et recevoir vos reçus.'), findsNothing);
-    await capture('11-choix-paiement');
     expect(lienPaiementOk(''), isFalse);
     expect(lienPaiementOk('http://exemple.ci'), isFalse);
     expect(lienPaiementOk('https://pay.wave.com/m/exemple'), isTrue);
@@ -616,14 +610,11 @@ void main() {
     // Détail de la formule.
     ouvrir(tester.element(find.byType(Scaffold).first), const NosOffres());
     await tester.pumpAndSettle();
-    expect(find.text("Ce que comprend la formule 35\u202F000 F"), findsOneWidget);
+    expect(find.text('Budget total de ton permis'), findsNothing, reason: 'repliée au départ');
+    await toucher(tester, 'Code + conduite');
     expect(find.text('Budget total de ton permis'), findsOneWidget);
     expect(find.text('68\u202F600 F'), findsOneWidget);
     expect(find.text("Tu ne paies plus un seul franc à l'auto-école."), findsOneWidget);
-    await tester.ensureVisible(find.text("Ce que comprend la formule 35\u202F000 F"));
-    await tester.pumpAndSettle();
-    await tester.drag(find.byType(Scrollable).last, const Offset(0, -120));
-    await tester.pumpAndSettle();
     await capture('17-detail-formule');
     Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
     await tester.pumpAndSettle();

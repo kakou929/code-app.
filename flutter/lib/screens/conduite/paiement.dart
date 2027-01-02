@@ -39,28 +39,11 @@ class ChoixFormule extends StatefulWidget {
 }
 
 class _ChoixFormuleState extends State<ChoixFormule> {
-  String mode = '1x';
-  bool busy = false;
-  String? err;
-
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final f = s.formules.where((x) => x.id == widget.id).firstOrNull;
     if (f == null) return const CScreen(title: 'Formule', back: true, children: [Text('Formule introuvable.', style: T.body)]);
-    final maintenant = mode == '3x' ? f.versements.first : f.prix;
-    Future<void> valider() async {
-      setState(() { busy = true; err = null; });
-      try {
-        await s.choisirFormule(f.id, mode);
-        if (context.mounted) remplacer(context, const PaiementScreen());
-      } catch (e) {
-        setState(() => err = e is ApiError ? e.message : 'Une erreur est survenue. Réessayez.');
-      } finally {
-        if (mounted) setState(() => busy = false);
-      }
-    }
-
     return CScreen(title: 'Choisir ma formule', back: true, noTabBar: true, children: [
       CCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -73,26 +56,52 @@ class _ChoixFormuleState extends State<ChoixFormule> {
         ]),
       ),
       const Section('Mode de paiement'),
-      _Mode(titre: 'Paiement en une fois', texte: 'Reçu dès le paiement', montant: f.prix, actif: mode == '1x', onTap: () => setState(() => mode = '1x')),
+      ModePaiement(f: f),
+    ]);
+  }
+}
+
+/// Mode de paiement d'une formule (en une fois ou en plusieurs fois), puis le bouton pour continuer vers le paiement.
+class ModePaiement extends StatefulWidget {
+  const ModePaiement({super.key, required this.f});
+  final Formule f;
+  @override
+  State<ModePaiement> createState() => _ModePaiementState();
+}
+
+class _ModePaiementState extends State<ModePaiement> {
+  String mode = '1x';
+  bool busy = false;
+  String? err;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final f = widget.f;
+    final maintenant = mode == '3x' ? f.versements.first : f.prix;
+    Future<void> valider() async {
+      setState(() { busy = true; err = null; });
+      try {
+        await s.choisirFormule(f.id, mode);
+        if (context.mounted) ouvrir(context, const PaiementScreen());
+      } catch (e) {
+        setState(() => err = e is ApiError ? e.message : 'Une erreur est survenue. Réessayez.');
+      } finally {
+        if (mounted) setState(() => busy = false);
+      }
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _Mode(titre: 'Paiement en une fois', texte: 'Wave ou Orange Money, reçu dès le paiement', montant: f.prix, actif: mode == '1x', onTap: () => setState(() => mode = '1x')),
       if (f.enPlusieursFois)
         _Mode(titre: 'Paiement en ${f.versements.length} fois', texte: echeancierTexte(f.versements), montant: f.versements.first, suffixe: "aujourd'hui",
             actif: mode == '3x', onTap: () => setState(() => mode = '3x')),
       const Gap(S.sm),
-      CCard(
-        color: K.okSoft,
-        border: K.okSoft,
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const AppIcon('check', size: 18, color: K.ok),
-          const SizedBox(width: S.sm),
-          Expanded(child: Text('Un reçu après chaque paiement, avec le reste à payer.', style: T.body.copyWith(color: const Color(0xFF0A6B4B)))),
-        ]),
-      ),
-      const Gap(S.lg),
       if (!s.connecte)
         const CompteRequis(texte: 'Créez votre compte ${App.nom} pour choisir votre formule et recevoir vos reçus.')
       else ...[
         if (err != null) ErrorLine(err!),
-        CButton(busy ? 'Un instant…' : 'Continuer : ${fcfa(maintenant)} à payer', disabled: busy, onPressed: valider),
+        CButton(busy ? 'Un instant…' : 'Payer ${fcfa(maintenant)}', disabled: busy, onPressed: valider),
       ],
     ]);
   }
